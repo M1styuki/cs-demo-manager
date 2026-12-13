@@ -16,7 +16,9 @@ export function PovProgress({ recording = false }: { recording?: boolean }) {
       client.off(ServerPushMessageName.PovProgress, update);
     };
   }, [client]);
-  const title = l(stage === 'record' ? 'recording' : stage === 'check' ? 'checking' : stage);
+  const title = l(
+    stage === 'record' ? 'recording' : stage === 'check' ? 'checking' : stage === 'analyze' ? 'phase' : stage,
+  );
   return (
     <div className="flex w-full items-center justify-center gap-12 py-8">
       <span>{title}</span>

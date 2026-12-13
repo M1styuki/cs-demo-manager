@@ -54,6 +54,350 @@ msgid "Make sure HLAE is up to date and compatible with the last CS2 version on 
 msgstr "Make sure HLAE is up to date and compatible with the last CS2 version on <0>GitHub</0> or <1>Discord</1>."
 
 #: src/ui/pov/use-pov-label.ts
+msgid "2D replay"
+msgstr "2D replay"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "二维回放"
+msgstr "二维回放"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Play"
+msgstr "Play"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "播放"
+msgstr "播放"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Pause"
+msgstr "Pause"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "暂停"
+msgstr "暂停"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Preview clip"
+msgstr "Preview clip"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "预览选段"
+msgstr "预览选段"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Mark in"
+msgstr "Mark in"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "设为入点"
+msgstr "设为入点"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Mark out"
+msgstr "Mark out"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "设为出点"
+msgstr "设为出点"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Playback speed"
+msgstr "Playback speed"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "播放速度"
+msgstr "播放速度"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Next round"
+msgstr "Next round"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "下一回合"
+msgstr "下一回合"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Previous round"
+msgstr "Previous round"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "上一回合"
+msgstr "上一回合"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Next event"
+msgstr "Next event"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "下一事件"
+msgstr "下一事件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Previous event"
+msgstr "Previous event"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "上一事件"
+msgstr "上一事件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "No matching events"
+msgstr "No matching events"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "本回合没有匹配事件，可切换至全部玩家。"
+msgstr "本回合没有匹配事件，可切换至全部玩家。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "No position samples"
+msgstr "No position samples"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "本回合没有可用坐标"
+msgstr "本回合没有可用坐标"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "No radar"
+msgstr "No radar"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "无底图 · 相对位置"
+msgstr "无底图 · 相对位置"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Loading positions"
+msgstr "Loading positions"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "正在加载回合轨迹…"
+msgstr "正在加载回合轨迹…"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "No data at this time"
+msgstr "No data at this time"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "当前时刻没有位置数据"
+msgstr "当前时刻没有位置数据"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Cannot load this round"
+msgstr "Cannot load this round"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "回合加载失败，点击重试"
+msgstr "回合加载失败，点击重试"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Freeze time"
+msgstr "Freeze time"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "准备阶段"
+msgstr "准备阶段"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "In progress"
+msgstr "In progress"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "回合进行中"
+msgstr "回合进行中"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Round ended"
+msgstr "Round ended"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "回合结束"
+msgstr "回合结束"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Kill"
+msgstr "Kill"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "击杀"
+msgstr "击杀"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Headshot"
+msgstr "Headshot"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "爆头"
+msgstr "爆头"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Death"
+msgstr "Death"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "阵亡"
+msgstr "阵亡"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Plant"
+msgstr "Plant"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "安放"
+msgstr "安放"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Defuse"
+msgstr "Defuse"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "拆除"
+msgstr "拆除"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Explosion"
+msgstr "Explosion"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "爆炸"
+msgstr "爆炸"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Current POV"
+msgstr "Current POV"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "当前玩家"
+msgstr "当前玩家"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Zoom in"
+msgstr "Zoom in"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "放大时间轴"
+msgstr "放大时间轴"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Zoom out"
+msgstr "Zoom out"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "缩小时间轴"
+msgstr "缩小时间轴"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Full round"
+msgstr "Full round"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "整回合"
+msgstr "整回合"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Space to play, left/right to seek, I/O to trim"
+msgstr "Space to play, left/right to seek, I/O to trim"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "空格 播放 / 暂停　← → 跳 5 秒　I / O 设入点和出点"
+msgstr "空格 播放 / 暂停　← → 跳 5 秒　I / O 设入点和出点"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Click to seek or drag to select"
+msgstr "Click to seek or drag to select"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "单击定位，拖动选段"
+msgstr "单击定位，拖动选段"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Pick by events"
+msgstr "Pick by events"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "按事件选段"
+msgstr "按事件选段"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Action begins"
+msgstr "Action begins"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "准备结束"
+msgstr "准备结束"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Other players"
+msgstr "Other players"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "其他玩家"
+msgstr "其他玩家"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Playback position"
+msgstr "Playback position"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "播放位置"
+msgstr "播放位置"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Round events"
+msgstr "Round events"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "回合事件"
+msgstr "回合事件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Expand map"
+msgstr "Expand map"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "放大地图"
+msgstr "放大地图"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Restore map"
+msgstr "Restore map"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "还原地图"
+msgstr "还原地图"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "CT"
+msgstr "CT"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "防守方"
+msgstr "防守方"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "T"
+msgstr "T"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "进攻方"
+msgstr "进攻方"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "speed"
+msgstr "speed"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "倍速"
+msgstr "倍速"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Reading demo positions"
+msgstr "Reading demo positions"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "正在解析事件和二维轨迹，首次载入需要一些时间"
+msgstr "正在解析事件和二维轨迹，首次载入需要一些时间"
+
+#: src/ui/pov/use-pov-label.ts
 msgid "Unable to start"
 msgstr "Unable to start"
 
@@ -704,10 +1048,6 @@ msgstr "死亡"
 #: src/ui/pov/use-pov-label.ts
 msgid "Kills"
 msgstr "Kills"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "击杀"
-msgstr "击杀"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Recovery is waiting for CS2 and FFmpeg to close."

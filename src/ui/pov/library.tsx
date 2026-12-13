@@ -25,6 +25,7 @@ export function Library() {
   const dispatch = useDispatch();
   const scan = useFetchDemos();
   const { entities, status, progress } = useDemosState();
+  const [compact, setCompact] = useState(false);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState('');
@@ -104,7 +105,17 @@ export function Library() {
     </button>
   );
   return (
-    <div className="pov-shell">
+    <div className="pov-shell" data-compact={!!selected && compact}>
+      {selected && (
+        <button
+          className="library-toggle"
+          aria-label={l('library')}
+          title={l('library')}
+          onClick={() => setCompact(!compact)}
+        >
+          {compact ? '›' : '‹'}
+        </button>
+      )}
       <aside>
         <header>
           <h2>{l('library')}</h2>

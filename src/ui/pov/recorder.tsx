@@ -120,7 +120,7 @@ export function Recorder({ session, onBusy }: Props) {
         </label>
       </header>
       <fieldset disabled={busy} className="flex min-w-0 flex-col gap-12">
-        <EventTimeline key={cut.player + (edit ?? '')} timeline={timeline} cut={cut} setCut={setCut} />
+        <EventTimeline busy={busy} key={edit ?? 'draft'} timeline={timeline} cut={cut} setCut={setCut} />
         <div className="flex flex-wrap items-center gap-12">
           <label className="flex items-center gap-8">
             {l('pov')}

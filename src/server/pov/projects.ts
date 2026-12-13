@@ -8,6 +8,9 @@ import { getDemoFromFilePath } from 'csdm/node/demo/get-demo-from-file-path';
 import { analyzeDemo } from 'csdm/node/demo/analyze-demo';
 import { insertMatch } from 'csdm/node/database/matches/insert-match';
 import { fetchMatchesByChecksums } from 'csdm/node/database/matches/fetch-matches-by-checksums';
+import { fetchPlayersTimelines } from 'csdm/node/database/player-position/fetch-players-timelines';
+import type { PlayerTimeline } from 'csdm/common/types/player-timeline';
+import type { ReplayEvent } from 'csdm/common/pov';
 import { Game } from 'csdm/common/types/counter-strike';
 import {
   validCut,
@@ -101,44 +104,91 @@ async function loadTimeline(source: string, key: string) {
   if (demo.game !== Game.CS2) throw new Error('Please select a CS2 demo.');
   // The upstream DB indexes by a header checksum. Tie the latest import to the actual content as well.
   const marker = demo.checksum + '.sha256';
+  const replayKey = 'positions-v1:' + key;
   const cachedKey = await readOptional(path.join(folder(), marker));
-  let match = cachedKey === key ? (await fetchMatchesByChecksums([demo.checksum]))[0] : undefined;
+  let match = cachedKey === replayKey ? (await fetchMatchesByChecksums([demo.checksum]))[0] : undefined;
   const cached = Boolean(match);
   if (!match) {
     const outputFolderPath = await fs.mkdtemp(path.join(folder(), 'parse-'));
     try {
       server.sendPushMessage({ name: ServerPushMessageName.PovProgress, payload: { stage: 'analyze' } });
-      await analyzeDemo({ demoPath: source, outputFolderPath, source: demo.source, analyzePositions: false });
+      await analyzeDemo({ demoPath: source, outputFolderPath, source: demo.source, analyzePositions: true });
       if ((await fingerprint(source)) !== key) throw new Error('Demo changed while analyzing.');
       server.sendPushMessage({ name: ServerPushMessageName.PovProgress, payload: { stage: 'index' } });
       await atomicWrite(marker, '');
       await insertMatch({ demoPath: source, checksum: demo.checksum, outputFolderPath });
       [match] = await fetchMatchesByChecksums([demo.checksum]);
       if (!match) throw new Error('No match was imported.');
-      await atomicWrite(marker, key);
+      await atomicWrite(marker, replayKey);
     } finally {
       await fs.rm(outputFolderPath, { recursive: true, force: true });
     }
   }
   server.sendPushMessage({ name: ServerPushMessageName.PovProgress, payload: { stage: 'load' } });
   const { checksum, mapName, tickCount, tickrate } = match;
+  const events: ReplayEvent[] = [
+    ...match.kills.map((k) => ({
+      kind: 'kill' as const,
+      tick: k.tick,
+      roundNumber: k.roundNumber,
+      player: k.killerSteamId,
+      name: k.killerName,
+      victim: k.victimSteamId,
+      victimName: k.victimName,
+      headshot: k.isHeadshot,
+      x: k.victimX,
+      y: k.victimY,
+      fromX: k.killerX,
+      fromY: k.killerY,
+    })),
+    ...match.bombsPlanted.map((b) => ({
+      kind: 'plant' as const,
+      tick: b.tick,
+      roundNumber: b.roundNumber,
+      player: b.planterSteamId,
+      name: b.planterName,
+      site: b.site,
+      x: b.x,
+      y: b.y,
+    })),
+    ...match.bombsExploded.map((b) => ({
+      kind: 'explode' as const,
+      tick: b.tick,
+      roundNumber: b.roundNumber,
+      player: b.planterSteamId,
+      name: b.planterName,
+      site: b.site,
+      x: b.x,
+      y: b.y,
+    })),
+    ...match.bombsDefused.map((b) => ({
+      kind: 'defuse' as const,
+      tick: b.tick,
+      roundNumber: b.roundNumber,
+      player: b.defuserSteamId,
+      name: b.defuserName,
+      site: b.site,
+      x: b.x,
+      y: b.y,
+    })),
+  ];
   const timeline: Timeline = {
     checksum,
     mapName,
     tickCount,
     tickrate,
     players: match.players.filter((p) => /^[1-9]\d+$/.test(p.steamId)).map(({ steamId, name }) => ({ steamId, name })),
-    rounds: match.rounds.map(({ number, startTick, endTick }) => ({ number, startTick, endTick })),
-    kills: match.kills
-      .map(({ tick, roundNumber, killerSteamId, victimSteamId, killerName, victimName }) => ({
-        tick,
-        roundNumber,
-        killerSteamId,
-        victimSteamId,
-        killerName,
-        victimName,
+    rounds: match.rounds
+      .map(({ number, startTick, endTick, freezetimeEndTick, endOfficiallyTick, winnerSide }) => ({
+        number,
+        startTick,
+        endTick,
+        freezetimeEndTick,
+        endOfficiallyTick,
+        winnerSide,
       }))
-      .sort((a, b) => a.tick - b.tick),
+      .sort((a, b) => a.startTick - b.startTick),
+    events: events.sort((a, b) => a.tick - b.tick),
   };
   if (!timeline.players.length || !(tickCount > 0 && tickrate > 0)) throw new Error('Missing player or tick data.');
   return { timeline, cached };
@@ -250,4 +300,22 @@ export function changeProject({ key, revision, change }: RecorderRequest) {
     current.project = project;
     return project;
   });
+}
+
+export async function replayRound({
+  checksum,
+  roundNumber,
+}: {
+  checksum: string;
+  roundNumber: number;
+}): Promise<Result<PlayerTimeline[]>> {
+  const info = current?.timeline;
+  if (!info || checksum !== info.checksum || !info.rounds.some((round) => round.number === roundNumber))
+    return { error: 'Unknown round.' };
+  try {
+    return { value: await fetchPlayersTimelines(checksum, roundNumber, info.tickrate) };
+  } catch (error) {
+    logger.error(error);
+    return { error: 'Round positions unavailable.' };
+  }
 }

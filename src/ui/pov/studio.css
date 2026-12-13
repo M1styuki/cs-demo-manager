@@ -342,22 +342,6 @@
   padding: 20px;
   gap: 16px;
 }
-.pov-editor .pov-track {
-  height: 74px;
-  background: repeating-linear-gradient(90deg, #263243 0 1px, transparent 1px 5%), #0e141c;
-}
-.pov-track [data-edge] {
-  background: var(--pov-accent);
-  border-color: #a3fee9;
-  width: 7px;
-}
-.pov-track .pointer-events-none {
-  background: #4ae7c423;
-  border-block: 1px solid var(--pov-accent);
-}
-.pov-track .bottom-12 {
-  bottom: 30px;
-}
 .pov-editor input,
 .pov-duration {
   font-variant-numeric: tabular-nums;
@@ -399,9 +383,7 @@
     padding: 14px;
     gap: 12px;
   }
-  .pov-editor .pov-track {
-    height: 62px;
-  }
+
   .pov-recorder .pov-field {
     max-width: 148px;
   }

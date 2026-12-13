@@ -1,12 +1,28 @@
 import type { Match } from './types/match';
 
+export type ReplayEvent = {
+  tick: number;
+  roundNumber: number;
+  kind: 'kill' | 'plant' | 'defuse' | 'explode';
+  player: string;
+  name: string;
+  victim?: string;
+  victimName?: string;
+  headshot?: boolean;
+  site?: string;
+  x: number;
+  y: number;
+  fromX?: number;
+  fromY?: number;
+};
+
 export type Timeline = Pick<Match, 'checksum' | 'mapName' | 'tickCount' | 'tickrate'> & {
   players: Pick<Match['players'][number], 'steamId' | 'name'>[];
-  rounds: Pick<Match['rounds'][number], 'number' | 'startTick' | 'endTick'>[];
-  kills: Pick<
-    Match['kills'][number],
-    'tick' | 'roundNumber' | 'killerSteamId' | 'victimSteamId' | 'killerName' | 'victimName'
+  rounds: Pick<
+    Match['rounds'][number],
+    'number' | 'startTick' | 'endTick' | 'freezetimeEndTick' | 'endOfficiallyTick' | 'winnerSide'
   >[];
+  events: ReplayEvent[];
 };
 
 export type Cut = { start: number; end: number; player: string };

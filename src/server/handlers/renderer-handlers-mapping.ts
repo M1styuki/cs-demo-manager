@@ -1,5 +1,6 @@
 import type { Result, Project, RecorderRequest, RecordingSession } from 'csdm/common/pov';
-import { openProject, changeProject, recoverProjects } from 'csdm/server/pov/projects';
+import type { PlayerTimeline } from 'csdm/common/types/player-timeline';
+import { openProject, changeProject, recoverProjects, replayRound } from 'csdm/server/pov/projects';
 import type { Download } from 'csdm/common/download/download-types';
 import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-message-name';
 import type { FaceitAccount } from 'csdm/common/types/faceit-account';
@@ -239,6 +240,7 @@ import type { RenownMatch } from 'csdm/common/types/renown-match';
 import { fetchLastRenownMatchesHandler } from './renderer-process/renown/fetch-last-renown-matches-handler';
 
 export interface RendererMessageHandlers {
+  [RendererClientMessageName.ReplayRound]: Handler<{ checksum: string; roundNumber: number }, Result<PlayerTimeline[]>>;
   [RendererClientMessageName.OpenPov]: Handler<string, Result<RecordingSession>>;
   [RendererClientMessageName.ChangePov]: Handler<RecorderRequest, Result<Project>>;
   [RendererClientMessageName.RecoverPov]: Handler<void, Result<boolean>>;
@@ -373,6 +375,7 @@ export interface RendererMessageHandlers {
 
 // Mapping between message names and server handlers sent from the Electron renderer process to the WebSocket server.
 export const rendererHandlers: RendererMessageHandlers = {
+  [RendererClientMessageName.ReplayRound]: replayRound,
   [RendererClientMessageName.OpenPov]: openProject,
   [RendererClientMessageName.ChangePov]: changeProject,
   [RendererClientMessageName.RecoverPov]: recoverProjects,

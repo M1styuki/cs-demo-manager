@@ -8,7 +8,7 @@ const timeline: Timeline = {
   mapName: 'de_dust2',
   players: [{ steamId: '76561198000000001', name: 'Player' }],
   rounds: [],
-  kills: [],
+  events: [],
 };
 
 describe('POV clip boundaries', () => {

@@ -19,6 +19,7 @@ export const RendererClientMessageName = {
   UpdatePlayerComment: 'update-player-comment',
   UpdateRoundComment: 'update-round-comment',
   UpdateMatchDemoLocation: 'update-match-demo-location',
+  ReplayRound: 'pov-replay-round',
   OpenPov: 'open-pov',
   ChangePov: 'change-pov',
   RecoverPov: 'recover-pov',
