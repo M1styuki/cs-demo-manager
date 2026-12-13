@@ -1,202 +1,370 @@
-/* The recorder has a fixed dark palette, including on a light Windows desktop. */
+/* A fixed desktop workspace with its own dark palette across system themes. */
 :root {
-  --title-bar-height: 46px;
-  --pov-bg: #10151c;
-  --pov-panel: #171e27;
+  --title-bar-height: 40px;
+  --pov-bg: #10141b;
+  --pov-panel: #161c25;
+  --pov-raised: #202936;
   --pov-line: #2a3441;
-  --pov-accent: #62e2c4;
-  --pov-dim: #95a5b9;
+  --pov-edge: #384658;
+  --pov-ink: #f0f4fa;
+  --pov-dim: #a5b4c6;
+  --pov-accent: #61e4c2;
+  --pov-selected: #173633;
+  --pov-blue: #8dd8ff;
+  --pov-gold: #ffc16a;
+  --pov-red: #ff928f;
+  --pov-pad: clamp(14px, 1.55vw, 32px);
+  --pov-control: 36px;
 }
 .pov-shell,
 .pov-bar,
 .pov-start {
   font:
-    14px/1.55 'Inter Variable',
+    14px/1.5 'Inter var',
     'Microsoft YaHei UI',
     'Microsoft YaHei',
     sans-serif;
+  color: var(--pov-ink);
   background: var(--pov-bg);
-  color: #edf4fa;
   color-scheme: dark;
   display: flex;
   accent-color: var(--pov-accent);
   --gray-50: var(--pov-bg);
   --gray-75: var(--pov-panel);
   --gray-100: #0e141c;
-  --gray-200: #24303e;
+  --gray-200: var(--pov-raised);
   --gray-300: var(--pov-line);
   --gray-600: var(--pov-dim);
-  --gray-700: #a4b4c7;
-  --gray-900: #e2ebf4;
+  --gray-700: #bfcede;
+  --gray-900: var(--pov-ink);
 }
 .pov-bar {
   height: var(--title-bar-height);
   align-items: center;
+  padding-left: var(--pov-pad);
   border-bottom: 1px solid var(--pov-line);
-  padding-left: 20px;
-  background: #0e131a;
+  background: #0e1219;
 }
 .pov-logo {
   color: var(--pov-accent);
-  margin-right: 10px;
+  margin-right: 9px;
+}
+.pov-logo svg {
+  width: 22px;
 }
 .pov-bar strong {
+  font-weight: 640;
   letter-spacing: 1px;
-  font-size: 15px;
 }
 .pov-bar > span {
   margin: 0 auto 0 14px;
-  color: var(--pov-dim);
+  font-weight: 560;
   font-size: 11px;
-  letter-spacing: 1.8px;
+  letter-spacing: 1.6px;
+  color: var(--pov-dim);
 }
 .pov-shell,
 .pov-start {
   height: 100%;
   width: 100%;
   min-height: 0;
+  min-width: 0;
 }
-.pov-shell button,
-.pov-shell summary,
-.pov-start button,
-.pov-start summary {
+.pov-shell {
+  position: relative;
+  overflow: hidden;
+}
+.pov-shell svg[fill='none'] {
+  fill: none;
+}
+.pov-shell svg[aria-hidden] {
+  flex: none;
+}
+.pov-shell :is(button, summary),
+.pov-start :is(button, summary) {
   cursor: pointer;
 }
+.pov-shell button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+  border-radius: 7px;
+  font-weight: 540;
+  transition:
+    background-color 120ms,
+    border-color 120ms,
+    color 120ms;
+}
+.pov-shell button:hover:not(:disabled) {
+  background-color: var(--pov-raised);
+  color: white;
+}
 .pov-shell button:disabled {
-  opacity: 0.42;
+  opacity: 0.44;
   cursor: default;
 }
 .pov-shell :focus-visible,
 .pov-start :focus-visible {
   outline: 2px solid var(--pov-accent);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
-.pov-shell :is(h2, strong) {
-  font-weight: 600;
+.pov-shell :is(h1, h2, strong, b) {
+  font-weight: 650;
 }
 .pov-shell h2 {
-  font-size: 16px;
-  letter-spacing: 0.4px;
+  font-size: 15px;
+  letter-spacing: 0.2px;
 }
-.pov-shell aside {
-  width: clamp(240px, 25%, 320px);
+.pov-shell :is(time, kbd, .pov-count, .pov-duration, .pov-editor input) {
+  font-variant-numeric: tabular-nums;
+}
+.pov-shell .pov-primary,
+.pov-start button {
+  height: var(--pov-control);
+  padding: 0 16px;
   flex: none;
+  background: var(--pov-accent);
+  color: #062921;
+  font-weight: 680;
+  border-radius: 8px;
+}
+.pov-shell .pov-primary:hover:not(:disabled),
+.pov-start button:hover {
+  background-color: #8af2d7;
+  color: #062921;
+}
+.pov-shell .pov-primary:focus-visible {
+  outline-color: white;
+  outline-offset: 2px;
+}
+.pov-shell .pov-button,
+.pov-refresh,
+.pov-field,
+.pov-search {
+  background-color: var(--pov-raised);
+  color: #e0e9f5;
+  border: 1px solid var(--pov-edge);
+  border-radius: 7px;
+  height: var(--pov-control);
+  padding-inline: 12px;
+  min-width: 0;
+}
+.pov-shell :is(.pov-button, .pov-refresh):hover:not(:disabled) {
+  background-color: #303e50;
+  border-color: #4b6076;
+}
+.pov-shell .pov-link {
+  color: var(--pov-accent);
+  padding: 6px 9px;
+}
+.pov-field,
+.pov-search {
+  background-color: #101720;
+  color: var(--pov-ink);
+}
+.pov-shell select.pov-field {
+  appearance: none;
+  cursor: pointer;
+}
+.pov-shell :is(.pov-field, .pov-search):hover {
+  border-color: #576880;
+}
+.pov-count {
+  font-size: 13px;
+  line-height: 22px;
+  min-width: 24px;
+  text-align: center;
+  padding: 0 7px;
+  color: var(--pov-accent);
+  background: #1d403c;
+  border-radius: 6px;
+}
+.pov-shell [role='alert'] {
+  color: var(--pov-red);
+  font-size: 14px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.pov-shell progress {
+  height: 7px;
+  accent-color: var(--pov-accent);
+}
+.pov-shell progress::-webkit-progress-bar {
+  background-color: #2a3644;
+  border-radius: 6px;
+}
+.pov-shell progress::-webkit-progress-value {
+  background-color: var(--pov-accent);
+  border-radius: 6px;
+}
+.pov-shell summary:hover {
+  color: var(--pov-accent);
+}
+/* Library */
+.pov-shell [data-catalog] {
+  width: min(1160px, 92%);
+  height: 100%;
+  margin: auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 22px 16px 16px;
-  background: #141b24;
-  border-right: 1px solid var(--pov-line);
+  gap: 26px;
+  padding: clamp(30px, 7vh, 80px) 0 24px;
+}
+[data-catalog] h1 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 27px;
+  letter-spacing: -0.3px;
+}
+[data-catalog] p {
+  margin-top: 6px;
+  color: var(--pov-dim);
+  font-size: 15px;
+}
+.pov-shell aside {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  gap: 18px;
 }
 .pov-shell aside header,
 .pov-folders > div,
-.pov-search,
-.pov-files button > span:first-child {
+.pov-search {
   display: flex;
   align-items: center;
   gap: 10px;
 }
-.pov-shell aside svg {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.pov-count {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--pov-accent);
-  background: #1e3838;
-  padding: 1px 8px;
-  border-radius: 6px;
-}
-.pov-refresh,
-.pov-folders button {
-  margin-left: auto;
-  color: #adbdce;
-  padding: 6px;
-  border-radius: 6px;
-}
-.pov-refresh:hover,
-.pov-folders button:hover {
-  color: white;
-  background: #25303e;
-}
 .pov-search {
-  border: 1px solid var(--pov-line);
-  background: #0e141b;
-  padding: 0 12px;
-  height: 38px;
-  flex: none;
-  border-radius: 8px;
-  color: #91a2b8;
-}
-.pov-search input {
-  min-width: 0;
-  width: 100%;
-  color: white;
-  font-size: 13px;
-  outline: none !important;
+  flex: 1;
+  color: var(--pov-dim);
+  background-color: #151b24;
 }
 .pov-search:focus-within {
   border-color: var(--pov-accent);
 }
-.pov-search input::placeholder {
-  color: #8193aa;
-}
-.pov-files {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+.pov-search input {
+  outline: none !important;
+  background: none;
   flex: 1;
-  min-height: 0;
-  overflow: auto;
+  min-width: 0;
+  color: var(--pov-ink);
 }
-.pov-files button {
-  border-radius: 8px;
-  padding: 12px;
-  text-align: left;
-  border: 1px solid transparent;
-}
-.pov-files button:hover {
-  background: #1d2732;
-}
-.pov-files button[aria-current='true'] {
-  border-color: #347b72;
-  background: #183330;
-  color: #86f5d6;
-}
-.pov-files button span {
-  display: block;
-}
-.pov-files button time {
-  font-size: 11px;
-  margin-left: auto;
+.pov-search input::placeholder {
   color: var(--pov-dim);
 }
-.pov-files button span + span,
-.pov-files p,
-.pov-folders,
-.pov-output {
-  font-size: 12px;
-  color: #9eafc3;
-  margin-top: 5px;
+.pov-shell aside header > :is(.pov-primary, .pov-refresh, .pov-search) {
+  height: 40px;
+  border-radius: 8px;
+}
+.pov-shell .pov-refresh {
+  width: 40px;
+  flex: none;
+}
+.pov-files {
+  flex: 1;
+  display: grid;
+  gap: 18px;
+  overflow: auto;
+  min-height: 0;
+  align-content: start;
+  grid-template-columns: repeat(auto-fill, minmax(267px, 1fr));
+  padding-bottom: 10px;
+}
+.pov-files[data-few='true'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.pov-shell .pov-files button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0;
+  overflow: hidden;
+  text-align: left;
+  background: var(--pov-panel);
+  border: 1px solid var(--pov-line);
+  border-radius: 13px;
+}
+.pov-files [data-thumbnail] {
+  grid-column: 1/-1;
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2.5;
+  background: #202c3a;
+  color: var(--pov-dim);
+  width: 100%;
+}
+.pov-files img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s;
+}
+.pov-files time {
+  position: absolute;
+  right: 12px;
+  bottom: 11px;
+  font-size: 13px;
+  background: #0a101bf0;
+  color: #f7fbff;
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+.pov-files [data-file] {
+  display: grid;
+  gap: 4px;
+  padding: 14px 18px;
+  min-width: 0;
+}
+.pov-files strong {
+  font-size: 17px;
+}
+.pov-files [data-file] span {
+  color: var(--pov-dim);
+  font-size: 13px;
+}
+.pov-files button > svg {
+  color: var(--pov-accent);
+  margin-right: 18px;
+}
+.pov-shell .pov-files button:is([aria-current='true'], :hover:not(:disabled)) {
+  border-color: var(--pov-accent);
+  background: #1b2c32;
+}
+.pov-files button:hover img {
+  transform: scale(1.035);
 }
 .pov-files p {
+  grid-column: 1/-1;
   text-align: center;
   margin-top: 32px;
+  color: var(--pov-dim);
+}
+.pov-folders,
+.pov-output {
+  font-size: 14px;
+  color: var(--pov-dim);
+  overflow-wrap: anywhere;
 }
 .pov-folders {
   border-top: 1px solid var(--pov-line);
-  padding-top: 14px;
-  max-height: 30%;
+  padding-top: 15px;
+  max-height: 29%;
   overflow: auto;
 }
-.pov-folders summary:hover,
-.pov-output summary:hover,
-.pov-editor summary:hover {
-  color: var(--pov-accent);
+.pov-folders > div {
+  padding: 6px 0;
+}
+.pov-folders button {
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
 }
 .pov-welcome,
 .pov-start {
@@ -219,7 +387,7 @@
   max-width: 100%;
   width: 580px;
 }
-.pov-hero svg {
+.pov-hero > svg {
   width: min(94%, 420px);
   margin: auto auto 18px;
   color: var(--pov-accent);
@@ -262,135 +430,370 @@
   background: var(--pov-accent);
   margin: 0 8px 2px 0;
 }
-.pov-shell .pov-primary,
-.pov-start button {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  justify-content: center;
-  font-weight: 650;
-  font-size: 14px;
-  color: #092f2a;
-  background: var(--pov-accent);
-  border-radius: 8px;
-  padding: 9px 18px;
-  transition: background 0.15s;
-}
-.pov-shell .pov-primary:hover:not(:disabled),
-.pov-start button:hover {
-  background: #8bf2d9;
-}
-.pov-shell aside .pov-primary,
-.pov-shell .pov-button {
-  background: #202b38;
-  border: 1px solid #344152;
-  color: #cfdaea;
-  border-radius: 7px;
-  font-size: 13px;
-}
-.pov-shell aside .pov-primary:hover:not(:disabled),
-.pov-shell .pov-button:hover:not(:disabled) {
-  background: #2b3847;
-}
-.pov-shell [role='alert'],
-.pov-shell .text-red-600 {
-  color: #ff948e;
-}
-.pov-shell [role='alert'],
+
 .pov-start details {
-  overflow-wrap: anywhere;
-  max-width: 100%;
-  padding: 12px;
+  max-width: min(560px, 90%);
+  max-height: 45%;
+  overflow: auto;
 }
-.pov-shell .text-green-600,
-.pov-shell .pov-link,
-.pov-duration {
-  color: var(--pov-accent);
-}
-.pov-shell progress {
-  height: 5px;
-}
-.pov-recorder {
-  padding: clamp(16px, 2vw, 32px);
-  background: var(--pov-bg);
-}
-.pov-recorder .pov-session h1 {
-  font-size: 21px;
-  font-weight: 650;
-}
-.pov-recorder label {
-  font-size: 13px;
-  color: #abbdd0;
-}
-.pov-shell .pov-field {
-  background-color: #101720;
-  color: #e1eaf5;
-  min-height: 34px;
-  border: 1px solid #344152;
-  border-radius: 7px;
-  padding-left: 10px;
-}
-.pov-shell select.pov-field {
-  appearance: none;
-  padding-right: 28px;
-  max-width: 210px;
-}
-.pov-editor {
+.pov-shell dialog {
+  max-width: min(810px, 94vw);
+  width: 100%;
+  max-height: 88vh;
+  overflow: hidden;
   background: var(--pov-panel);
-  border: 1px solid var(--pov-line);
-  border-radius: 14px;
-  padding: 20px;
+  color: var(--pov-ink);
+  margin: auto;
+  padding: 0;
+  border-radius: 15px;
+  border: 1px solid var(--pov-edge);
+  box-shadow: 0 24px 100px #03060cc2;
+}
+.pov-shell dialog::backdrop {
+  background: #03080fc2;
+  backdrop-filter: blur(5px);
+}
+.pov-shell dialog > div {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(88vh - 2px);
+  overflow: hidden;
+}
+.pov-shell dialog > div > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--pov-line);
+  padding: 14px 20px;
+  flex: none;
+}
+.pov-shell dialog h2 {
+  font-size: 18px;
+}
+.pov-shell dialog header button {
+  height: 33px;
+  width: 33px;
+  color: var(--pov-dim);
+}
+.pov-shell dialog[data-drawer='true'] {
+  width: 400px;
+  max-height: none;
+  margin: var(--title-bar-height) 0 0;
+  border-radius: 0;
+  border-width: 0 1px 0 0;
+}
+.pov-shell dialog[data-drawer='true'] > div {
+  height: calc(100vh - var(--title-bar-height));
+  max-height: none;
+}
+.pov-shell dialog aside {
+  padding: 17px;
+}
+.pov-shell dialog .pov-files {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pov-shell dialog .pov-files button {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  flex: none;
+  padding: 9px;
+  gap: 13px;
+  border-radius: 9px;
+}
+.pov-shell dialog .pov-files [data-thumbnail] {
+  width: 88px;
+  aspect-ratio: 1.6;
+  border-radius: 5px;
+  flex: none;
+}
+.pov-shell dialog .pov-files [data-file] {
+  padding: 0;
+  flex: 1;
+}
+.pov-shell dialog .pov-files strong {
+  font-size: 15px;
+}
+.pov-shell dialog .pov-files button > svg {
+  margin-right: 5px;
+}
+.pov-shell dialog .pov-files time {
+  bottom: 3px;
+  right: 3px;
+  padding: 0 3px;
+  font-size: 11px;
+}
+.pov-shell dialog:has(form) {
+  width: 590px;
+}
+.pov-shell dialog form,
+.pov-shell [data-queue] {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
   gap: 16px;
+  padding: 20px;
 }
-.pov-editor input,
-.pov-duration {
-  font-variant-numeric: tabular-nums;
-  font-size: 13px;
+.pov-shell dialog form label,
+.pov-shell [data-controls] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-.pov-editor details {
-  border-top: 1px solid var(--pov-line);
-  padding-top: 14px;
-  font-size: 13px;
-  color: #b9cadd;
+.pov-shell dialog form label.flex-1 {
+  flex: 1;
+}
+.pov-shell dialog form .pov-field {
+  width: 0;
+}
+.pov-shell dialog form > button {
+  align-self: flex-end;
+}
+.pov-shell [data-controls] button {
+  margin-left: auto;
+}
+.pov-shell [data-controls] span,
+.pov-shell [data-queue] > p {
+  color: var(--pov-dim);
+}
+.pov-shell [data-queue] > p {
+  padding: 20px;
+  text-align: center;
+  background: var(--pov-bg);
+  border-radius: 8px;
 }
 .pov-output span {
   display: block;
   margin-top: 8px;
 }
 .pov-recorder li {
-  background: #171f29;
-  border-radius: 10px;
+  padding: 13px 16px;
+  border: 1px solid var(--pov-line);
+  background: var(--pov-bg);
+  border-radius: 9px;
 }
-.pov-recorder li.border-blue-500 {
+.pov-recorder li[data-editing='true'] {
   border-color: var(--pov-accent);
 }
 .pov-recorder li details {
-  font-size: 12px;
+  font-size: 13px;
   overflow-wrap: anywhere;
   margin-top: 6px;
 }
-.pov-start details {
-  max-width: min(560px, 90%);
-  max-height: 45%;
-  overflow: auto;
+.pov-recorder [data-clip] {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--pov-accent);
 }
-@media (max-width: 980px) {
-  .pov-recorder {
-    gap: 12px;
-    padding: 14px;
+.pov-recorder [data-status] {
+  margin-left: auto;
+  color: var(--pov-dim);
+}
+.pov-recorder [data-status='done'] {
+  color: var(--pov-accent);
+}
+.pov-recorder [data-status='interrupted'] {
+  color: var(--pov-red);
+}
+/* File header & selection bar stay in view while the map takes all remaining height. */
+.pov-recorder,
+.pov-editor,
+.pov-recorder fieldset,
+.replay {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.pov-recorder {
+  height: 100%;
+  position: relative;
+}
+.pov-session,
+.pov-shell [data-cut] {
+  display: flex;
+  align-items: center;
+  flex: none;
+  gap: clamp(10px, 1.15vw, 22px);
+  padding: 11px var(--pov-pad);
+  background: var(--pov-panel);
+}
+.pov-session {
+  border-bottom: 1px solid var(--pov-line);
+}
+.pov-session .library-toggle {
+  color: #c6d4e6;
+  padding-inline: 10px;
+  margin-left: -8px;
+  height: var(--pov-control);
+}
+.pov-session h1 {
+  font-size: 17px;
+  max-width: 29vw;
+  min-width: 70px;
+  padding-left: 16px;
+  border-left: 1px solid var(--pov-edge);
+}
+.pov-session [data-info],
+.pov-session [data-cache] {
+  color: var(--pov-dim);
+  font-size: 13px;
+}
+.pov-session [data-cache] {
+  color: var(--pov-accent);
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  white-space: nowrap;
+}
+.pov-session [data-open-queue] {
+  padding-right: 7px;
+}
+.pov-session [data-recording='true'] {
+  color: var(--pov-red);
+}
+.pov-recorder label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 9px;
+  color: #c0cdde;
+  white-space: nowrap;
+}
+.pov-recorder :is(.pov-session, [data-cut]) label:has(select) {
+  margin-left: auto;
+}
+.pov-recorder :is(.pov-session, [data-cut]) select {
+  width: clamp(124px, 13vw, 210px);
+  text-overflow: ellipsis;
+}
+.pov-shell [data-cut] {
+  border-top: 1px solid var(--pov-line);
+  padding-block: 13px;
+}
+.pov-recorder [data-cut] > select.pov-field {
+  width: 84px;
+  padding-left: 10px;
+  flex: none;
+}
+.pov-shell [data-cut] input {
+  width: 116px;
+  text-align: center;
+  font-weight: 560;
+  font-size: 14px;
+  padding-inline: 5px;
+}
+.pov-shell [data-cut] strong {
+  font-weight: 520;
+}
+.pov-shell .pov-duration {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  white-space: nowrap;
+  color: var(--pov-accent);
+  font-weight: 600;
+}
+.pov-duration > span {
+  color: var(--pov-dim);
+  font-weight: 460;
+}
+.pov-recorder :is([role='alert'], [role='status']) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pov-recorder [role='alert'] button {
+  padding: 5px;
+  flex: none;
+}
+.pov-recorder > :is([role='alert'], [role='status']),
+.pov-editor > [role='alert'] {
+  position: absolute;
+  right: var(--pov-pad);
+  top: 64px;
+  padding: 12px 16px;
+  background: #301f29;
+  z-index: 8;
+  max-width: min(80%, 580px);
+  max-height: 60%;
+  overflow: auto;
+  border: 1px solid #744047;
+  border-radius: 9px;
+  box-shadow: 0 6px 25px #02081588;
+}
+.pov-recorder > [role='status'] {
+  background: #193c36;
+  color: var(--pov-accent);
+  border-color: #376e63;
+  pointer-events: none;
+}
+@media (min-width: 1450px) and (min-height: 900px) {
+  :root {
+    --pov-control: 40px;
+    --title-bar-height: 42px;
   }
-  .pov-editor {
-    padding: 14px;
-    gap: 12px;
+  .pov-shell {
+    font-size: 15px;
   }
-
-  .pov-recorder .pov-field {
-    max-width: 148px;
+  .pov-shell h2 {
+    font-size: 16px;
   }
-  .pov-editor details select.pov-field {
-    max-width: 32%;
+  .pov-session,
+  .pov-shell [data-cut] {
+    padding-block: 15px;
   }
-  .pov-duration {
-    font-size: 12px;
+}
+@media (max-width: 1120px) {
+  .pov-session [data-cache],
+  .pov-duration > span {
+    display: none;
+  }
+  .pov-shell [data-cut] {
+    gap: 9px;
+  }
+  .pov-recorder label {
+    gap: 6px;
+  }
+  .pov-shell [data-cut] input {
+    width: 101px;
+    font-size: 13px;
+  }
+  .pov-shell [data-cut] button {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 970px) {
+  .pov-session [data-info] span,
+  .pov-shell [data-cut] button svg {
+    display: none;
+  }
+  .pov-shell [data-cut] {
+    gap: 7px;
+    font-size: 13px;
+  }
+  .pov-shell [data-cut] button {
+    padding-inline: 8px;
+  }
+  .pov-shell [data-cut] select {
+    width: 105px;
+  }
+}
+@media (max-height: 730px) {
+  :root {
+    --pov-control: 32px;
+    --title-bar-height: 35px;
+  }
+  .pov-session,
+  .pov-shell [data-cut] {
+    padding-block: 7px;
+  }
+  .pov-shell [data-catalog] {
+    padding-top: 24px;
+    gap: 18px;
   }
 }

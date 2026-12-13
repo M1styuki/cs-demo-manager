@@ -54,6 +54,150 @@ msgid "Make sure HLAE is up to date and compatible with the last CS2 version on 
 msgstr "Make sure HLAE is up to date and compatible with the last CS2 version on <0>GitHub</0> or <1>Discord</1>."
 
 #: src/ui/pov/use-pov-label.ts
+msgid "Set a later out point"
+msgstr "Set a later out point"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "待设出点"
+msgstr "待设出点"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Close"
+msgstr "Close"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "关闭"
+msgstr "关闭"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Library"
+msgstr "Library"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "素材库"
+msgstr "素材库"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Use for this clip"
+msgstr "Use for this clip"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "切换本段视角"
+msgstr "切换本段视角"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Players alive"
+msgstr "Players alive"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "存活人数"
+msgstr "存活人数"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "No events in this round"
+msgstr "No events in this round"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "本回合暂无事件"
+msgstr "本回合暂无事件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "No events for this player"
+msgstr "No events for this player"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "当前玩家在本回合没有事件"
+msgstr "当前玩家在本回合没有事件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "All"
+msgstr "All"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "全部"
+msgstr "全部"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Added to recording queue"
+msgstr "Added to recording queue"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "已加入录制队列"
+msgstr "已加入录制队列"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Changes saved"
+msgstr "Changes saved"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "已保存修改"
+msgstr "已保存修改"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Open a Demo to review the match and select clips."
+msgstr "Open a Demo to review the match and select clips."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "选择一份 Demo，回看比赛并截取片段。"
+msgstr "选择一份 Demo，回看比赛并截取片段。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "No matching files"
+msgstr "No matching files"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "没有匹配的文件"
+msgstr "没有匹配的文件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Mark in"
+msgstr "Mark in"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "标入点"
+msgstr "标入点"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Mark out"
+msgstr "Mark out"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "标出点"
+msgstr "标出点"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Switch between time and ticks"
+msgstr "Switch between time and ticks"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "切换时间和 Tick"
+msgstr "切换时间和 Tick"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Show names on the map"
+msgstr "Show names on the map"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "在地图上显示昵称"
+msgstr "在地图上显示昵称"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Names"
+msgstr "Names"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "昵称"
+msgstr "昵称"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Save or cancel the current edit to start recording."
+msgstr "Save or cancel the current edit to start recording."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "请先保存或取消正在编辑的片段。"
+msgstr "请先保存或取消正在编辑的片段。"
+
+#: src/ui/pov/use-pov-label.ts
 msgid "2D replay"
 msgstr "2D replay"
 
@@ -86,16 +230,8 @@ msgid "预览选段"
 msgstr "预览选段"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Mark in"
-msgstr "Mark in"
-
-#: src/ui/pov/use-pov-label.ts
 msgid "设为入点"
 msgstr "设为入点"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Mark out"
-msgstr "Mark out"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "设为出点"
@@ -826,8 +962,8 @@ msgid "Add clip"
 msgstr "Add clip"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "加入片段"
-msgstr "加入片段"
+msgid "加入队列"
+msgstr "加入队列"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Edit"
@@ -870,12 +1006,12 @@ msgid "录制队列"
 msgstr "录制队列"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Select an interval above, then add a clip."
-msgstr "Select an interval above, then add a clip."
+msgid "Select a range in the timeline, then add it to the queue."
+msgstr "Select a range in the timeline, then add it to the queue."
 
 #: src/ui/pov/use-pov-label.ts
-msgid "在上方选择区间，点击「加入片段」。"
-msgstr "在上方选择区间，点击「加入片段」。"
+msgid "在时间轴拖出选区，点击「加入队列」。"
+msgstr "在时间轴拖出选区，点击「加入队列」。"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Start queue"
@@ -914,8 +1050,8 @@ msgid "Waiting"
 msgstr "Waiting"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "等待"
-msgstr "等待"
+msgid "待录制"
+msgstr "待录制"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Recording"

@@ -1,6 +1,6 @@
 import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { RendererClientMessageName as Message } from 'csdm/server/messages/renderer-client-message-name';
-import type { RecordingSession } from 'csdm/common/pov';
+import { formatTime, type RecordingSession } from 'csdm/common/pov';
 import type { Demo } from 'csdm/common/types/demo';
 import { Game } from 'csdm/common/types/counter-strike';
 import { Status } from 'csdm/common/types/status';
@@ -12,6 +12,9 @@ import { useAddFolder } from 'csdm/ui/settings/folders/use-add-folder';
 import { useUpdateSettings } from 'csdm/ui/settings/use-update-settings';
 import { folderRemoved } from 'csdm/ui/settings/folders/folder-actions';
 import { useDispatch } from 'csdm/ui/store/use-dispatch';
+import { useSelector } from 'csdm/ui/store/use-selector';
+import { StudioDialog, StudioIcon } from './studio-controls';
+import { assetUrl } from './asset-url';
 import { PovProgress } from './progress';
 import { Recorder } from './recorder';
 import { usePovLabel } from './use-pov-label';
@@ -25,7 +28,8 @@ export function Library() {
   const dispatch = useDispatch();
   const scan = useFetchDemos();
   const { entities, status, progress } = useDemosState();
-  const [compact, setCompact] = useState(false);
+  const [drawer, setDrawer] = useState(false);
+  const maps = useSelector((s) => s.maps.entities);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState('');
@@ -73,12 +77,15 @@ export function Library() {
     await update({ folders: folders.filter((f) => f.path !== folder) }, { preserveSourceArray: true });
     dispatch(folderRemoved(folder));
     if (folders.length === 1) {
+      setDrawer(false);
       setSelected(undefined);
       setQuery('');
     }
   };
   const open = async (demo: Demo) => {
     if (locked) return;
+    setDrawer(false);
+    if (selected?.file === demo.filePath) return;
     setError('');
     setOpeningFailed(true);
     setLoading(demo.filePath);
@@ -94,49 +101,30 @@ export function Library() {
     }
   };
   const visible = list
-    .filter((d) => (d.name + ' ' + d.mapName).toLowerCase().includes(query.toLowerCase()))
+    .filter((d) => (d.name + '.dem ' + d.mapName).toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => b.date.localeCompare(a.date));
   const scanningNow = status === Status.Loading;
   const firstRun = !folders.length;
   const addButton = (
     <button className="pov-primary" onClick={add} disabled={locked || scanningNow}>
-      <span aria-hidden="true">＋</span>
+      <StudioIcon name="add" />
       {l(firstRun ? 'addSource' : 'choose')}
     </button>
   );
-  return (
-    <div className="pov-shell" data-compact={!!selected && compact}>
-      {selected && (
-        <button
-          className="library-toggle"
-          aria-label={l('library')}
-          title={l('library')}
-          onClick={() => setCompact(!compact)}
-        >
-          {compact ? '›' : '‹'}
-        </button>
-      )}
-      <aside>
-        <header>
-          <h2>{l('library')}</h2>
-          <span className="pov-count">{list.length}</span>
-          <button
-            className="pov-refresh"
-            aria-label={l('refresh')}
-            title={l('refresh')}
-            disabled={locked || scanningNow}
-            onClick={refresh}
-          >
-            <svg viewBox="0 0 24 24" width="17" height="17">
-              <path d="M20 5v6h-6M4 19v-6h6M20 11a8.2 8.2 0 0 0-15-4M4 13a8.2 8.2 0 0 0 15 4" />
-            </svg>
-          </button>
-        </header>
+  const alert = error && (
+    <div role="alert">
+      <p>{l(openingFailed ? 'invalidDemo' : 'recovery')}</p>
+      <details>
+        <summary>{l('details')}</summary>
+        {error}
+      </details>
+    </div>
+  );
+  const library = (
+    <aside aria-label={l('library')}>
+      <header>
         <label className="pov-search">
-          <svg viewBox="0 0 24 24" width="17" height="17">
-            <circle cx="10.5" cy="10.5" r="6.5" />
-            <path d="m16 16 5 5" />
-          </svg>
+          <StudioIcon name="search" size={20} />
           <input
             type="search"
             placeholder={l('search')}
@@ -145,59 +133,108 @@ export function Library() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </label>
-        {scanningNow && (
-          <progress
-            aria-label={l('scan')}
-            max={progress.total || 1}
-            value={progress.total ? progress.current : undefined}
-          />
-        )}
-        {status === Status.Error && <p role="alert">{l('failed')}</p>}
-        <div className="pov-files">
-          {!visible.length && !scanningNow && <p>{l('empty')}</p>}
-          {visible.map((d) => (
+        <button
+          className="pov-refresh"
+          aria-label={l('refresh')}
+          title={l('refresh')}
+          disabled={locked || scanningNow}
+          onClick={refresh}
+        >
+          <StudioIcon name="refresh" />
+        </button>
+        {!selected && addButton}
+      </header>
+      {scanningNow && (
+        <progress
+          aria-label={l('scan')}
+          max={progress.total || 1}
+          value={progress.total ? progress.current : undefined}
+        />
+      )}
+      {status === Status.Error && <p role="alert">{l('failed')}</p>}
+      {alert}
+      <div className="pov-files" data-few={visible.length <= 2}>
+        {!visible.length && !scanningNow && <p>{l(query ? 'noResults' : 'emptyHint')}</p>}
+        {visible.map((d) => {
+          const image = maps.find((m) => m.game === Game.CS2 && m.name === d.mapName)?.thumbnailFilePath;
+          const filename = d.filePath.split(/[\\/]/).pop();
+          return (
             <button
               key={d.filePath}
-              aria-current={d.filePath === (loading || selected?.file)}
+              aria-current={d.filePath === selected?.file}
               title={d.filePath}
               disabled={locked}
               onClick={() => open(d)}
             >
-              <span>
-                <strong>{d.mapName}</strong>
-                <time>{new Date(d.date).toLocaleDateString('zh-CN')}</time>
+              <span data-thumbnail="">
+                {image ? (
+                  <img
+                    loading="lazy"
+                    src={assetUrl(image)}
+                    alt=""
+                    onError={(e) => {
+                      e.currentTarget.hidden = true;
+                    }}
+                  />
+                ) : (
+                  <StudioIcon name="film" size={30} />
+                )}
+                {d.tickrate > 0 && d.tickCount >= d.tickrate && (
+                  <time>{formatTime(d.tickCount, d.tickrate).split('.')[0]}</time>
+                )}
               </span>
-              <span className="truncate">{d.name}</span>
-            </button>
-          ))}
-        </div>
-        {!firstRun && (
-          <details className="pov-folders">
-            <summary>
-              {l('folders')} · {folders.length}
-            </summary>
-            {folders.map((f) => (
-              <div key={f.path}>
-                <span className="truncate" title={f.path}>
-                  {f.path}
+              <span data-file="">
+                <strong className="truncate">{filename}</strong>
+                <span className="truncate">
+                  {d.mapName} · {new Date(d.date).toLocaleDateString('zh-CN')}
                 </span>
-                <button
-                  disabled={locked || scanningNow}
-                  title={l('removeFolder')}
-                  aria-label={l('removeFolder')}
-                  onClick={() => remove(f.path)}
-                >
-                  ×
-                </button>
-              </div>
-            ))}
-          </details>
-        )}
-        {!firstRun && addButton}
-      </aside>
+              </span>
+              <StudioIcon name={d.filePath === selected?.file ? 'check' : 'play'} size={17} />
+            </button>
+          );
+        })}
+      </div>
+      <details className="pov-folders">
+        <summary>
+          {l('folders')} · {folders.length}
+        </summary>
+        {folders.map((f) => (
+          <div key={f.path}>
+            <span className="truncate" title={f.path}>
+              {f.path}
+            </span>
+            <button
+              disabled={locked || scanningNow}
+              title={l('removeFolder')}
+              aria-label={l('removeFolder')}
+              onClick={() => remove(f.path)}
+            >
+              <StudioIcon name="close" />
+            </button>
+          </div>
+        ))}
+      </details>
+      {selected && addButton}
+    </aside>
+  );
+  return (
+    <div className="pov-shell">
       {selected ? (
-        <Recorder session={selected.session} onBusy={setBusy} />
-      ) : (
+        <>
+          <Recorder
+            session={selected.session}
+            file={selected.file}
+            onBusy={setBusy}
+            browsing={drawer}
+            browse={() => setDrawer(true)}
+          />
+          {drawer && (
+            <StudioDialog drawer={true} title={l('library')} close={() => setDrawer(false)}>
+              {library}
+            </StudioDialog>
+          )}
+        </>
+      ) : firstRun || loading ? (
         <main className="pov-welcome">
           <div className="pov-hero">
             <svg aria-hidden="true" viewBox="0 0 440 126">
@@ -220,30 +257,26 @@ export function Library() {
               </g>
               <path d="M197 17h10l-5 8zM202 25v81" fill="#ffc07b" stroke="#ffc07b" />
             </svg>
-            <h1>
-              {loading
-                ? loading.split(/[\\/]/).pop()
-                : firstRun
-                  ? l('firstRun')
-                  : list.length
-                    ? l('idle')
-                    : l('emptyHint')}
-            </h1>
-            {loading ? <PovProgress /> : <p>{l(firstRun || !list.length ? 'chooseHint' : 'intro')}</p>}
-            {error && (
-              <div role="alert">
-                <p>{l(openingFailed ? 'invalidDemo' : 'recovery')}</p>
-                <details>
-                  <summary>{l('details')}</summary>
-                  {error}
-                </details>
-              </div>
-            )}
+
+            <h1>{loading ? loading.split(/[\\/]/).pop() : l('firstRun')}</h1>
+            {loading ? <PovProgress /> : <p>{l('chooseHint')}</p>}
+            {alert}
             {firstRun && addButton}
           </div>
           <footer>
             <span>{l('ready')}</span> {l('format')}
           </footer>
+        </main>
+      ) : (
+        <main data-catalog="">
+          <header>
+            <h1>
+              {l('library')}
+              <span className="pov-count">{list.length}</span>
+            </h1>
+            <p>{l('chooseFile')}</p>
+          </header>
+          {library}
         </main>
       )}
     </div>

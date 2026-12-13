@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { TeamNumber } from 'csdm/common/types/counter-strike';
 import type { Timeline } from 'csdm/common/pov';
-import { forPlayer, groupItems, viewBounds, roundIndex, placeNames, type Item } from './replay-model';
+import { forPlayer, groupItems, viewBounds, roundIndex, placeNames, placeBadges, type Item } from './replay-model';
 
 const timeline: Timeline = {
   checksum: 'test',
@@ -49,11 +49,13 @@ describe('POV replay', () => {
   it('groups close events without losing their order or exact ticks', () => {
     const items = [1, 8, 9, 55, 80, 500, 991, 995].map(item);
     const groups = groupItems(items, 0, 999, 680);
-    expect(groups.flat()).toEqual(items);
-    expect(groups[0].length).toBeGreaterThan(1);
+    expect(groups.flatMap((group) => group.items)).toEqual(items);
+    expect(groups[0].lane).toBe(0);
+    expect(groups[1].lane).toBe(1);
+    expect(groups[1].items.map((entry) => entry.tick)).toEqual([8, 9, 55, 80]);
     expect(
       groupItems(items, 6, 9, 680)
-        .flat()
+        .flatMap((group) => group.items)
         .map((e) => e.tick),
     ).toEqual([8, 9]);
   });
@@ -62,6 +64,19 @@ describe('POV replay', () => {
     expect(forPlayer(item(1), '3')).toBe(false);
     expect(forPlayer({ ...item(1), kind: 'plant' }, '3')).toBe(true);
   });
+  it('separates nearby numbers while preserving the POV and original map coordinates', () => {
+    const pov = { x: 500, y: 500, name: 'POV', selected: true };
+    const nearby = { x: 502, y: 504, name: 'two', selected: false };
+    const distant = { x: 80, y: 60, name: 'three', selected: false };
+    const [first, second, third] = placeBadges([pov, nearby, distant]);
+    expect(first).toEqual(pov);
+    expect(third).toEqual(distant);
+    expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeGreaterThan(70);
+    expect(nearby.x).toBe(502);
+    const [a, b] = placeBadges([nearby, nearby]);
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(60);
+  });
+
   it('places crowded player names on separate lines with priority for the POV', () => {
     const labels = placeNames([
       { x: 500, y: 500, name: 'abc', selected: false },

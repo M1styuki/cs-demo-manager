@@ -40,26 +40,68 @@ export function viewBounds(timeline: Timeline, tick: number, zoom: number, cente
   return { lo, hi: lo + span, start, end };
 }
 
-// Group by rendered pixel distance, keeping a stable chronological list for cycling.
+// Use two lanes before combining events. The clickable badge can move inwards at
+// either edge, but its tick stays exact for seeking and the timing marks.
 export function groupItems(items: Item[], lo: number, hi: number, width: number) {
-  const groups: Item[][] = [];
-  const offset = (tick: number) => Math.max(16, Math.min(width - 16, ((tick - lo) * width) / (hi - lo)));
+  const groups: { items: Item[]; lane: number }[] = [];
+  const last = [-Infinity, -Infinity];
   for (const item of items) {
     if (item.tick < lo || item.tick > hi) continue;
-    const group = groups.at(-1);
-    if (group && offset(item.tick) - offset(group[0].tick) < 36) group.push(item);
-    else groups.push([item]);
+    const offset = Math.max(23, Math.min(width - 23, ((item.tick - lo) * width) / (hi - lo)));
+    const lane = last.findIndex((previous) => offset - previous >= 48);
+    if (lane < 0) {
+      groups.at(-1)!.items.push(item);
+    } else {
+      last[lane] = offset;
+      groups.push({ items: [item], lane });
+    }
   }
   return groups;
 }
 
+type MapPoint = { x: number; y: number; name: string; selected: boolean };
+
+// Space out numbered badges in radar units. Keep the POV anchored. The original
+// coordinates are retained for the small leader lines on displaced badges.
+export function placeBadges(points: MapPoint[]) {
+  const badges = points.map((point) => ({ ...point }));
+  for (let pass = 0; pass < 8; pass++) {
+    let moved = false;
+    for (let i = 0; i < badges.length; i++) {
+      const a = badges[i];
+      for (let j = i + 1; j < badges.length; j++) {
+        const b = badges[j];
+        const distance = Math.hypot(b.x - a.x, b.y - a.y);
+        const gap = (a.selected || b.selected ? 74 : 62) - distance;
+        if (gap < 0.1) continue;
+        const angle = distance ? Math.atan2(b.y - a.y, b.x - a.x) : (i + j) * 2.4;
+        const dx = Math.cos(angle) * gap;
+        const dy = Math.sin(angle) * gap;
+        const share = a.selected ? 0 : b.selected ? 1 : 0.5;
+        if (!a.selected) {
+          a.x = Math.max(31, Math.min(969, a.x - dx * share));
+          a.y = Math.max(31, Math.min(969, a.y - dy * share));
+        }
+        if (!b.selected) {
+          b.x = Math.max(31, Math.min(969, b.x + dx * (1 - share)));
+          b.y = Math.max(31, Math.min(969, b.y + dy * (1 - share)));
+        }
+        moved = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return badges;
+}
+
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 // Keep the selected player's label first. Hide secondary labels if every nearby slot is occupied.
-export function placeNames(points: { x: number; y: number; name: string; selected: boolean }[]) {
+export function placeNames(points: MapPoint[]) {
   const boxes: { x: number; y: number; half: number }[] = [];
   const labels = new Map<number, { x: number; y: number; caption: string }>();
   for (let i = points.length - 1; i >= 0; i--) {
     const point = points[i];
+    if (!point.name) continue;
     const letters = [...segmenter.segment(point.name)].slice(0, point.selected ? 11 : 8).map((part) => part.segment);
     const caption = letters.join('');
     const half =

@@ -4,8 +4,9 @@ import { formatTime, type Cut, type Timeline } from 'csdm/common/pov';
 import { RendererClientMessageName as Message } from 'csdm/server/messages/renderer-client-message-name';
 import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
 import { usePovLabel } from './use-pov-label';
+import { StudioIcon } from './studio-controls';
 import { Radar } from './radar';
-import { groupItems, roundIndex, labelEvent, viewBounds, describeEvent, type Item } from './replay-model';
+import { groupItems, roundIndex, viewBounds, describeEvent, type Item } from './replay-model';
 
 type Props = {
   timeline: Timeline;
@@ -14,6 +15,7 @@ type Props = {
   items: Item[];
   all: boolean;
   toggle: () => void;
+  pick: (event: Item | undefined, round: number | undefined) => void;
   jump?: { tick: number };
   busy: boolean;
 };
@@ -69,7 +71,7 @@ function useRound(timeline: Timeline, index: number) {
   };
 }
 
-export function Replay({ timeline, cut, setCut, items, all, toggle, jump, busy }: Props) {
+export function Replay({ timeline, cut, setCut, items, all, toggle, pick, jump, busy }: Props) {
   const l = usePovLabel();
   const { tickrate: rate, tickCount: total, rounds } = timeline;
   const [tick, setTick] = useState(() =>
@@ -166,17 +168,34 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, jump, busy }
   useEffect(() => {
     const box = roundNav.current;
     const button = box?.children[index] as HTMLElement | undefined;
-    if (box && button) box.scrollLeft = button.offsetLeft - box.clientWidth / 2 + button.offsetWidth / 2;
-  }, [index]);
+    if (!box || !button) return;
+    const reveal = () => {
+      box.scrollLeft = button.offsetLeft - box.clientWidth / 2 + button.offsetWidth / 2;
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [index, big]);
   useEffect(() => {
     const box = feed.current;
     if (!box) return;
-    const item = box.children[Math.max(0, recent)] as HTMLElement | undefined;
-    box.scrollTop = item ? item.offsetTop - box.clientHeight / 2 + item.offsetHeight / 2 : 0;
-  }, [recent, index, all, cut.player]);
+    const reveal = () => {
+      const current = box.children[Math.max(0, recent)] as HTMLElement | undefined;
+      if (!current) return;
+      const above = Math.floor((box.clientHeight / current.offsetHeight - 1) / 2);
+      const anchor = box.children[Math.max(0, recent - Math.max(0, above))] as HTMLElement | undefined;
+      box.scrollTop = anchor ? Math.max(0, anchor.offsetTop - 6) : 0;
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [recent, index, all, cut.player, big]);
   useEffect(() => {
     const element = rail.current;
     if (!element) return;
+    setWidth(element.clientWidth);
     const observer = new ResizeObserver(() => setWidth(element.clientWidth));
     observer.observe(element);
     return () => observer.disconnect();
@@ -194,6 +213,10 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, jump, busy }
     )
       return;
     switch (e.code) {
+      case 'Escape':
+        if (!big) return;
+        setBig(false);
+        break;
       case 'Space':
         if (!e.repeat) play();
         break;
@@ -240,6 +263,7 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, jump, busy }
     for (const event of items) map.set(event.roundNumber, (map.get(event.roundNumber) ?? 0) + 1);
     return map;
   }, [items]);
+  const transportLabel = l(playing ? 'stop' : 'play');
   return (
     <div className="replay" data-large={big}>
       <div className="scene">
@@ -248,39 +272,82 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, jump, busy }
           tracks={tracks}
           tick={tick}
           player={cut.player}
-          events={events}
+          events={list}
           failed={failed}
           retry={retry}
+          round={round?.number}
+          phase={phase}
+          large={big}
+          resize={() => setBig(!big)}
+          choose={(player) => setCut({ ...cut, player })}
         />
         <div className="event-panel">
           <header>
-            <b>{l('actions')}</b>
-            <button title={l(all ? 'playerOnly' : 'all')} onClick={toggle}>
-              {l(all ? 'all' : 'playerOnly')} ⇄
-            </button>
+            <h2>
+              {l('actions')} <span>{list.length}</span>
+            </h2>
+            <div role="group" aria-label={l('actions')}>
+              <button
+                aria-pressed={!all}
+                onClick={() => {
+                  if (all) toggle();
+                }}
+              >
+                {l('playerOnly')}
+              </button>
+              <button
+                aria-pressed={all}
+                onClick={() => {
+                  if (!all) toggle();
+                }}
+              >
+                {l('allFilter')}
+              </button>
+            </div>
           </header>
           <div ref={feed} className="event-list">
-            {!list.length && <p>{l('noEvents')}</p>}
+            {!list.length && (
+              <div data-empty="">
+                <StudioIcon name="event" size={28} />
+                <p>{l(events.length ? 'emptyFilter' : 'noRoundEvents')}</p>
+                {!all && events.length > 0 && (
+                  <button className="pov-link" onClick={toggle}>
+                    {l('all')} · {events.length}
+                  </button>
+                )}
+              </div>
+            )}
             {list.map((e, i) => (
               <button
                 key={e.index}
                 data-kind={kind(e)}
                 data-active={i === recent}
+                aria-current={i === recent}
                 title={describeEvent(e, rate, l)}
                 onClick={() => seek(e.tick)}
               >
                 <time>{at(e.tick)}</time>
-                <span>{labelEvent(e, l)}</span>
+                <strong>{l(kind(e) === 'kill' && e.headshot ? 'hs' : kind(e))}</strong>
+                {kind(e) === 'death' && e.headshot && <small>{l('hs')}</small>}
+                <span data-event-title="">
+                  {e.name && (
+                    <span className="truncate" data-pov={e.player === cut.player}>
+                      {e.name}
+                    </span>
+                  )}
+                  {e.kind === 'kill' && (
+                    <>
+                      <StudioIcon name="arrow" size={16} />
+                      <span className="truncate" data-pov={e.victim === cut.player}>
+                        {e.victimName || '—'}
+                      </span>
+                    </>
+                  )}
+                  {e.site && <b>{e.site}</b>}
+                </span>
               </button>
             ))}
           </div>
-          <footer>
-            <span>
-              {round ? 'R' + round.number + ' · ' : ''}
-              {l(phase)}
-            </span>
-            <button onClick={() => setBig(!big)}>{l(big ? 'resetMap' : 'zoomMap')}</button>
-          </footer>
         </div>
       </div>
       <div className="transport">
@@ -290,11 +357,11 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, jump, busy }
           title={l('prevEvent')}
           aria-label={l('prevEvent')}
         >
-          │◀
+          <StudioIcon name="previous" size={19} />
         </button>
-        <button className="play" onClick={play} title={l('hotkeys')}>
-          {playing ? 'Ⅱ ' : '▶ '}
-          {l(playing ? 'stop' : 'play')}
+        <button className="play" onClick={play} title={l('hotkeys')} aria-label={transportLabel}>
+          <StudioIcon name={playing ? 'pause' : 'play'} size={18} />
+          {transportLabel}
         </button>
         <button
           onClick={() => next && seek(next.tick)}
@@ -302,29 +369,59 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, jump, busy }
           title={l('nextEvent')}
           aria-label={l('nextEvent')}
         >
-          ▶│
+          <StudioIcon name="next" size={19} />
         </button>
         <time>{at(tick)}</time>
-        <select aria-label={l('slower')} value={speed} onChange={(e) => setSpeed(+e.target.value)}>
+        <input
+          type="range"
+          min={0}
+          max={total}
+          value={tick}
+          step={1}
+          style={{ backgroundSize: (100 * tick) / Math.max(1, total) + '% 4px' }}
+          aria-label={l('reset') + ' · ' + l('clock')}
+          aria-valuetext={at(tick)}
+          title={l('reset') + ' · ' + l('clock')}
+          onChange={(e) => seek(e.target.valueAsNumber)}
+        />
+        <time>{at(total).split('.')[0]}</time>
+        <select
+          className="pov-field"
+          aria-label={l('slower')}
+          value={speed}
+          onChange={(e) => setSpeed(+e.target.value)}
+        >
           {[0.25, 0.5, 1, 2, 4, 8].map((s) => (
             <option key={s} value={s}>
               {s}×
             </option>
           ))}
         </select>
-        <button className="mark" onClick={() => mark('start')}>
-          {l('jumpIn')} [I]
+        <button className="mark" onClick={() => mark('start')} title={l('jumpIn')}>
+          {l('markStart')} <kbd>{'I'}</kbd>
         </button>
-        <button onClick={() => mark('end')}>{l('jumpOut')} [O]</button>
-        <button disabled={cut.end <= cut.start || cut.start < 0 || cut.end > total} onClick={preview}>
+        <button className="mark" onClick={() => mark('end')} title={l('jumpOut')}>
+          {l('markEnd')} <kbd>{'O'}</kbd>
+        </button>
+        <button
+          className="pov-button"
+          disabled={cut.end <= cut.start || cut.start < 0 || cut.end > total}
+          onClick={preview}
+        >
+          <StudioIcon name="preview" />
           {l('preview')}
         </button>
       </div>
       <div className="round-nav">
-        <button disabled={!index} onClick={() => goRound(index - 1)} aria-label={l('prevRound')}>
-          ‹
+        <button disabled={!index} onClick={() => goRound(index - 1)} aria-label={l('prevRound')} title={l('prevRound')}>
+          <StudioIcon name="left" />
         </button>
-        <div ref={roundNav}>
+        <div
+          ref={roundNav}
+          onWheel={(e) => {
+            if (!e.deltaX) e.currentTarget.scrollLeft += e.deltaY;
+          }}
+        >
           {rounds.map((r, i) => (
             <button
               key={r.number}
@@ -333,51 +430,50 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, jump, busy }
                 cut.end > cut.start && cut.end > r.startTick && cut.start < (rounds[i + 1]?.startTick ?? total)
               }
               onClick={() => goRound(i)}
-              title={at(r.startTick) + ' – ' + at(r.endTick)}
+              title={at(r.startTick) + ' – ' + at(r.endTick) + ' · ' + (counts.get(r.number) ?? 0) + ' ' + l('events')}
             >
               <b>{'R' + String(r.number).padStart(2, '0')}</b>
-              <small>
-                {counts.get(r.number) ?? 0} {l('events')}
-              </small>
+              <small>{counts.get(r.number) ?? 0}</small>
             </button>
           ))}
         </div>
-        <button disabled={index >= rounds.length - 1} onClick={() => goRound(index + 1)} aria-label={l('nextRound')}>
-          ›
+        <button
+          disabled={index >= rounds.length - 1}
+          onClick={() => goRound(index + 1)}
+          aria-label={l('nextRound')}
+          title={l('nextRound')}
+        >
+          <StudioIcon name="right" />
         </button>
       </div>
       <div className="scale-tools">
-        <b>{l('timeline')}</b>
+        <h2>{l('timeline')}</h2>
         <span>{l('dragHint')}</span>
+        <button className="pov-link" onClick={() => pick(list[recent], round?.number)}>
+          <StudioIcon name="event" />
+          {l('moreEvents')}
+        </button>
         <button onClick={() => setZoom({ factor: 1, center: tick })} disabled={zoom.factor === 1}>
           {l('currentRound')}
         </button>
         <button
           onClick={() => setZoom({ factor: zoom.factor / 2, center: tick })}
           disabled={zoom.factor === 1}
+          title={l('zoomOut')}
           aria-label={l('zoomOut')}
         >
-          −
+          <StudioIcon name="minus" size={16} />
         </button>
+        <strong>{zoom.factor}×</strong>
         <button
           onClick={() => setZoom({ factor: zoom.factor * 2, center: tick })}
           disabled={zoom.factor >= 16}
+          title={l('center')}
           aria-label={l('center')}
         >
-          ＋
+          <StudioIcon name="add" size={16} />
         </button>
       </div>
-      <input
-        type="range"
-        min={lo}
-        max={hi}
-        value={tick}
-        step={1}
-        aria-label={l('clock')}
-        aria-valuetext={at(tick)}
-        title={l('clock')}
-        onChange={(e) => seek(e.target.valueAsNumber)}
-      />
       <div className="time-labels">
         {[0, 1, 2, 3, 4].map((n) => (
           <time key={n}>{at(lo + ((hi - lo) * n) / 4)}</time>
@@ -393,7 +489,7 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, jump, busy }
           const t = pointer(e.clientX);
           const edge = (e.target as HTMLElement).dataset.edge;
           drag.current = {
-            anchor: edge === 'start' ? cut.end : edge === 'end' ? cut.start : t,
+            anchor: edge === 'start' && cut.end > cut.start ? cut.end : edge === 'end' ? cut.start : t,
             moving: !!edge,
             startX: e.clientX,
             lo,
@@ -425,33 +521,47 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, jump, busy }
           <div className="post" style={{ left: pct(Math.max(lo, round.endTick)) }} title={l('ended')} />
         )}
         {cut.end > cut.start && cut.end >= lo && cut.start <= hi && (
-          <>
-            <div
-              className="span"
-              style={{
-                left: pct(Math.max(lo, cut.start)),
-                width: pct(lo + Math.min(hi, cut.end) - Math.max(lo, cut.start)),
-              }}
-            />
-            {(['start', 'end'] as const).map(
-              (edge) =>
-                cut[edge] >= lo &&
-                cut[edge] <= hi && <i key={edge} data-edge={edge} style={{ left: pct(cut[edge]) }} />,
-            )}
-          </>
+          <div
+            className="span"
+            style={{
+              left: pct(Math.max(lo, cut.start)),
+              width: pct(lo + Math.min(hi, cut.end) - Math.max(lo, cut.start)),
+            }}
+          />
         )}
-        {groups.map((group) => {
-          const e = group[0];
+        {(['start', 'end'] as const).map(
+          (edge) =>
+            (cut.end > cut.start || cut[edge] > 0) &&
+            cut[edge] >= lo &&
+            cut[edge] <= hi && (
+              <i
+                key={edge}
+                data-edge={edge}
+                style={{ left: pct(cut[edge]) }}
+                title={l(edge === 'start' ? 'in' : 'out')}
+              />
+            ),
+        )}
+        {list
+          .filter((e) => e.tick >= lo && e.tick <= hi)
+          .map((e) => (
+            <span key={e.index} data-kind={kind(e)} style={{ left: pct(e.tick) }} />
+          ))}
+        {groups.map(({ items: group, lane }) => {
+          const e = group.find((item) => item === list[recent]) ?? group[0];
           const j = group.findIndex((v) => v.tick === tick);
           return (
             <button
-              key={e.index}
+              key={group[0].index}
+              data-lane={lane}
               data-kind={kind(e)}
+              data-current={e === list[recent]}
               title={group.map((v) => describeEvent(v, rate, l)).join('\n')}
-              style={{ left: 'clamp(16px,' + pct(e.tick) + ',calc(100% - 16px))' }}
+              style={{ left: 'clamp(23px,' + pct(group[0].tick) + ',calc(100% - 23px))' }}
               onClick={() => seek(group[(j + 1) % group.length].tick)}
             >
-              {group.length > 1 ? group.length : l(kind(e))}
+              {l(kind(e) === 'kill' && e.headshot ? 'hs' : kind(e))}
+              {group.length > 1 && <small>{group.length}</small>}
             </button>
           );
         })}

@@ -1,20 +1,21 @@
-import { clsx } from 'clsx';
 import React, { useMemo, useState } from 'react';
 import { formatTime, parseTime, type Cut, type Timeline } from 'csdm/common/pov';
 import { Replay } from './replay';
 import { describeEvent, forPlayer, type Item } from './replay-model';
 import { usePovLabel } from './use-pov-label';
 
-export const fieldClassName =
-  'pov-field min-w-0 rounded-4 border border-gray-300 bg-gray-50 px-8 py-4 text-gray-900 focus:border-blue-500';
-export const buttonClassName =
-  'pov-button cursor-pointer rounded-4 border border-gray-300 bg-gray-75 px-12 py-8 text-body-strong hover:bg-gray-200 disabled:cursor-default disabled:opacity-50';
-export const primaryClassName =
-  'pov-primary cursor-pointer rounded-4 bg-blue-600 px-16 py-8 text-body-strong text-white hover:bg-blue-700 disabled:cursor-default disabled:opacity-50';
+import { StudioDialog, StudioIcon } from './studio-controls';
 
-type Props = { busy: boolean; timeline: Timeline; cut: Cut; setCut: (cut: Cut) => void };
+type Props = {
+  busy: boolean;
+  timeline: Timeline;
+  cut: Cut;
+  setCut: (cut: Cut) => void;
+  children: React.ReactNode;
+};
 
-export function EventTimeline({ timeline, cut, setCut, busy }: Props) {
+export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) {
+  const [picking, setPicking] = useState(false);
   const l = usePovLabel();
   const { tickrate: rate, tickCount: total, rounds, events } = timeline;
   const [ticks, setTicks] = useState(false);
@@ -39,6 +40,8 @@ export function EventTimeline({ timeline, cut, setCut, busy }: Props) {
     }
     setError('');
     setCut({ ...cut, start, end });
+    setJump({ tick: start });
+    setPicking(false);
   };
   const apply = () => {
     const a = options.find((k) => k.index === first);
@@ -47,7 +50,6 @@ export function EventTimeline({ timeline, cut, setCut, busy }: Props) {
       setError(l('notReady'));
       return;
     }
-    setJump({ tick: a.tick });
     change(a.tick - Math.round(Number(lead) * rate), b.tick + Math.round(Number(tail) * rate));
   };
   function boundary(edge: 'start' | 'end') {
@@ -62,57 +64,64 @@ export function EventTimeline({ timeline, cut, setCut, busy }: Props) {
       setCut({ ...cut, [edge]: v });
       setJump({ tick: v });
     };
+    const name = l(edge === 'start' ? 'in' : 'out');
     return (
-      <div className="flex min-w-0 flex-1 items-center gap-8">
-        <strong>{l(edge === 'start' ? 'in' : 'out')}</strong>
-        {ticks ? (
-          <input
-            className={clsx(fieldClassName, 'flex-1 tabular-nums')}
-            aria-label={edge + ' ' + l('tick')}
-            title="Tick"
-            onBlur={() => {
-              if (value >= 0 && value <= total) setJump({ tick: value });
-            }}
-            type="number"
-            min={0}
-            max={total}
-            value={value}
-            onChange={(e) => {
-              setError('');
-              setCut({ ...cut, [edge]: Number(e.target.value) });
-            }}
-          />
-        ) : (
-          <input
-            key={value}
-            className={clsx(fieldClassName, 'flex-1 tabular-nums')}
-            aria-label={edge + ' ' + l('time')}
-            defaultValue={formatTime(value, rate)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') e.currentTarget.blur();
-            }}
-            onBlur={(e) => {
-              const tick = parseTime(e.target.value, rate);
-              e.target.value = formatTime(value, rate);
-              commit(tick);
-            }}
-          />
-        )}
-      </div>
+      <label data-boundary={edge}>
+        <strong>{name}</strong>
+        <input
+          className="pov-field"
+          key={String(ticks) + value}
+          aria-label={name + ' ' + l(ticks ? 'tick' : 'time')}
+          title={formatTime(value, rate) + ' · ' + value + ' ' + l('tick')}
+          inputMode={ticks ? 'numeric' : 'text'}
+          defaultValue={ticks ? String(value) : formatTime(value, rate)}
+          onFocus={(e) => e.target.select()}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') e.currentTarget.value = e.currentTarget.defaultValue;
+            if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+          }}
+          onBlur={(e) => {
+            const input = e.target.value.trim();
+            const tick = ticks && /^\d+$/.test(input) ? Number(input) : ticks ? Number.NaN : parseTime(input, rate);
+            e.target.value = e.target.defaultValue;
+            commit(tick);
+          }}
+        />
+      </label>
     );
   }
+  const toggle = () => {
+    setAll(!all);
+    setFirst('');
+    setLast('');
+  };
+  const issue = error && (
+    <div role="alert">
+      {error}
+      <button type="button" onClick={() => setError('')} aria-label={l('close')}>
+        <StudioIcon name="close" />
+      </button>
+    </div>
+  );
+  const closePicker = () => {
+    setPicking(false);
+    setError('');
+  };
   return (
-    <section className="pov-editor flex flex-col gap-12 rounded-8 border border-gray-300 bg-gray-75 p-16">
+    <section className="pov-editor">
       <Replay
-        busy={busy}
+        busy={busy || picking}
         cut={cut}
         timeline={timeline}
         items={items}
         all={all}
-        toggle={() => {
-          setAll(!all);
-          setFirst('');
-          setLast('');
+        toggle={toggle}
+        pick={(event, number) => {
+          setRound(number === undefined ? '' : String(number));
+          setFirst(event?.index ?? '');
+          setLast(event?.index ?? '');
+          setError('');
+          setPicking(true);
         }}
         jump={jump}
         setCut={(value) => {
@@ -120,92 +129,116 @@ export function EventTimeline({ timeline, cut, setCut, busy }: Props) {
           setCut(value);
         }}
       />
-      <div className="flex flex-wrap items-center gap-12">
-        <button type="button" className="pov-link" onClick={() => setTicks(!ticks)}>
-          {l(ticks ? 'clockMode' : 'tickMode')}
-        </button>
+      <div data-cut="">
+        <select
+          className="pov-field"
+          title={l('switchUnits')}
+          aria-label={l('switchUnits')}
+          value={ticks ? 'ticks' : 'time'}
+          onChange={(e) => setTicks(e.target.value === 'ticks')}
+        >
+          <option value="time">{l('time')}</option>
+          <option value="ticks">{l('tick')}</option>
+        </select>
         {boundary('start')}
         {boundary('end')}
         <span className="pov-duration">
-          {l('length')} {Math.max(0, (cut.end - cut.start) / rate).toFixed(3)} s
+          {cut.end <= cut.start && cut.start > 0 ? (
+            l('needEnd')
+          ) : (
+            <>
+              <span>{l('length')}</span>
+              {Math.max(0, (cut.end - cut.start) / rate).toFixed(3)} s
+            </>
+          )}
         </span>
+        {children}
       </div>
-      <details>
-        <summary className="cursor-pointer text-body-strong">
-          {l('moreEvents')} · {options.length}
-        </summary>
-        <div className="mt-12 flex flex-col gap-8">
-          <div className="flex items-center gap-8">
-            <select
-              className={fieldClassName}
-              aria-label={l('round')}
-              value={round}
-              onChange={(e) => {
-                setRound(e.target.value);
-                setFirst('');
-                setLast('');
-              }}
-            >
-              <option value="">{l('rounds')}</option>
-              {rounds.map((r) => (
-                <option key={r.number} value={r.number}>
-                  {l('round')} {r.number}
-                </option>
-              ))}
-            </select>
-            {[true, false].map((start) => (
+      {!picking && issue}
+      {picking && (
+        <StudioDialog title={l('moreEvents')} close={closePicker}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              apply();
+            }}
+          >
+            <div className="flex items-center gap-12">
               <select
-                key={String(start)}
-                className={clsx(fieldClassName, 'flex-1')}
-                aria-label={l(start ? 'first' : 'last')}
-                value={start ? first : last}
+                className="pov-field flex-1"
+                aria-label={l('round')}
+                value={round}
                 onChange={(e) => {
-                  if (start) {
-                    setFirst(e.target.value);
-                    setLast(e.target.value);
-                  } else setLast(e.target.value);
+                  setRound(e.target.value);
+                  setFirst('');
+                  setLast('');
                 }}
               >
-                <option value="">{l(start ? 'first' : 'last')}</option>
-                {options.map((k) => (
-                  <option key={k.index} value={k.index}>
-                    {describe(k)}
+                <option value="">{l('rounds')}</option>
+                {rounds.map((r) => (
+                  <option key={r.number} value={r.number}>
+                    {l('round')} {r.number}
                   </option>
                 ))}
               </select>
+              <select aria-label={l('actions')} className="pov-field flex-1" value={String(all)} onChange={toggle}>
+                <option value="false">{l('playerOnly')}</option>
+                <option value="true">{l('all')}</option>
+              </select>
+              <span>
+                {options.length} {l('events')}
+              </span>
+            </div>
+            {(['first', 'last'] as const).map((edge) => (
+              <label key={edge}>
+                {l(edge)}
+                <select
+                  className="pov-field flex-1"
+                  value={edge === 'first' ? first : last}
+                  onChange={(e) => {
+                    if (edge === 'first') setFirst(e.target.value);
+                    setLast(e.target.value);
+                  }}
+                >
+                  <option value="">{l(edge)}</option>
+                  {options.map((k) => (
+                    <option key={k.index} value={k.index}>
+                      {describe(k)}
+                    </option>
+                  ))}
+                </select>
+              </label>
             ))}
-          </div>
-          <div className="flex items-center gap-8">
-            <span>{l('before')}</span>
-            <input
-              className={clsx(fieldClassName, 'flex-1')}
-              aria-label={l('before')}
-              type="number"
-              step="any"
-              min={0}
-              value={lead}
-              onChange={(e) => setLead(e.target.value)}
-            />
-            <span>{l('after')}</span>
-            <input
-              className={clsx(fieldClassName, 'flex-1')}
-              aria-label={l('after')}
-              type="number"
-              step="any"
-              min={0}
-              value={tail}
-              onChange={(e) => setTail(e.target.value)}
-            />
-            <button type="button" className={buttonClassName} onClick={apply}>
+            <div className="flex items-center gap-16">
+              <label className="min-w-0 flex-1">
+                {l('before')}
+                <input
+                  className="pov-field flex-1"
+                  type="number"
+                  step="any"
+                  min={0}
+                  value={lead}
+                  onChange={(e) => setLead(e.target.value)}
+                />
+              </label>
+              <label className="min-w-0 flex-1">
+                {l('after')}
+                <input
+                  className="pov-field flex-1"
+                  type="number"
+                  step="any"
+                  min={0}
+                  value={tail}
+                  onChange={(e) => setTail(e.target.value)}
+                />
+              </label>
+            </div>
+            {issue}
+            <button type="submit" className="pov-primary">
               {l('apply')}
             </button>
-          </div>
-        </div>
-      </details>
-      {error && (
-        <span role="alert" className="text-red-600">
-          {error}
-        </span>
+          </form>
+        </StudioDialog>
       )}
     </section>
   );
