@@ -14,7 +14,6 @@ import {
   useRole,
   autoPlacement,
   useMergeRefs,
-  useClientPoint,
   safePolygon,
 } from '@floating-ui/react';
 
@@ -145,29 +144,4 @@ export function Tooltip({
       {isVisible ? (renderInPortal ? ReactDOM.createPortal(node, document.body) : node) : null}
     </>
   );
-}
-
-type Options = {
-  isVisible: boolean;
-  children: React.ReactNode;
-  placement?: Placement;
-};
-
-export function useTooltip({ children, placement = 'top', isVisible }: Options) {
-  const { x, y, strategy, context, refs } = useFloating({
-    placement,
-    open: isVisible,
-    middleware: [offset(16), shift()],
-    whileElementsMounted: autoUpdate,
-  });
-
-  const { getReferenceProps, getFloatingProps } = useInteractions([useClientPoint(context)]);
-
-  const node = (
-    <Wrapper refs={refs} strategy={strategy} x={x} y={y} placement={placement} getFloatingProps={getFloatingProps}>
-      {children}
-    </Wrapper>
-  );
-
-  return { refs, getReferenceProps, node };
 }

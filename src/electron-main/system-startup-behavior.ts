@@ -31,7 +31,7 @@ export async function getSystemStartupBehavior(): Promise<StartupBehavior> {
     // start minimized or not, we have to check the registry.
     const data = await getRegistryStringKey({
       path: 'Software\\Microsoft\\Windows\\CurrentVersion\\Run',
-      name: 'com.akiver.csdm',
+      name: 'com.m1styuki.csdmpov',
     });
     if (!data) {
       return StartupBehavior.Off;
@@ -97,7 +97,7 @@ export async function updateSystemStartupBehavior(behavior: StartupBehavior) {
     if (isWindows && exePath.includes(' ')) {
       await writeRegistryStringKey({
         path: 'Software\\Microsoft\\Windows\\CurrentVersion\\Run',
-        name: 'com.akiver.csdm',
+        name: 'com.m1styuki.csdmpov',
         data: `"${exePath}" ${args.join(' ')}`,
       });
     }

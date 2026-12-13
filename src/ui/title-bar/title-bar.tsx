@@ -1,13 +1,8 @@
 import React from 'react';
-import { DatabaseStatus } from 'csdm/ui/bootstrap/database-status';
-import { useDatabaseStatus } from 'csdm/ui/bootstrap/use-database-status';
-import { HistoryNavigation } from './history/history-navigation';
-import { MenuButton } from './menu-button';
+import { Trans } from '@lingui/react/macro';
 import { WindowControls } from './window-controls/window-controls';
-import { UpdateAvailableButton } from './update-available-button';
 
 export function TitleBar() {
-  const databaseStatus = useDatabaseStatus();
   const onDoubleClick = async () => {
     if (!window.csdm.isMac) {
       return;
@@ -26,11 +21,10 @@ export function TitleBar() {
       onDoubleClick={onDoubleClick}
       className="relative z-10 flex h-(--title-bar-height) items-center overflow-hidden border-b border-b-gray-300 bg-gray-50 text-gray-900 drag"
     >
-      {!window.csdm.isMac && <MenuButton />}
       <div className="mx-auto flex items-center gap-x-16">
-        {databaseStatus === DatabaseStatus.Connected && <HistoryNavigation />}
-        <p>{`CS Demo Manager ${APP_VERSION}`}</p>
-        <UpdateAvailableButton />
+        <p>
+          <Trans>CS Demo Manager · POV {APP_VERSION}</Trans>
+        </p>
       </div>
       {!window.csdm.isMac && <WindowControls />}
     </div>

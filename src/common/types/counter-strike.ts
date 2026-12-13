@@ -16,7 +16,6 @@ export {
   WeaponType,
   GrenadeName,
   HostageState,
-  HitGroup,
   EconomyType,
   RoundEndReason,
 } from '@akiver/cs-demo-analyzer';

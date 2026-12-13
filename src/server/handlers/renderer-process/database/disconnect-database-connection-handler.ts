@@ -1,14 +1,11 @@
 import { destroyDatabaseConnection } from 'csdm/node/database/database';
-import { stopBackgroundTasks } from 'csdm/server/start-background-tasks';
+
 import { stopEmbeddedPostgreSqlIfUnused } from 'csdm/server/stop-embedded-postgresql-if-unused';
 
 export async function disconnectDatabaseConnectionHandler() {
-  // Each step runs even if the previous one failed, otherwise a pool that fails to close would leave the background
-  // tasks scheduled and the embedded database server running after a disconnect (same approach as exitDaemon).
+  // Stop the embedded database even if the connection pool fails to close.
   // The first error is reported once everything has been released.
   let firstError: unknown;
-
-  stopBackgroundTasks();
 
   try {
     await destroyDatabaseConnection();

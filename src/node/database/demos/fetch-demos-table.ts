@@ -1,3 +1,4 @@
+import { getDemoChecksumFromDemoPath } from 'csdm/node/demo/get-demo-checksum-from-demo-path';
 import { getDemoFromFilePath } from 'csdm/node/demo/get-demo-from-file-path';
 import type { Demo } from 'csdm/common/types/demo';
 import { fetchDemosByFilePaths } from 'csdm/node/database/demos/fetch-demos-by-file-paths';
@@ -83,7 +84,8 @@ export async function fetchDemosTable(filter: DemosTableFilter, { onProgress }: 
       onProgress({ step: LoadDemosStep.LoadingDemos, current: i + 1, total: filePaths.length });
 
       try {
-        const demoInDatabase = demosInDatabase.find((demo) => demo.filePath === filePath);
+        const checksum = await getDemoChecksumFromDemoPath(filePath);
+        const demoInDatabase = demosInDatabase.find((demo) => demo.filePath === filePath && demo.checksum === checksum);
         if (demoInDatabase !== undefined) {
           demos.push(demoInDatabase);
           continue;

@@ -46,7 +46,6 @@ export const demosReducer = createReducer(initialState, (builder) => {
   builder
     .addCase(fetchDemosStart, (state) => {
       state.status = Status.Loading;
-      state.entities = [];
       state.progress = initialState.progress;
     })
     .addCase(fetchDemosSuccess, (state, action) => {

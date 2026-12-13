@@ -6,11 +6,3 @@ export function getDemoAudioOffset(checksum: string) {
 
   return offset ? parseFloat(offset) : 0;
 }
-
-export function deleteDemoAudioOffset(checksum: string) {
-  window.localStorage.removeItem(`${key}-${checksum}`);
-}
-
-export function persistDemoAudioOffset(checksum: string, offset: number) {
-  window.localStorage.setItem(`${key}-${checksum}`, String(offset));
-}

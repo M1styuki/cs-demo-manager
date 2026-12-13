@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useImperativeHandle, useId } from 'react';
 
-export type TextInputHandlers = {
+type TextInputHandlers = {
   focus: () => void;
   blur: () => void;
   setValue: (value: string) => void;

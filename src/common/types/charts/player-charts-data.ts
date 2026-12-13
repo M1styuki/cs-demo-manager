@@ -5,5 +5,3 @@ export type PlayerChartsData = {
   clutchWonPercentage: number;
   matchDate: string;
 };
-
-export type PlayerChartDataField = keyof Omit<PlayerChartsData, 'matchDate'>;

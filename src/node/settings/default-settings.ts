@@ -12,7 +12,7 @@ import { DatabaseMode } from 'csdm/common/types/database-mode';
 
 export const defaultSettings: Settings = {
   schemaVersion: CURRENT_SCHEMA_VERSION,
-  autoDownloadUpdates: true,
+  autoDownloadUpdates: false,
   startMinimizedAtLogin: false,
   database: {
     mode: DatabaseMode.Embedded,
@@ -25,7 +25,7 @@ export const defaultSettings: Settings = {
   folders: [],
   autoExtractDemosFromArchives: [],
   demos: {
-    showAllFolders: false,
+    showAllFolders: true,
     currentFolderPath: '',
     sources: [],
     tagIds: [],
@@ -48,7 +48,7 @@ export const defaultSettings: Settings = {
   analyze: {
     maxConcurrentAnalyses: 4,
     analyzePositions: false,
-    computeTimeToDamage: true,
+    computeTimeToDamage: false,
   },
   playback: {
     width: 1024,

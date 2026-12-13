@@ -97,7 +97,7 @@ export type PlaybackSettings = {
   customCs2SteamRuntimeScriptLocationEnabled: boolean;
 };
 
-export type PlayerProfileSettings = {
+type PlayerProfileSettings = {
   demoSources: DemoSource[];
   games: Game[];
   demoTypes: DemoType[];
@@ -135,13 +135,13 @@ export type DownloadSettings = {
   analyzeDownloadedDemos: boolean;
 };
 
-export type MatchesSettings = MatchFilters;
+type MatchesSettings = MatchFilters;
 
-export type PlayersSettings = PlayersTableFilter;
+type PlayersSettings = PlayersTableFilter;
 
-export type TeamsSettings = TeamsTableFilter;
+type TeamsSettings = TeamsTableFilter;
 
-export type TeamProfileSettings = {
+type TeamProfileSettings = {
   demoSources: DemoSource[];
   games: Game[];
   demoTypes: DemoType[];
@@ -182,7 +182,7 @@ type BanSettings = {
   ignoreBanBeforeFirstSeen: boolean;
 };
 
-export type Viewer2DSettings = {
+type Viewer2DSettings = {
   showPlayerNames: boolean;
   showChickens: boolean;
   showDeaths: boolean;

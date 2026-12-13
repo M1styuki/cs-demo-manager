@@ -20,6 +20,7 @@ import type { GameVideoSequencePayload } from 'csdm/server/messages/game-client-
 export const ServerPushMessageName = {
   SettingsUpdated: 'settings-updated',
   OptimizeDatabaseSuccess: 'optimize-database-success',
+  PovProgress: 'pov-progress',
   FetchDemosProgress: 'demos-to-fetch-progress',
   NavigateToDemo: 'navigate-to-demo',
   NavigateToMatch: 'navigate-to-match',
@@ -66,6 +67,10 @@ export type ServerPushMessageName =
 export interface ServerPushMessagePayload extends SharedServerMessagePayload {
   [ServerPushMessageName.SettingsUpdated]: Settings;
   [ServerPushMessageName.OptimizeDatabaseSuccess]: void;
+  [ServerPushMessageName.PovProgress]: {
+    stage: 'hash' | 'analyze' | 'index' | 'load' | 'record' | 'check';
+    progress?: number;
+  };
   [ServerPushMessageName.FetchDemosProgress]: LoadDemosProgress;
   [ServerPushMessageName.NavigateToDemo]: string;
   [ServerPushMessageName.NavigateToMatch]: string;

@@ -5,7 +5,6 @@ const mocks = vi.hoisted(() => {
     destroyDatabaseConnection: vi.fn(),
     stopEmbeddedPostgreSql: vi.fn(),
     deleteDaemonInfoFile: vi.fn(),
-    stopBackgroundTasks: vi.fn(),
     closeServer: vi.fn(),
   };
 });
@@ -18,9 +17,6 @@ vi.mock('csdm/node/database/embedded/embedded-postgresql', () => {
 });
 vi.mock('csdm/node/daemon/daemon-info-file', () => {
   return { deleteDaemonInfoFile: mocks.deleteDaemonInfoFile };
-});
-vi.mock('csdm/server/start-background-tasks', () => {
-  return { stopBackgroundTasks: mocks.stopBackgroundTasks };
 });
 vi.mock('csdm/server/server', () => {
   return { server: { close: mocks.closeServer } };
@@ -67,7 +63,6 @@ describe('exitDaemon', () => {
 
     await exitDaemon(3);
 
-    expect(mocks.stopBackgroundTasks).toHaveBeenCalledTimes(1);
     expect(mocks.deleteDaemonInfoFile).toHaveBeenCalledWith(process.pid);
     expect(mocks.closeServer).toHaveBeenCalledTimes(1);
     expect(mocks.destroyDatabaseConnection).toHaveBeenCalledTimes(1);

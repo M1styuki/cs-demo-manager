@@ -2,28 +2,11 @@ import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-
 import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
 import { useIsCsRunning } from './use-is-cs-running';
 import type { WatchDemoPayload } from 'csdm/server/handlers/renderer-process/counter-strike/watch-demo-handler';
-import { Game } from 'csdm/common/types/counter-strike';
 import type { WatchPlayerLowlightsPayload } from 'csdm/server/handlers/renderer-process/counter-strike/watch-player-lowlights-handler';
 import type { WatchPlayerHighlightsPayload } from 'csdm/server/handlers/renderer-process/counter-strike/watch-player-highlights-handler';
 import type { WatchPlayerAsSuspectPayload } from 'csdm/server/handlers/renderer-process/counter-strike/watch-player-as-suspect-handler';
 import type { WatchPlayerRoundsPayload } from 'csdm/server/handlers/renderer-process/counter-strike/watch-player-rounds-handler';
 import type { StartCounterStrikePayload } from 'csdm/server/handlers/renderer-process/counter-strike/start-counter-strike-handler';
-
-export function isCounterStrikeStartable(game: Game) {
-  if (window.csdm.isMac) {
-    return game === Game.CSGO;
-  }
-
-  return true;
-}
-
-export function isVideoGenerationAvailable(game: Game) {
-  if (game === Game.CSGO) {
-    return true;
-  }
-
-  return !window.csdm.isMac;
-}
 
 export function useCounterStrike() {
   const client = useWebSocketClient();

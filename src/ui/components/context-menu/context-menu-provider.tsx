@@ -7,7 +7,7 @@ type ContextMenuContextState = {
   hideContextMenu: () => void;
 };
 
-export const ContextMenuContext = createContext<ContextMenuContextState>({
+const ContextMenuContext = createContext<ContextMenuContextState>({
   showContextMenu: () => {
     throw new Error('showContextMenu not implemented');
   },

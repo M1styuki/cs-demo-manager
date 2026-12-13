@@ -1,3 +1,4 @@
+import { interruptRecorder } from './pov/projects';
 import type { RawData } from 'ws';
 import type WebSocket from 'ws';
 import { WebSocketServer as WSServer } from 'ws';
@@ -389,6 +390,7 @@ class WebSocketServer {
 
   private onRendererProcessSocketDisconnect = (code: number, reason: string): void => {
     logger.log('WS:: renderer process socket disconnected', code, reason);
+    interruptRecorder();
     this.rendererProcessSocket = null;
   };
 

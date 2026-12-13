@@ -5,7 +5,7 @@
 // walls.
 // The damage follows a Gaussian falloff where the radius is 3 standard deviations, and kevlar halves the blast damage.
 const LEGACY_BOMB_DAMAGE = 500;
-export const LEGACY_BOMB_RADIUS = LEGACY_BOMB_DAMAGE * 3.5;
+const LEGACY_BOMB_RADIUS = LEGACY_BOMB_DAMAGE * 3.5;
 const SIGMA = LEGACY_BOMB_RADIUS / 3;
 const ARMOR_DAMAGE_RATIO = 0.5;
 

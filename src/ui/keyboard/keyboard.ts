@@ -1,4 +1,4 @@
-export function isCtrlOrCmdEvent(event: MouseEvent | KeyboardEvent) {
+function isCtrlOrCmdEvent(event: MouseEvent | KeyboardEvent) {
   return (window.csdm.isMac && event.metaKey) || (!window.csdm.isMac && event.ctrlKey);
 }
 

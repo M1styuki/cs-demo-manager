@@ -22,7 +22,6 @@ import { MainClientMessageName } from 'csdm/server/messages/main-client-message-
 import { getSettingsFilePath } from 'csdm/node/settings/get-settings-file-path';
 import { updateSystemStartupBehavior } from 'csdm/electron-main/system-startup-behavior';
 import { StartupBehavior } from 'csdm/common/types/startup-behavior';
-import { initialize } from './auto-updater';
 import { getSettings, getSettingsSync } from 'csdm/node/settings/get-settings';
 import { attachOrSpawnDaemon } from 'csdm/node/daemon/attach-or-spawn-daemon';
 import { WEB_SOCKET_SERVER_PORT_ENV_NAME } from 'csdm/server/port';
@@ -33,7 +32,7 @@ process.on('unhandledRejection', logger.error);
 let tray: Tray | undefined;
 
 // To show the correct app name/icon in notifications on Windows.
-app.setAppUserModelId('com.akiver.csdm');
+app.setAppUserModelId('com.m1styuki.csdmpov');
 
 const settings = getSettingsSync();
 if (settings.ui.enableHardwareAcceleration === false) {
@@ -126,7 +125,7 @@ async function start() {
   }
   await loadI18n(settings.ui.locale);
 
-  initialize(settings.autoDownloadUpdates);
+  // This fork must not replace itself with an upstream release.
 
   tray = createTray();
   const client = createWebSocketClient();

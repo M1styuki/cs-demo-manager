@@ -11,10 +11,10 @@ import { analysesListener } from 'csdm/server/analyses-listener';
 import { fetchTags } from 'csdm/node/database/tags/fetch-tags';
 import { fetchFaceitAccounts } from 'csdm/node/database/faceit-account/fetch-faceit-accounts';
 import type { Download } from 'csdm/common/download/download-types';
-import { startBackgroundTasks } from 'csdm/server/start-background-tasks';
+
 import { fetchIgnoredSteamAccounts } from 'csdm/node/database/steam-accounts/fetch-ignored-steam-accounts';
 import type { IgnoredSteamAccount } from 'csdm/common/types/ignored-steam-account';
-import { initializeSettings } from 'csdm/node/settings/initialize-settings';
+import { getSettings } from 'csdm/node/settings/get-settings';
 import { videoQueue } from 'csdm/server/video-queue';
 import { type Video } from 'csdm/common/types/video';
 import type { FiveEPlayAccount } from 'csdm/common/types/5eplay-account';
@@ -53,7 +53,7 @@ export async function initializeApplicationHandler() {
       renownAccounts,
       ignoredSteamAccounts,
     ] = await Promise.all([
-      initializeSettings(),
+      getSettings(),
       fetchMaps(),
       fetchCameras(),
       fetchTags(),
@@ -78,8 +78,6 @@ export async function initializeApplicationHandler() {
       videos: videoQueue.getVideos(),
       isVideoQueuePaused: videoQueue.getIsPaused(),
     };
-
-    void startBackgroundTasks();
 
     return payload;
   } catch (error) {

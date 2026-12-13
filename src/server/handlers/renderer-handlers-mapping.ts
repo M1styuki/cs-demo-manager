@@ -1,3 +1,5 @@
+import type { Result, Project, RecorderRequest, RecordingSession } from 'csdm/common/pov';
+import { openProject, changeProject, recoverProjects } from 'csdm/server/pov/projects';
 import type { Download } from 'csdm/common/download/download-types';
 import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-message-name';
 import type { FaceitAccount } from 'csdm/common/types/faceit-account';
@@ -237,6 +239,9 @@ import type { RenownMatch } from 'csdm/common/types/renown-match';
 import { fetchLastRenownMatchesHandler } from './renderer-process/renown/fetch-last-renown-matches-handler';
 
 export interface RendererMessageHandlers {
+  [RendererClientMessageName.OpenPov]: Handler<string, Result<RecordingSession>>;
+  [RendererClientMessageName.ChangePov]: Handler<RecorderRequest, Result<Project>>;
+  [RendererClientMessageName.RecoverPov]: Handler<void, Result<boolean>>;
   [RendererClientMessageName.InitializeApplication]: Handler<void, InitializeApplicationSuccessPayload>;
   [RendererClientMessageName.IsCs2ConnectedToServer]: Handler<void, boolean>;
   [RendererClientMessageName.AbortCurrentTask]: Handler;
@@ -368,6 +373,9 @@ export interface RendererMessageHandlers {
 
 // Mapping between message names and server handlers sent from the Electron renderer process to the WebSocket server.
 export const rendererHandlers: RendererMessageHandlers = {
+  [RendererClientMessageName.OpenPov]: openProject,
+  [RendererClientMessageName.ChangePov]: changeProject,
+  [RendererClientMessageName.RecoverPov]: recoverProjects,
   [RendererClientMessageName.InitializeApplication]: initializeApplicationHandler,
   [RendererClientMessageName.IsCs2ConnectedToServer]: isCs2ConnectedToServerHandler,
   [RendererClientMessageName.AbortCurrentTask]: abortCurrentTaskHandler,

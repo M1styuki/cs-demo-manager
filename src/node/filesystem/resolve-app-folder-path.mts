@@ -3,7 +3,7 @@ import { homedir } from 'node:os';
 
 export function resolveAppFolderPath(isDev: boolean) {
   if (process.platform !== 'linux') {
-    return path.join(homedir(), isDev ? '.csdm-dev' : '.csdm');
+    return path.join(homedir(), isDev ? '.csdm-pov-dev' : '.csdm-pov');
   }
 
   const folderName = isDev ? 'csdm-dev' : 'csdm';

@@ -1,7 +1,7 @@
 import { destroyDatabaseConnection } from 'csdm/node/database/database';
 import { stopEmbeddedPostgreSql } from 'csdm/node/database/embedded/embedded-postgresql';
 import { deleteDaemonInfoFile } from 'csdm/node/daemon/daemon-info-file';
-import { stopBackgroundTasks } from 'csdm/server/start-background-tasks';
+
 import { server } from 'csdm/server/server';
 
 let pendingExit: Promise<void> | null = null;
@@ -22,7 +22,6 @@ async function releaseResourcesAndExit(exitCode: number) {
     process.exit(1);
   }, timeout);
 
-  stopBackgroundTasks();
   // Releasing the resources takes a few seconds when the embedded database server has to stop. A GUI or CLI starting
   // in the meantime must neither discover this daemon (it would lose its connection moments later) nor find its port
   // taken (the daemon it spawns would probe this one and exit as a duplicate): the discovery file is deleted and the
