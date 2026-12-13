@@ -1,10 +1,12 @@
 import React from 'react';
 import { Spinner } from '../components/spinner';
-
+import { usePovLabel } from 'csdm/ui/pov/use-pov-label';
 export function Loading() {
+  const l = usePovLabel();
   return (
-    <div className="flex h-full items-center justify-center">
-      <Spinner size={70} />
+    <div className="pov-start" role="status">
+      <Spinner size={28} />
+      <p>{l('opening')}</p>
     </div>
   );
 }

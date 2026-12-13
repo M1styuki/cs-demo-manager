@@ -1,6 +1,5 @@
-import React from 'react';
 import type { OpenDialogOptions, OpenDialogReturnValue } from 'electron';
-import { Trans } from '@lingui/react/macro';
+import { usePovLabel } from 'csdm/ui/pov/use-pov-label';
 import { useDispatch } from 'csdm/ui/store/use-dispatch';
 import { folderAdded } from './folder-actions';
 import { useUpdateSettings } from '../use-update-settings';
@@ -8,6 +7,7 @@ import { useFolders } from './use-folders';
 import { useShowToast } from 'csdm/ui/components/toasts/use-show-toast';
 
 export function useAddFolder() {
+  const l = usePovLabel();
   const showToast = useShowToast();
   const dispatch = useDispatch();
   const currentFolders = useFolders();
@@ -24,7 +24,7 @@ export function useAddFolder() {
     const isFolderAlreadyInUserSettings = currentFolders.some((folder) => folder.path === folderPath);
     if (isFolderAlreadyInUserSettings) {
       showToast({
-        content: <Trans>This folder is already in your settings</Trans>,
+        content: l('duplicate'),
         type: 'warning',
       });
       return;

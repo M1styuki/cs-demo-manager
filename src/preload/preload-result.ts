@@ -6,7 +6,3 @@ import type { ErrorCode } from 'csdm/common/error-code';
 export type PreloadResult<T> =
   | { success: T; error?: undefined }
   | { error: { code: ErrorCode; [key: string]: unknown }; success?: undefined };
-
-export function isSuccessResult<T>(result: PreloadResult<T>): result is { success: T } {
-  return 'success' in result;
-}

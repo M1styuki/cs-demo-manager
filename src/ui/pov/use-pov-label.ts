@@ -2,6 +2,27 @@ import { msg } from '@lingui/core/macro';
 import { useLingui } from '@lingui/react/macro';
 
 const labels = {
+  startupError: [msg`Unable to start`, msg`工作台加载失败`],
+  addSource: [msg`Add demo folder`, msg`选择文件夹`],
+  firstRun: [msg`Start a new highlight`, msg`从一份 Demo 开始`],
+  retryHint: [msg`Check your recording settings.`, msg`请检查 CS2、HLAE 和输出目录，确认后重新排队。`],
+  tickMode: [msg`Edit ticks`, msg`按 Tick 微调`],
+  clockMode: [msg`Edit time`, msg`按时间微调`],
+  opening: [msg`Opening library`, msg`正在打开素材库…`],
+  database: [msg`Library unavailable`, msg`暂时无法打开素材库`],
+  databaseHint: [msg`Retry after a few seconds.`, msg`本地数据库未就绪，请稍后重试。已有选段会保留。`],
+  details: [msg`Details`, msg`技术详情`],
+  reload: [msg`Reload`, msg`重新加载`],
+  choose: [msg`Add your demo folder`, msg`添加 Demo 文件夹`],
+  chooseHint: [msg`Scan for CS2 demos`, msg`选择存放 .dem 文件的目录，自动扫描其中的 CS2 录像。`],
+  studio: [msg`Highlight studio`, msg`集锦工作台`],
+  output: [msg`Output`, msg`录制输出`],
+  active: [msg`Current clip`, msg`本段`],
+  length: [msg`Length`, msg`时长`],
+  emptyHint: [msg`No demos here`, msg`文件夹中暂无 Demo`],
+  duplicate: [msg`Folder already added`, msg`此目录已添加`],
+  invalidDemo: [msg`Cannot parse demo`, msg`无法解析录像，请确认文件完整且为 CS2 Demo。`],
+  ready: [msg`Local recording`, msg`本地录制`],
   hash: [msg`Reading demo`, msg`校验 Demo`],
   index: [msg`Saving analysis`, msg`正在缓存解析结果`],
   load: [msg`Loading timeline`, msg`正在载入时间轴`],
@@ -67,7 +88,7 @@ const labels = {
   deaths: [msg`Deaths`, msg`死亡`],
   kills: [msg`Kills`, msg`击杀`],
   recovery: [msg`Recovery is waiting for CS2 and FFmpeg to close.`, msg`请关闭 CS2 并等待编码结束后重新打开此 Demo。`],
-  brand: [msg`HLAE · CS2 · POV`, msg`HLAE · CS2 · POV`],
+  brand: [msg`CS2 · POV`, msg`CS2 · POV`],
   rate: [msg`Hz`, msg`Hz`],
   tick: [msg`Tick`, msg`Tick`],
   format: [msg`HLAE · 600 FPS · HEVC AMF · QP 12 · MP4 + WAV`, msg`HLAE · 600 FPS · HEVC AMF · QP 12 · MP4 + WAV`],
@@ -75,6 +96,5 @@ const labels = {
 
 export function usePovLabel() {
   const { i18n } = useLingui();
-  const chinese = navigator.language.toLowerCase().startsWith('zh');
-  return (key: keyof typeof labels) => i18n._(labels[key][chinese ? 1 : 0]);
+  return (key: keyof typeof labels) => i18n._(labels[key][1]);
 }

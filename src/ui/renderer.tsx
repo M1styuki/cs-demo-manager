@@ -1,5 +1,4 @@
 globalThis.logger = window.csdm.logger;
-document.title = 'CS Demo Manager';
 import React, { type ErrorInfo } from 'react';
 import ReactDOM from 'react-dom/client';
 import { RouterProvider } from 'react-router';

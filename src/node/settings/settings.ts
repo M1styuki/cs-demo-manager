@@ -122,7 +122,7 @@ export type FfmpegSettings = {
   outputParameters: string;
 };
 
-export type DownloadSettings = {
+type DownloadSettings = {
   folderPath: string | undefined;
   downloadValveDemosAtStartup: boolean;
   downloadFaceitDemosAtStartup: boolean;

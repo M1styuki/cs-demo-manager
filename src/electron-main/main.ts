@@ -4,7 +4,6 @@ import 'csdm/node/logger';
 import { type BrowserWindow, type Tray } from 'electron';
 import { app, ipcMain } from 'electron';
 import path from 'node:path';
-import fs from 'fs-extra';
 import { IPCChannel } from 'csdm/common/ipc-channel';
 import { listenForContextMenu } from './listen-for-context-menu';
 import { createTray } from './create-tray';
@@ -19,10 +18,7 @@ import { windowManager } from './window-manager';
 import { isMac } from 'csdm/node/os/is-mac';
 import { migrateSettings } from 'csdm/node/settings/migrate-settings';
 import { MainClientMessageName } from 'csdm/server/messages/main-client-message-name';
-import { getSettingsFilePath } from 'csdm/node/settings/get-settings-file-path';
-import { updateSystemStartupBehavior } from 'csdm/electron-main/system-startup-behavior';
-import { StartupBehavior } from 'csdm/common/types/startup-behavior';
-import { getSettings, getSettingsSync } from 'csdm/node/settings/get-settings';
+import { getSettingsSync } from 'csdm/node/settings/get-settings';
 import { attachOrSpawnDaemon } from 'csdm/node/daemon/attach-or-spawn-daemon';
 import { WEB_SOCKET_SERVER_PORT_ENV_NAME } from 'csdm/server/port';
 
@@ -114,22 +110,14 @@ async function start() {
     windowManager.setStartupArgument(ArgumentName.DemoPath, demoPath);
   }
 
-  const settingsFilePath = getSettingsFilePath();
-  const settingsFileExists = await fs.pathExists(settingsFilePath);
-  let settings = await migrateSettings();
-  if (!settingsFileExists) {
-    // Must run after the settings migration as it writes to the settings file on macOS. Writing it earlier would
-    // create the file with the current schema version and skip the migrations required by a fresh installation.
-    await updateSystemStartupBehavior(StartupBehavior.Minimized);
-    settings = await getSettings();
-  }
+  const settings = await migrateSettings();
   await loadI18n(settings.ui.locale);
 
   // This fork must not replace itself with an upstream release.
 
   tray = createTray();
   const client = createWebSocketClient();
-  createApplicationMenu(client);
+  createApplicationMenu();
   registerMainProcessListeners();
 
   let isOpenedAtLogin = false;
@@ -160,7 +148,7 @@ async function start() {
   ipcMain.handle(IPCChannel.LocaleChanged, async (event, locale: string) => {
     await loadI18n(locale);
     tray?.setContextMenu(createTrayMenu());
-    createApplicationMenu(client);
+    createApplicationMenu();
     const mainWindow = await windowManager.getOrCreateMainWindow();
     listenForContextMenu(mainWindow);
   });

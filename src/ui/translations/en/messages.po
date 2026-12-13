@@ -17,70 +17,6 @@ msgstr ""
 msgid "An error occurred while loading the application."
 msgstr "An error occurred while loading the application."
 
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "It looks like you installed an older version of CS Demo Manager and the current database schema is not compatible with it."
-msgstr "It looks like you installed an older version of CS Demo Manager and the current database schema is not compatible with it."
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "You can either update CS Demo Manager to the latest version or reset the database to start from scratch."
-msgstr "You can either update CS Demo Manager to the latest version or reset the database to start from scratch."
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "The embedded PostgreSQL server could not be started, see the application log file and the PostgreSQL log file in <0>{folderPath}</0> for details."
-msgstr "The embedded PostgreSQL server could not be started, see the application log file and the PostgreSQL log file in <0>{folderPath}</0> for details."
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "The existing data was created by a different PostgreSQL version than the one bundled with this version of CS Demo Manager, it cannot be read."
-msgstr "The existing data was created by a different PostgreSQL version than the one bundled with this version of CS Demo Manager, it cannot be read."
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "To keep your data, follow the <0>migration guide</0> before connecting. Otherwise you can delete the data and start from scratch."
-msgstr "To keep your data, follow the <0>migration guide</0> before connecting. Otherwise you can delete the data and start from scratch."
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "The PostgreSQL binaries bundled with CS Demo Manager are missing, reinstall the application or use an external server."
-msgstr "The PostgreSQL binaries bundled with CS Demo Manager are missing, reinstall the application or use an external server."
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "This error usually means that the database is not running or that the connection settings are incorrect."
-msgstr "This error usually means that the database is not running or that the connection settings are incorrect."
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "Make sure PostgreSQL is running and your settings are correct."
-msgstr "Make sure PostgreSQL is running and your settings are correct."
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "The connection to the database failed with the following error:"
-msgstr "The connection to the database failed with the following error:"
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-#: src/ui/settings/database/database.tsx
-#: src/ui/settings/settings-tabs.tsx
-msgid "Database"
-msgstr "Database"
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "Choose where CS Demo Manager stores its data."
-msgstr "Choose where CS Demo Manager stores its data."
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgctxt "Button"
-msgid "Continue"
-msgstr "Continue"
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgctxt "Button"
-msgid "Connect"
-msgstr "Connect"
-
-#: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "{secondsBeforeNextTry, plural, one {Retrying in # second…} other {Retrying in # seconds…}}"
-msgstr "{secondsBeforeNextTry, plural, one {Retrying in # second…} other {Retrying in # seconds…}}"
-
-#: src/ui/bootstrap/connect-database/help-link.tsx
-msgid "Please read the <0>documentation</0> for help."
-msgstr "Please read the <0>documentation</0> for help."
-
 #: src/ui/bootstrap/settings-provider.tsx
 msgid "An error occurred while loading settings."
 msgstr "An error occurred while loading settings."
@@ -109,164 +45,6 @@ msgstr "The connection to the local server on port {port} failed with code {code
 msgid "An error occurred connecting to the WebSocket server."
 msgstr "An error occurred connecting to the WebSocket server."
 
-#: src/ui/changelog/changelog-dialog.tsx
-msgid "Failed to load changelog."
-msgstr "Failed to load changelog."
-
-#: src/ui/changelog/changelog-dialog.tsx
-msgid "Changelog version {APP_VERSION}"
-msgstr "Changelog version {APP_VERSION}"
-
-#: src/ui/changelog/changelog-dialog.tsx
-msgid "Visit website"
-msgstr "Visit website"
-
-#: src/ui/components/buttons/apply-button.tsx
-msgctxt "Button"
-msgid "Apply"
-msgstr "Apply"
-
-#: src/ui/components/buttons/cancel-button.tsx
-msgctxt "Button"
-msgid "Cancel"
-msgstr "Cancel"
-
-#: src/ui/components/buttons/change-button.tsx
-msgctxt "Button"
-msgid "Change"
-msgstr "Change"
-
-#: src/ui/components/buttons/close-button.tsx
-msgctxt "Button"
-msgid "Close"
-msgstr "Close"
-
-#: src/ui/components/buttons/copy-button.tsx
-msgctxt "Button"
-msgid "Copy"
-msgstr "Copy"
-
-#: src/ui/components/buttons/delete-button.tsx
-msgctxt "Button"
-msgid "Delete"
-msgstr "Delete"
-
-#: src/ui/components/buttons/remove-button.tsx
-msgctxt "Button"
-msgid "Remove"
-msgstr "Remove"
-
-#: src/ui/components/buttons/reset-button.tsx
-msgctxt "Button"
-msgid "Reset"
-msgstr "Reset"
-
-#: src/ui/components/buttons/reveal-file-in-explorer-button.tsx
-#: src/ui/settings/video/ffmpeg/ffmpeg-location.tsx
-#: src/ui/settings/video/hlae/hlae-location.tsx
-msgid "File not found"
-msgstr "File not found"
-
-#. placeholder {0}: window.csdm.platform
-#: src/ui/components/buttons/reveal-file-in-explorer-button.tsx
-#: src/ui/components/buttons/reveal-folder-in-explorer-button.tsx
-msgid "{0, select, darwin {Reveal in Finder} win32 {Reveal in Explorer} other {Reveal in files explorer}}"
-msgstr "{0, select, darwin {Reveal in Finder} win32 {Reveal in Explorer} other {Reveal in files explorer}}"
-
-#: src/ui/components/buttons/reveal-folder-in-explorer-button.tsx
-msgid "Folder not found"
-msgstr "Folder not found"
-
-#: src/ui/components/buttons/reveal-log-file-button.tsx
-#: src/ui/settings/about/reveal-counter-strike-log-file-button.tsx
-msgid "The log file does not exist"
-msgstr "The log file does not exist"
-
-#: src/ui/components/buttons/save-button.tsx
-msgctxt "Button"
-msgid "Save"
-msgstr "Save"
-
-#: src/ui/components/dialogs/counter-strike-running-dialog.tsx
-msgid "Counter-Strike is running"
-msgstr "Counter-Strike is running"
-
-#: src/ui/components/dialogs/counter-strike-running-dialog.tsx
-msgid "Counter-Strike is running."
-msgstr "Counter-Strike is running."
-
-#: src/ui/components/dialogs/counter-strike-running-dialog.tsx
-msgid "Do you want to close the game and continue?"
-msgstr "Do you want to close the game and continue?"
-
-#: src/ui/components/donate.tsx
-msgid "Donate"
-msgstr "Donate"
-
-#: src/ui/components/donate.tsx
-msgid "CS Demo Manager is a project that I started during college in 2014 and maintained as much as I can since then."
-msgstr "CS Demo Manager is a project that I started during college in 2014 and maintained as much as I can since then."
-
-#: src/ui/components/donate.tsx
-msgid "It's not backed by any corporate entity and is a free and open-source software that I hope you enjoy using."
-msgstr "It's not backed by any corporate entity and is a free and open-source software that I hope you enjoy using."
-
-#: src/ui/components/donate.tsx
-msgid "Your <0>donation</0> is greatly appreciated and motivates me to continue working on CS Demo Manager. Thank you!"
-msgstr "Your <0>donation</0> is greatly appreciated and motivates me to continue working on CS Demo Manager. Thank you!"
-
-#: src/ui/components/inputs/database-name-input.tsx
-#: src/ui/settings/cameras/form/name-input.tsx
-#: src/ui/settings/maps/map-dialog/name-input.tsx
-msgctxt "Input label"
-msgid "Name"
-msgstr "Name"
-
-#: src/ui/components/inputs/database-name-input.tsx
-msgctxt "Input placeholder"
-msgid "Name"
-msgstr "Name"
-
-#: src/ui/components/inputs/hostname-input.tsx
-msgctxt "Button"
-msgid "Hostname"
-msgstr "Hostname"
-
-#: src/ui/components/inputs/hostname-input.tsx
-msgctxt "Input placeholder"
-msgid "Hostname"
-msgstr "Hostname"
-
-#: src/ui/components/inputs/password-input.tsx
-msgctxt "Input label"
-msgid "Password"
-msgstr "Password"
-
-#: src/ui/components/inputs/password-input.tsx
-msgctxt "Input placeholder"
-msgid "Password"
-msgstr "Password"
-
-#: src/ui/components/inputs/port-input.tsx
-msgctxt "Input label"
-msgid "Port"
-msgstr "Port"
-
-#: src/ui/components/inputs/port-input.tsx
-msgctxt "Input placeholder"
-msgid "Port"
-msgstr "Port"
-
-#: src/ui/components/inputs/username-input.tsx
-msgctxt "Input label"
-msgid "Username"
-msgstr "Username"
-
-#: src/ui/components/inputs/username-input.tsx
-msgctxt "Input placeholder"
-msgid "Username"
-msgstr "Username"
-
 #: src/ui/components/messages/hlae-error.tsx
 msgid "HLAE returned an error."
 msgstr "HLAE returned an error."
@@ -275,51 +53,173 @@ msgstr "HLAE returned an error."
 msgid "Make sure HLAE is up to date and compatible with the last CS2 version on <0>GitHub</0> or <1>Discord</1>."
 msgstr "Make sure HLAE is up to date and compatible with the last CS2 version on <0>GitHub</0> or <1>Discord</1>."
 
-#: src/ui/dialogs/confirm-dialog.tsx
-msgctxt "Button"
-msgid "Confirm"
-msgstr "Confirm"
+#: src/ui/pov/use-pov-label.ts
+msgid "Unable to start"
+msgstr "Unable to start"
 
-#: src/ui/downloads/faceit/use-update-current-faceit-account.tsx
-#: src/ui/downloads/five-eplay/use-update-current-5eplay-account.tsx
-#: src/ui/downloads/renown/use-update-current-renown-account.tsx
-#: src/ui/settings/about/clear-logs-button.tsx
-#: src/ui/settings/about/reveal-counter-strike-log-file-button.tsx
-#: src/ui/settings/bans/use-ignored-steam-account.tsx
-#: src/ui/settings/cameras/add-camera-dialog.tsx
-#: src/ui/settings/cameras/edit-camera-dialog.tsx
-#: src/ui/settings/downloads/5eplay-settings.tsx
-#: src/ui/settings/downloads/faceit-settings.tsx
-#: src/ui/settings/downloads/renown-settings.tsx
-#: src/ui/settings/maps/add-map-dialog.tsx
-#: src/ui/settings/maps/edit-map-dialog.tsx
-#: src/ui/settings/tags/use-get-tag-error-message-from-error.ts
-#: src/ui/settings/ui/reset-tables-state.tsx
-#: src/ui/settings/video/ffmpeg/ffmpeg-location.tsx
-#: src/ui/settings/video/hlae/hlae-location.tsx
-msgid "An error occurred"
-msgstr "An error occurred"
+#: src/ui/pov/use-pov-label.ts
+msgid "工作台加载失败"
+msgstr "工作台加载失败"
 
-#: src/ui/downloads/five-eplay/five-eplay-account-instructions.tsx
-msgid "How can I find my 5EPlay ID?"
-msgstr "How can I find my 5EPlay ID?"
+#: src/ui/pov/use-pov-label.ts
+msgid "Add demo folder"
+msgstr "Add demo folder"
 
-#: src/ui/downloads/five-eplay/five-eplay-account-instructions.tsx
-msgid "Log into your <0>5EPlay</0> account."
-msgstr "Log into your <0>5EPlay</0> account."
+#: src/ui/pov/use-pov-label.ts
+msgid "选择文件夹"
+msgstr "选择文件夹"
 
-#: src/ui/downloads/five-eplay/five-eplay-account-instructions.tsx
-msgid "Go to your profile and copy the last segment of the URL."
-msgstr "Go to your profile and copy the last segment of the URL."
+#: src/ui/pov/use-pov-label.ts
+msgid "Start a new highlight"
+msgstr "Start a new highlight"
 
-#: src/ui/downloads/five-eplay/five-eplay-account-instructions.tsx
-msgid "For example, if the URL is <0>https://arena.5eplay.com/data/player/111111</0> then the ID is <1>111111</1>."
-msgstr "For example, if the URL is <0>https://arena.5eplay.com/data/player/111111</0> then the ID is <1>111111</1>."
+#: src/ui/pov/use-pov-label.ts
+msgid "从一份 Demo 开始"
+msgstr "从一份 Demo 开始"
 
-#: src/ui/match/video/hlae/hlae-parameters.tsx
-msgctxt "Input label"
-msgid "Parameters"
-msgstr "Parameters"
+#: src/ui/pov/use-pov-label.ts
+msgid "Check your recording settings."
+msgstr "Check your recording settings."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "请检查 CS2、HLAE 和输出目录，确认后重新排队。"
+msgstr "请检查 CS2、HLAE 和输出目录，确认后重新排队。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Edit ticks"
+msgstr "Edit ticks"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "按 Tick 微调"
+msgstr "按 Tick 微调"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Edit time"
+msgstr "Edit time"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "按时间微调"
+msgstr "按时间微调"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Opening library"
+msgstr "Opening library"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "正在打开素材库…"
+msgstr "正在打开素材库…"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Library unavailable"
+msgstr "Library unavailable"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "暂时无法打开素材库"
+msgstr "暂时无法打开素材库"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Retry after a few seconds."
+msgstr "Retry after a few seconds."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "本地数据库未就绪，请稍后重试。已有选段会保留。"
+msgstr "本地数据库未就绪，请稍后重试。已有选段会保留。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Details"
+msgstr "Details"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "技术详情"
+msgstr "技术详情"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Reload"
+msgstr "Reload"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "重新加载"
+msgstr "重新加载"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Add your demo folder"
+msgstr "Add your demo folder"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "添加 Demo 文件夹"
+msgstr "添加 Demo 文件夹"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Scan for CS2 demos"
+msgstr "Scan for CS2 demos"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "选择存放 .dem 文件的目录，自动扫描其中的 CS2 录像。"
+msgstr "选择存放 .dem 文件的目录，自动扫描其中的 CS2 录像。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Highlight studio"
+msgstr "Highlight studio"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "集锦工作台"
+msgstr "集锦工作台"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Output"
+msgstr "Output"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "录制输出"
+msgstr "录制输出"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Current clip"
+msgstr "Current clip"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "本段"
+msgstr "本段"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Length"
+msgstr "Length"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "时长"
+msgstr "时长"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "No demos here"
+msgstr "No demos here"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "文件夹中暂无 Demo"
+msgstr "文件夹中暂无 Demo"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Folder already added"
+msgstr "Folder already added"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "此目录已添加"
+msgstr "此目录已添加"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Cannot parse demo"
+msgstr "Cannot parse demo"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "无法解析录像，请确认文件完整且为 CS2 Demo。"
+msgstr "无法解析录像，请确认文件完整且为 CS2 Demo。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Local recording"
+msgstr "Local recording"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "本地录制"
+msgstr "本地录制"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Reading demo"
@@ -354,8 +254,6 @@ msgid "Demo 素材库"
 msgstr "Demo 素材库"
 
 #: src/ui/pov/use-pov-label.ts
-#: src/ui/settings/folders/folders-settings.tsx
-#: src/ui/settings/settings-tabs.tsx
 msgid "Folders"
 msgstr "Folders"
 
@@ -820,8 +718,8 @@ msgid "请关闭 CS2 并等待编码结束后重新打开此 Demo。"
 msgstr "请关闭 CS2 并等待编码结束后重新打开此 Demo。"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "HLAE · CS2 · POV"
-msgstr "HLAE · CS2 · POV"
+msgid "CS2 · POV"
+msgstr "CS2 · POV"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Hz"
@@ -834,1444 +732,6 @@ msgstr "Tick"
 #: src/ui/pov/use-pov-label.ts
 msgid "HLAE · 600 FPS · HEVC AMF · QP 12 · MP4 + WAV"
 msgstr "HLAE · 600 FPS · HEVC AMF · QP 12 · MP4 + WAV"
-
-#: src/ui/settings/about/about.tsx
-msgid "Automatically download updates."
-msgstr "Automatically download updates."
-
-#: src/ui/settings/about/about.tsx
-msgctxt "Settings title"
-msgid "Auto update"
-msgstr "Auto update"
-
-#: src/ui/settings/about/about.tsx
-msgid "Information"
-msgstr "Information"
-
-#: src/ui/settings/about/about.tsx
-msgid "Logs"
-msgstr "Logs"
-
-#: src/ui/settings/about/about.tsx
-msgid "Reveal log file"
-msgstr "Reveal log file"
-
-#: src/ui/settings/about/about.tsx
-msgid "Reveal PostgreSQL log file"
-msgstr "Reveal PostgreSQL log file"
-
-#: src/ui/settings/about/about.tsx
-msgid "Credits"
-msgstr "Credits"
-
-#: src/ui/settings/about/about.tsx
-msgid "Special thanks to the following developers for their open-source work related to Counter-Strike that at some point helped create CS Demo Manager ❤️."
-msgstr "Special thanks to the following developers for their open-source work related to Counter-Strike that at some point helped create CS Demo Manager ❤️."
-
-#: src/ui/settings/about/about.tsx
-msgid "<0>@DandrewsDev</0> for his work on CS2 demos <1>voice data extraction</1>."
-msgstr "<0>@DandrewsDev</0> for his work on CS2 demos <1>voice data extraction</1>."
-
-#: src/ui/settings/about/about.tsx
-msgid "<0>@dtugend</0>, the main developer of <1>HLAE</1> which CS Demo Manager uses to generate videos. Without HLAE the CS moviemaking community would not be the same. You can support the HLAE team <2>here</2>."
-msgstr "<0>@dtugend</0>, the main developer of <1>HLAE</1> which CS Demo Manager uses to generate videos. Without HLAE the CS moviemaking community would not be the same. You can support the HLAE team <2>here</2>."
-
-#: src/ui/settings/about/about.tsx
-msgid "<0>@GAMMACASE</0>, <1>@zer0.k</1> and other AlliedModders contributors to the <2>CS2 SDK</2> internally used by CS Demo Manager."
-msgstr "<0>@GAMMACASE</0>, <1>@zer0.k</1> and other AlliedModders contributors to the <2>CS2 SDK</2> internally used by CS Demo Manager."
-
-#: src/ui/settings/about/about.tsx
-msgid "<0>@LaihoE</0> for his reverse engineering work on CS2 demo parsing. His parser is available on <1>GitHub</1>."
-msgstr "<0>@LaihoE</0> for his reverse engineering work on CS2 demo parsing. His parser is available on <1>GitHub</1>."
-
-#: src/ui/settings/about/about.tsx
-msgid "<0>@main--</0> and <1>@moritzuehling</1> for creating <2>DemoInfo</2>, one of the first CSGO demo parsers used for years in CSGO Demo Manager V2."
-msgstr "<0>@main--</0> and <1>@moritzuehling</1> for creating <2>DemoInfo</2>, one of the first CSGO demo parsers used for years in CSGO Demo Manager V2."
-
-#: src/ui/settings/about/about.tsx
-msgid "<0>@markus-wa</0> for creating and maintaining <1>demoinfocs-golang</1>, the demo parser internally used by CS Demo Manager V3."
-msgstr "<0>@markus-wa</0> for creating and maintaining <1>demoinfocs-golang</1>, the demo parser internally used by CS Demo Manager V3."
-
-#: src/ui/settings/about/about.tsx
-msgid "<0>@saul</0>, a Source Engine/CS wizard who created a <1>CSGO</1> and <2>CS2</2> demo parser and share his CS related knowledge through various <3>open-source</3> <4>projects</4>. You can support him on <5>GitHub</5>."
-msgstr "<0>@saul</0>, a Source Engine/CS wizard who created a <1>CSGO</1> and <2>CS2</2> demo parser and share his CS related knowledge through various <3>open-source</3> <4>projects</4>. You can support him on <5>GitHub</5>."
-
-#: src/ui/settings/about/clear-logs-button.tsx
-msgid "Log file cleared"
-msgstr "Log file cleared"
-
-#: src/ui/settings/about/clear-logs-button.tsx
-msgid "Clear log file"
-msgstr "Clear log file"
-
-#: src/ui/settings/about/reset-settings-button.tsx
-msgctxt "Dialog title"
-msgid "Reset settings"
-msgstr "Reset settings"
-
-#: src/ui/settings/about/reset-settings-button.tsx
-msgid "It will reset settings excepted database information!"
-msgstr "It will reset settings excepted database information!"
-
-#: src/ui/settings/about/reset-settings-button.tsx
-msgid "Reset settings"
-msgstr "Reset settings"
-
-#: src/ui/settings/about/reveal-counter-strike-log-file-button.tsx
-msgid "Reveal {gameName} log file"
-msgstr "Reveal {gameName} log file"
-
-#: src/ui/settings/about/see-changelog-button.tsx
-msgctxt "Button"
-msgid "See Changelog"
-msgstr "See Changelog"
-
-#: src/ui/settings/analyze/ignore-ban-before-first-seen.tsx
-msgid "Bans that happened before the player was first seen in a match will be ignored."
-msgstr "Bans that happened before the player was first seen in a match will be ignored."
-
-#: src/ui/settings/analyze/ignore-ban-before-first-seen.tsx
-msgid "Ignore bans happened before first match"
-msgstr "Ignore bans happened before first match"
-
-#: src/ui/settings/analyze/max-concurrent-analyses-select.tsx
-msgctxt "Settings title"
-msgid "Maximum number of concurrent analyses"
-msgstr "Maximum number of concurrent analyses"
-
-#: src/ui/settings/analyze/max-concurrent-analyses-select.tsx
-msgid "Maximum number of analyses that can run at the same time."
-msgstr "Maximum number of analyses that can run at the same time."
-
-#: src/ui/settings/analyze/toggle-analyze-positions.tsx
-msgid "Analyze player/grenade positions during analysis. Positions are required only for the 2D viewer. When enabled it increases time to insert matches into database and disk space usage."
-msgstr "Analyze player/grenade positions during analysis. Positions are required only for the 2D viewer. When enabled it increases time to insert matches into database and disk space usage."
-
-#: src/ui/settings/analyze/toggle-analyze-positions.tsx
-msgid "Analyze player/grenade positions"
-msgstr "Analyze player/grenade positions"
-
-#: src/ui/settings/analyze/toggle-compute-time-to-damage.tsx
-msgid "Compute the time between the moment players see an enemy and the moment they damage or kill them (CS2 only). It requires the collision geometry of the maps, downloaded the first time a demo is analyzed on a map (up to 40 MB per map)."
-msgstr "Compute the time between the moment players see an enemy and the moment they damage or kill them (CS2 only). It requires the collision geometry of the maps, downloaded the first time a demo is analyzed on a map (up to 40 MB per map)."
-
-#: src/ui/settings/analyze/toggle-compute-time-to-damage.tsx
-msgid "Compute time to damage/kill"
-msgstr "Compute time to damage/kill"
-
-#: src/ui/settings/bans/add-ignored-steam-account-dialog.tsx
-msgctxt "Dialog title"
-msgid "Ignore Steam account"
-msgstr "Ignore Steam account"
-
-#: src/ui/settings/bans/add-ignored-steam-account-dialog.tsx
-msgid "The Steam account will be ignored from VAC ban stats."
-msgstr "The Steam account will be ignored from VAC ban stats."
-
-#: src/ui/settings/bans/add-ignored-steam-account-dialog.tsx
-msgctxt "Input label"
-msgid "SteamID64 or Steam community profile URL"
-msgstr "SteamID64 or Steam community profile URL"
-
-#: src/ui/settings/bans/add-ignored-steam-account-dialog.tsx
-#: src/ui/settings/tags/add-tag.tsx
-msgctxt "Button"
-msgid "Add"
-msgstr "Add"
-
-#: src/ui/settings/bans/ignored-steam-accounts.tsx
-msgctxt "Settings title"
-msgid "Ignored Steam accounts"
-msgstr "Ignored Steam accounts"
-
-#: src/ui/settings/bans/ignored-steam-accounts.tsx
-msgid "Add Steam account"
-msgstr "Add Steam account"
-
-#: src/ui/settings/bans/ignored-steam-accounts.tsx
-msgid "The following Steam accounts will be ignored from VAC ban stats."
-msgstr "The following Steam accounts will be ignored from VAC ban stats."
-
-#: src/ui/settings/bans/ignored-steam-accounts.tsx
-msgid "No ignored Steam account yet."
-msgstr "No ignored Steam account yet."
-
-#: src/ui/settings/bans/use-ignored-steam-account.tsx
-msgid "This account is already ignored."
-msgstr "This account is already ignored."
-
-#: src/ui/settings/bans/use-ignored-steam-account.tsx
-msgid "Steam account not found."
-msgstr "Steam account not found."
-
-#: src/ui/settings/bans/use-ignored-steam-account.tsx
-msgid "Invalid Steam community URL."
-msgstr "Invalid Steam community URL."
-
-#: src/ui/settings/bans/use-ignored-steam-account.tsx
-msgid "The Steam API returned a forbidden error."
-msgstr "The Steam API returned a forbidden error."
-
-#: src/ui/settings/bans/use-ignored-steam-account.tsx
-msgid "Too many requests sent to the Steam API."
-msgstr "Too many requests sent to the Steam API."
-
-#: src/ui/settings/bans/use-ignored-steam-account.tsx
-msgid "The Steam API returned an error."
-msgstr "The Steam API returned an error."
-
-#: src/ui/settings/bans/use-ignored-steam-account.tsx
-#: src/ui/settings/cameras/delete-camera-dialog.tsx
-#: src/ui/settings/database/database-size.tsx
-#: src/ui/settings/database/import-v2-data-button.tsx
-#: src/ui/settings/database/optimize-database-button.tsx
-#: src/ui/settings/downloads/use-add-5eplay-account.tsx
-#: src/ui/settings/downloads/use-add-faceit-account.tsx
-#: src/ui/settings/downloads/use-add-renown-account.tsx
-#: src/ui/settings/maps/delete-map-dialog.tsx
-#: src/ui/settings/maps/reset-default-maps-button.tsx
-#: src/ui/shared/get-playback-error-from-error-code.tsx
-msgid "An error occurred."
-msgstr "An error occurred."
-
-#: src/ui/settings/cameras/add-camera-button.tsx
-msgctxt "Button"
-msgid "Add a camera"
-msgstr "Add a camera"
-
-#: src/ui/settings/cameras/camera-entry.tsx
-#: src/ui/settings/maps/map-entry.tsx
-msgctxt "Button"
-msgid "Edit"
-msgstr "Edit"
-
-#: src/ui/settings/cameras/camera-entry.tsx
-msgid "Camera actions"
-msgstr "Camera actions"
-
-#: src/ui/settings/cameras/camera-entry.tsx
-msgid "spec_goto command copied to clipboard"
-msgstr "spec_goto command copied to clipboard"
-
-#: src/ui/settings/cameras/camera-entry.tsx
-msgid "Copy spec_goto command"
-msgstr "Copy spec_goto command"
-
-#: src/ui/settings/cameras/cameras-game-input.tsx
-#: src/ui/settings/maps/maps-settings.tsx
-msgctxt "Select label"
-msgid "Game"
-msgstr "Game"
-
-#: src/ui/settings/cameras/cameras-map-input.tsx
-msgctxt "Select label"
-msgid "Map"
-msgstr "Map"
-
-#: src/ui/settings/cameras/cameras-settings.tsx
-msgid "No maps found for the selected game."
-msgstr "No maps found for the selected game."
-
-#: src/ui/settings/cameras/cameras-settings.tsx
-msgid "Map not found"
-msgstr "Map not found"
-
-#: src/ui/settings/cameras/cameras.tsx
-msgid "No cameras found for {mapName}."
-msgstr "No cameras found for {mapName}."
-
-#: src/ui/settings/cameras/delete-camera-dialog.tsx
-msgid "Delete camera"
-msgstr "Delete camera"
-
-#: src/ui/settings/cameras/delete-camera-dialog.tsx
-msgid "Do you want to delete this camera?"
-msgstr "Do you want to delete this camera?"
-
-#: src/ui/settings/cameras/form/camera-color-input.tsx
-msgctxt "Input label"
-msgid "Color"
-msgstr "Color"
-
-#: src/ui/settings/cameras/form/camera-form-provider.tsx
-#: src/ui/settings/maps/map-dialog/map-form-provider.tsx
-msgid "Name is required."
-msgstr "Name is required."
-
-#: src/ui/settings/cameras/form/camera-form-provider.tsx
-msgid "Color is required."
-msgstr "Color is required."
-
-#: src/ui/settings/cameras/form/camera-form-provider.tsx
-#: src/ui/settings/maps/map-dialog/map-form-provider.tsx
-msgid "Coordinate X is required."
-msgstr "Coordinate X is required."
-
-#: src/ui/settings/cameras/form/camera-form-provider.tsx
-#: src/ui/settings/maps/map-dialog/map-form-provider.tsx
-msgid "Coordinate Y is required."
-msgstr "Coordinate Y is required."
-
-#: src/ui/settings/cameras/form/camera-form-provider.tsx
-msgid "Coordinate Z is required."
-msgstr "Coordinate Z is required."
-
-#: src/ui/settings/cameras/form/camera-form-provider.tsx
-msgid "Pitch is required."
-msgstr "Pitch is required."
-
-#: src/ui/settings/cameras/form/camera-form-provider.tsx
-msgid "Yaw is required."
-msgstr "Yaw is required."
-
-#: src/ui/settings/cameras/form/camera-form.tsx
-msgid "Start {gameName} on {mapName}"
-msgstr "Start {gameName} on {mapName}"
-
-#: src/ui/settings/cameras/form/camera-form.tsx
-msgctxt "Dialog title"
-msgid "Camera"
-msgstr "Camera"
-
-#: src/ui/settings/cameras/form/camera-form.tsx
-msgid "Unable to generate the screenshot, make sure the game is fully loaded and you are in‑game."
-msgstr "Unable to generate the screenshot, make sure the game is fully loaded and you are in‑game."
-
-#: src/ui/settings/cameras/form/camera-form.tsx
-msgid "Generate camera from in‑game view"
-msgstr "Generate camera from in‑game view"
-
-#: src/ui/settings/cameras/form/camera-form.tsx
-#: src/ui/settings/maps/map-dialog/map-form-dialog.tsx
-msgid "Documentation"
-msgstr "Documentation"
-
-#: src/ui/settings/cameras/form/camera-preview-input.tsx
-msgid "Image Files"
-msgstr "Image Files"
-
-#: src/ui/settings/cameras/form/camera-preview-input.tsx
-msgctxt "Input label"
-msgid "Preview"
-msgstr "Preview"
-
-#: src/ui/settings/cameras/form/coordinate-x-input.tsx
-#: src/ui/settings/maps/map-dialog/coordinate-x-input.tsx
-msgctxt "Input label"
-msgid "Coordinate X"
-msgstr "Coordinate X"
-
-#: src/ui/settings/cameras/form/coordinate-y-input.tsx
-#: src/ui/settings/maps/map-dialog/coordinate-y-input.tsx
-msgctxt "Input label"
-msgid "Coordinate Y"
-msgstr "Coordinate Y"
-
-#: src/ui/settings/cameras/form/coordinate-z-input.tsx
-msgctxt "Input label"
-msgid "Coordinate Z"
-msgstr "Coordinate Z"
-
-#: src/ui/settings/cameras/form/pitch-input.tsx
-msgctxt "Input label"
-msgid "Pitch"
-msgstr "Pitch"
-
-#: src/ui/settings/cameras/form/yaw-input.tsx
-msgctxt "Input label"
-msgid "Yaw"
-msgstr "Yaw"
-
-#: src/ui/settings/database/database-mode-option-cards.tsx
-msgid "Embedded (recommended)"
-msgstr "Embedded (recommended)"
-
-#: src/ui/settings/database/database-mode-option-cards.tsx
-msgid "Managed by CS Demo Manager, nothing to install."
-msgstr "Managed by CS Demo Manager, nothing to install."
-
-#: src/ui/settings/database/database-mode-option-cards.tsx
-msgid "External server"
-msgstr "External server"
-
-#: src/ui/settings/database/database-mode-option-cards.tsx
-msgid "Use your own PostgreSQL server, local or remote."
-msgstr "Use your own PostgreSQL server, local or remote."
-
-#: src/ui/settings/database/database-size.tsx
-msgid "Database size: <0>{size}</0>."
-msgstr "Database size: <0>{size}</0>."
-
-#: src/ui/settings/database/database.tsx
-msgid "Host"
-msgstr "Host"
-
-#: src/ui/settings/database/database.tsx
-msgid "Port"
-msgstr "Port"
-
-#: src/ui/settings/database/database.tsx
-msgid "User"
-msgstr "User"
-
-#: src/ui/settings/database/database.tsx
-msgid "Connection"
-msgstr "Connection"
-
-#: src/ui/settings/database/database.tsx
-msgid "Connected to the embedded PostgreSQL server."
-msgstr "Connected to the embedded PostgreSQL server."
-
-#: src/ui/settings/database/database.tsx
-msgid "Connected to an external PostgreSQL server."
-msgstr "Connected to an external PostgreSQL server."
-
-#: src/ui/settings/database/database.tsx
-msgid "Disconnect to connect to another server."
-msgstr "Disconnect to connect to another server."
-
-#: src/ui/settings/database/delete-embedded-database-data-button.tsx
-msgctxt "Dialog title"
-msgid "Delete database data"
-msgstr "Delete database data"
-
-#: src/ui/settings/database/delete-embedded-database-data-button.tsx
-msgid "It will delete all data of the embedded database: matches, comments, tags, maps, cameras…"
-msgstr "It will delete all data of the embedded database: matches, comments, tags, maps, cameras…"
-
-#: src/ui/settings/database/delete-embedded-database-data-button.tsx
-msgid "Match statistics can be restored by analyzing the demos again, the rest will be lost."
-msgstr "Match statistics can be restored by analyzing the demos again, the rest will be lost."
-
-#: src/ui/settings/database/delete-embedded-database-data-button.tsx
-msgctxt "Button"
-msgid "Delete data and start from scratch"
-msgstr "Delete data and start from scratch"
-
-#: src/ui/settings/database/disconnect-database-button.tsx
-msgctxt "Dialog title"
-msgid "Disconnect database"
-msgstr "Disconnect database"
-
-#: src/ui/settings/database/disconnect-database-button.tsx
-msgid "It will close the database connection and cancel all running queries!"
-msgstr "It will close the database connection and cancel all running queries!"
-
-#: src/ui/settings/database/disconnect-database-button.tsx
-msgid "Database disconnection failed with the following error:"
-msgstr "Database disconnection failed with the following error:"
-
-#: src/ui/settings/database/disconnect-database-button.tsx
-msgctxt "Button"
-msgid "Disconnect"
-msgstr "Disconnect"
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "JSON file"
-msgstr "JSON file"
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "You must select at least one data to import."
-msgstr "You must select at least one data to import."
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "You must select a CS:DM V2 backup file."
-msgstr "You must select a CS:DM V2 backup file."
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "You need at least one folder."
-msgstr "You need at least one folder."
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "The backup file is invalid."
-msgstr "The backup file is invalid."
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "A required tag has not been found."
-msgstr "A required tag has not been found."
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "Select the JSON backup file generated from the CS:DM V2."
-msgstr "Select the JSON backup file generated from the CS:DM V2."
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgctxt "Button"
-msgid "Select backup file"
-msgstr "Select backup file"
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "Import comments"
-msgstr "Import comments"
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "Import statuses"
-msgstr "Import statuses"
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "The comment and status of the demos inside the following folders will be updated:"
-msgstr "The comment and status of the demos inside the following folders will be updated:"
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "No folders found."
-msgstr "No folders found."
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "{demoToImportCount, plural, one {<0>#</0> demo to import found in the backup file.} other {<1>#</1> demos to import found in the backup file.}}"
-msgstr "{demoToImportCount, plural, one {<0>#</0> demo to import found in the backup file.} other {<1>#</1> demos to import found in the backup file.}}"
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "{demoToImportCount, plural, one {<0>{demoFoundCount}</0> demo found in folders.} other {<1>{demoFoundCount}</1> demos found in folders.}}"
-msgstr "{demoToImportCount, plural, one {<0>{demoFoundCount}</0> demo found in folders.} other {<1>{demoFoundCount}</1> demos found in folders.}}"
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgid "{demoToImportCount, plural, one {<0>{updatedDemoCount}</0> demo updated:} other {<1>{updatedDemoCount}</1> demos updated:}}"
-msgstr "{demoToImportCount, plural, one {<0>{updatedDemoCount}</0> demo updated:} other {<1>{updatedDemoCount}</1> demos updated:}}"
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgctxt "Dialog title"
-msgid "Import CS:DM V2"
-msgstr "Import CS:DM V2"
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgctxt "Button"
-msgid "Import"
-msgstr "Import"
-
-#: src/ui/settings/database/import-v2-data-button.tsx
-msgctxt "Button"
-msgid "Import V2 data"
-msgstr "Import V2 data"
-
-#: src/ui/settings/database/optimize-database-button.tsx
-msgid "Optimize database"
-msgstr "Optimize database"
-
-#: src/ui/settings/database/optimize-database-button.tsx
-msgid "Delete positions"
-msgstr "Delete positions"
-
-#: src/ui/settings/database/optimize-database-button.tsx
-msgid "It will delete all data required for the 2D viewer!"
-msgstr "It will delete all data required for the 2D viewer!"
-
-#: src/ui/settings/database/optimize-database-button.tsx
-msgid "Delete demos that are not on the filesystem anymore"
-msgstr "Delete demos that are not on the filesystem anymore"
-
-#: src/ui/settings/database/optimize-database-button.tsx
-msgid "Clear demos cache"
-msgstr "Clear demos cache"
-
-#: src/ui/settings/database/optimize-database-button.tsx
-msgctxt "Button"
-msgid "Optimize database"
-msgstr "Optimize database"
-
-#: src/ui/settings/database/reset-database-button.tsx
-msgctxt "Dialog title"
-msgid "Reset database"
-msgstr "Reset database"
-
-#: src/ui/settings/database/reset-database-button.tsx
-msgid "It will delete all data in the database!"
-msgstr "It will delete all data in the database!"
-
-#: src/ui/settings/database/reset-database-button.tsx
-msgctxt "Button"
-msgid "Reset database"
-msgstr "Reset database"
-
-#: src/ui/settings/downloads/5eplay-settings.tsx
-msgid "Add 5EPlay account"
-msgstr "Add 5EPlay account"
-
-#: src/ui/settings/downloads/5eplay-settings.tsx
-msgctxt "Input label"
-msgid "5EPlay ID"
-msgstr "5EPlay ID"
-
-#: src/ui/settings/downloads/5eplay-settings.tsx
-msgctxt "Input placeholder"
-msgid "ID"
-msgstr "ID"
-
-#: src/ui/settings/downloads/analyze-downloaded-demos.tsx
-msgid "Automatically analyze demos once they have been downloaded."
-msgstr "Automatically analyze demos once they have been downloaded."
-
-#: src/ui/settings/downloads/analyze-downloaded-demos.tsx
-msgctxt "Settings title"
-msgid "Analyze downloaded demos"
-msgstr "Analyze downloaded demos"
-
-#: src/ui/settings/downloads/auto-download-third-party-demos-background.tsx
-msgid "Automatically download {name} demos in the background."
-msgstr "Automatically download {name} demos in the background."
-
-#: src/ui/settings/downloads/auto-download-third-party-demos-background.tsx
-msgctxt "Settings title"
-msgid "Background download"
-msgstr "Background download"
-
-#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
-msgid "Automatically download {name} demos at application startup."
-msgstr "Automatically download {name} demos at application startup."
-
-#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
-msgctxt "Settings title"
-msgid "Startup download"
-msgstr "Startup download"
-
-#: src/ui/settings/downloads/download-folder-path.tsx
-msgid "Download folder"
-msgstr "Download folder"
-
-#: src/ui/settings/downloads/faceit-downloads-warning.tsx
-msgid "FACEIT restricted demo downloads through a <0>private API</0> and recently gave us a server-side API key with the maximum rate limit."
-msgstr "FACEIT restricted demo downloads through a <0>private API</0> and recently gave us a server-side API key with the maximum rate limit."
-
-#: src/ui/settings/downloads/faceit-downloads-warning.tsx
-msgid "You <0>don't have to ask</0> FACEIT for an API key. It requires some work, but demo downloads will be back in a near future."
-msgstr "You <0>don't have to ask</0> FACEIT for an API key. It requires some work, but demo downloads will be back in a near future."
-
-#: src/ui/settings/downloads/faceit-downloads-warning.tsx
-msgid "In the meantime, you have to download demos from your browser."
-msgstr "In the meantime, you have to download demos from your browser."
-
-#: src/ui/settings/downloads/faceit-settings.tsx
-msgid "Add FACEIT account"
-msgstr "Add FACEIT account"
-
-#: src/ui/settings/downloads/faceit-settings.tsx
-msgctxt "Input label"
-msgid "FACEIT nickname"
-msgstr "FACEIT nickname"
-
-#: src/ui/settings/downloads/faceit-settings.tsx
-msgctxt "Input placeholder"
-msgid "Nickname"
-msgstr "Nickname"
-
-#: src/ui/settings/downloads/faceit-settings.tsx
-msgid "The nickname is case sensitive!"
-msgstr "The nickname is case sensitive!"
-
-#: src/ui/settings/downloads/renown-settings.tsx
-msgid "Add Renown account"
-msgstr "Add Renown account"
-
-#: src/ui/settings/downloads/renown-settings.tsx
-msgctxt "Input label"
-msgid "Steam ID64"
-msgstr "Steam ID64"
-
-#: src/ui/settings/downloads/renown-settings.tsx
-msgctxt "Input placeholder"
-msgid "Steam ID64 (e.g. 76561198000000000)"
-msgstr "Steam ID64 (e.g. 76561198000000000)"
-
-#: src/ui/settings/downloads/third-party-accounts.tsx
-msgid "No accounts"
-msgstr "No accounts"
-
-#: src/ui/settings/downloads/third-party-accounts.tsx
-msgid "Set as current account"
-msgstr "Set as current account"
-
-#: src/ui/settings/downloads/third-party-accounts.tsx
-msgid "Accounts"
-msgstr "Accounts"
-
-#: src/ui/settings/downloads/third-party-accounts.tsx
-msgctxt "Button"
-msgid "Add account"
-msgstr "Add account"
-
-#: src/ui/settings/downloads/use-add-5eplay-account.tsx
-#: src/ui/settings/downloads/use-add-faceit-account.tsx
-#: src/ui/settings/downloads/use-add-renown-account.tsx
-msgid "Player not found."
-msgstr "Player not found."
-
-#: src/ui/settings/downloads/use-add-5eplay-account.tsx
-#: src/ui/settings/downloads/use-add-faceit-account.tsx
-msgid "Invalid API request."
-msgstr "Invalid API request."
-
-#: src/ui/settings/downloads/use-add-faceit-account.tsx
-#: src/ui/settings/downloads/use-add-renown-account.tsx
-msgid "The API returned an error, please re-try later."
-msgstr "The API returned an error, please re-try later."
-
-#: src/ui/settings/downloads/use-add-faceit-account.tsx
-msgid "The API returned a forbidden error, please check your API key."
-msgstr "The API returned a forbidden error, please check your API key."
-
-#: src/ui/settings/downloads/use-add-faceit-account.tsx
-msgid "The API returned a 401 code, please check you API key."
-msgstr "The API returned a 401 code, please check you API key."
-
-#: src/ui/settings/folders/add-folder-button.tsx
-msgctxt "Button"
-msgid "Add a folder"
-msgstr "Add a folder"
-
-#: src/ui/settings/folders/demo-archive-extraction-settings.tsx
-msgid "Automatic demo extraction from archives"
-msgstr "Automatic demo extraction from archives"
-
-#: src/ui/settings/folders/demo-archive-extraction-settings.tsx
-msgid "Automatically extract demos contained in archives found in your folders when scanning for demos. Extracted demos are placed next to their archive."
-msgstr "Automatically extract demos contained in archives found in your folders when scanning for demos. Extracted demos are placed next to their archive."
-
-#: src/ui/settings/folders/demo-archive-extraction-settings.tsx
-msgid "Enabling automatic extraction has an impact on demo loading speed!"
-msgstr "Enabling automatic extraction has an impact on demo loading speed!"
-
-#: src/ui/settings/folders/folder-row.tsx
-msgid "This folder contains characters that will prevent demo playback when starting CS:GO! (not CS2)"
-msgstr "This folder contains characters that will prevent demo playback when starting CS:GO! (not CS2)"
-
-#: src/ui/settings/folders/include-sub-folders-switch.tsx
-msgid "Include subfolders"
-msgstr "Include subfolders"
-
-#: src/ui/settings/folders/use-add-folder.tsx
-msgid "This folder is already in your settings"
-msgstr "This folder is already in your settings"
-
-#: src/ui/settings/integrations/faceit-api-key.tsx
-#: src/ui/settings/integrations/steam-api-key.tsx
-msgid "API key applied"
-msgstr "API key applied"
-
-#: src/ui/settings/integrations/faceit-api-key.tsx
-#: src/ui/settings/integrations/steam-api-key.tsx
-msgid "Invalid API key"
-msgstr "Invalid API key"
-
-#: src/ui/settings/integrations/faceit-api-key.tsx
-#: src/ui/settings/integrations/steam-api-key.tsx
-msgid "Network error"
-msgstr "Network error"
-
-#: src/ui/settings/integrations/faceit-api-key.tsx
-#: src/ui/settings/integrations/steam-api-key.tsx
-msgctxt "Input placeholder"
-msgid "API key"
-msgstr "API key"
-
-#: src/ui/settings/integrations/integrations-settings.tsx
-msgid "Steam API key"
-msgstr "Steam API key"
-
-#: src/ui/settings/integrations/integrations-settings.tsx
-msgid "Custom Steam API key used to retrieve information from Steam"
-msgstr "Custom Steam API key used to retrieve information from Steam"
-
-#: src/ui/settings/integrations/integrations-settings.tsx
-msgid "FACEIT API key"
-msgstr "FACEIT API key"
-
-#: src/ui/settings/integrations/integrations-settings.tsx
-msgid "Custom FACEIT API key used to retrieve information from FACEIT"
-msgstr "Custom FACEIT API key used to retrieve information from FACEIT"
-
-#: src/ui/settings/maps/add-map-button.tsx
-msgctxt "Button"
-msgid "Add a map"
-msgstr "Add a map"
-
-#: src/ui/settings/maps/add-map-dialog.tsx
-msgid "This map already exists."
-msgstr "This map already exists."
-
-#: src/ui/settings/maps/delete-map-dialog.tsx
-msgid "Delete map"
-msgstr "Delete map"
-
-#: src/ui/settings/maps/delete-map-dialog.tsx
-msgid "Do you want to delete this map?"
-msgstr "Do you want to delete this map?"
-
-#: src/ui/settings/maps/map-dialog/lower-radar-input.tsx
-#: src/ui/settings/maps/map-dialog/radar-input.tsx
-msgid "The radar image must be a square."
-msgstr "The radar image must be a square."
-
-#: src/ui/settings/maps/map-dialog/lower-radar-input.tsx
-#: src/ui/settings/maps/map-dialog/radar-input.tsx
-#: src/ui/settings/maps/map-dialog/thumbnail-input.tsx
-msgid "Invalid PNG file."
-msgstr "Invalid PNG file."
-
-#: src/ui/settings/maps/map-dialog/lower-radar-input.tsx
-#: src/ui/settings/maps/map-dialog/radar-input.tsx
-#: src/ui/settings/maps/map-dialog/thumbnail-input.tsx
-msgid "PNG Files"
-msgstr "PNG Files"
-
-#: src/ui/settings/maps/map-dialog/lower-radar-input.tsx
-msgctxt "Input label"
-msgid "Lower radar"
-msgstr "Lower radar"
-
-#: src/ui/settings/maps/map-dialog/map-form-dialog.tsx
-msgctxt "Dialog title"
-msgid "Map"
-msgstr "Map"
-
-#: src/ui/settings/maps/map-dialog/map-form-provider.tsx
-msgid "Threshold Z is required."
-msgstr "Threshold Z is required."
-
-#: src/ui/settings/maps/map-dialog/map-form-provider.tsx
-msgid "Scale is required."
-msgstr "Scale is required."
-
-#: src/ui/settings/maps/map-dialog/radar-input.tsx
-msgctxt "Input label"
-msgid "Radar"
-msgstr "Radar"
-
-#: src/ui/settings/maps/map-dialog/scale-input.tsx
-msgctxt "Input label"
-msgid "Scale"
-msgstr "Scale"
-
-#: src/ui/settings/maps/map-dialog/threshold-z-input.tsx
-msgctxt "Input label"
-msgid "Threshold Z"
-msgstr "Threshold Z"
-
-#: src/ui/settings/maps/map-dialog/thumbnail-input.tsx
-msgid "Thumbnail image pixels must be smaller than {maxFileWidth}x{maxFileHeight}"
-msgstr "Thumbnail image pixels must be smaller than {maxFileWidth}x{maxFileHeight}"
-
-#: src/ui/settings/maps/map-dialog/thumbnail-input.tsx
-msgctxt "Input label"
-msgid "Thumbnail"
-msgstr "Thumbnail"
-
-#: src/ui/settings/maps/reset-default-maps-button.tsx
-msgctxt "Dialog title"
-msgid "Reset maps"
-msgstr "Reset maps"
-
-#: src/ui/settings/maps/reset-default-maps-button.tsx
-msgid "It will reset default maps."
-msgstr "It will reset default maps."
-
-#: src/ui/settings/maps/reset-default-maps-button.tsx
-msgctxt "Button"
-msgid "Reset default maps"
-msgstr "Reset default maps"
-
-#: src/ui/settings/playback/cs2-highlights-warning.tsx
-msgid "CS2 doesn't have a built-in highlights/lowlights algorithm yet. The custom algorithm is always used for CS2 demos."
-msgstr "CS2 doesn't have a built-in highlights/lowlights algorithm yet. The custom algorithm is always used for CS2 demos."
-
-#: src/ui/settings/playback/cs2-location.tsx
-msgid "Path to the <0>cs2.exe</0> file located in the <1>game\\bin\\win64</1> folder of your CS2 installation."
-msgstr "Path to the <0>cs2.exe</0> file located in the <1>game\\bin\\win64</1> folder of your CS2 installation."
-
-#: src/ui/settings/playback/cs2-location.tsx
-msgid "Path to the <0>cs2.sh</0> script located in the <1>game</1> folder of your CS2 installation."
-msgstr "Path to the <0>cs2.sh</0> script located in the <1>game</1> folder of your CS2 installation."
-
-#: src/ui/settings/playback/cs2-location.tsx
-msgid "CS2 location"
-msgstr "CS2 location"
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "Latest"
-msgstr "Latest"
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "You selected a version compatible with CS2 from the Limited Test up to the 'Armory' update ({armoryUpdateDate})."
-msgstr "You selected a version compatible with CS2 from the Limited Test up to the 'Armory' update ({armoryUpdateDate})."
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "You selected a version compatible with CS2 from the 'Armory' update ({armoryUpdateDate}) up to the 'Animation' update released on {animationUpdateDate}."
-msgstr "You selected a version compatible with CS2 from the 'Armory' update ({armoryUpdateDate}) up to the 'Animation' update released on {animationUpdateDate}."
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "If not using a custom build, you must select the CS2 beta branch <0>\"1.40.8.8\"</0> in your Steam library to use this version."
-msgstr "If not using a custom build, you must select the CS2 beta branch <0>\"1.40.8.8\"</0> in your Steam library to use this version."
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "You selected a version compatible with CS2 from the 'Animation' update ({animationUpdateDate}) up to the {update14095} update."
-msgstr "You selected a version compatible with CS2 from the 'Animation' update ({animationUpdateDate}) up to the {update14095} update."
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "You selected a version compatible with CS2 from the {update14095} update up to the {update14104} update."
-msgstr "You selected a version compatible with CS2 from the {update14095} update up to the {update14104} update."
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "You selected a version compatible with CS2 from the {update14104} update up to the {update14112} update."
-msgstr "You selected a version compatible with CS2 from the {update14104} update up to the {update14112} update."
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "If not using a custom build, you must select the CS2 beta branch <0>\"1.41.1.2\"</0> in your Steam library to use this version."
-msgstr "If not using a custom build, you must select the CS2 beta branch <0>\"1.41.1.2\"</0> in your Steam library to use this version."
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "You selected a version compatible with CS2 from the {update14112} update up to the {animgraph2UpdateDate} update."
-msgstr "You selected a version compatible with CS2 from the {update14112} update up to the {animgraph2UpdateDate} update."
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "You selected a version compatible with CS2 from the {animgraph2UpdateDate} update up to the {update14168} update."
-msgstr "You selected a version compatible with CS2 from the {animgraph2UpdateDate} update up to the {update14168} update."
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "You selected a version compatible with CS2 from the {update14168} update up to the {update14196} update."
-msgstr "You selected a version compatible with CS2 from the {update14168} update up to the {update14196} update."
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "Change this only if you want to watch old demos that are not compatible with the latest CS2 update!"
-msgstr "Change this only if you want to watch old demos that are not compatible with the latest CS2 update!"
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "The version of the internal CS2 plugin used to communicate with the game during playback."
-msgstr "The version of the internal CS2 plugin used to communicate with the game during playback."
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "See the <0>documentation</0> for more information."
-msgstr "See the <0>documentation</0> for more information."
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgid "If you plan to use HLAE, you must install a version of HLAE that is compatible with the selected CS2 beta branch!"
-msgstr "If you plan to use HLAE, you must install a version of HLAE that is compatible with the selected CS2 beta branch!"
-
-#: src/ui/settings/playback/cs2-plugin-select.tsx
-msgctxt "Settings title"
-msgid "CS2 plugin"
-msgstr "CS2 plugin"
-
-#: src/ui/settings/playback/csgo-location.tsx
-msgid "Path to the <0>csgo.exe</0> file located in the root folder of your CS:GO installation."
-msgstr "Path to the <0>csgo.exe</0> file located in the root folder of your CS:GO installation."
-
-#: src/ui/settings/playback/csgo-location.tsx
-msgid "Path to the <0>csgo.sh</0> script located in the root folder of your CS:GO installation."
-msgstr "Path to the <0>csgo.sh</0> script located in the root folder of your CS:GO installation."
-
-#: src/ui/settings/playback/csgo-location.tsx
-msgid "CS:GO location"
-msgstr "CS:GO location"
-
-#: src/ui/settings/playback/custom-highlights.tsx
-msgid "Use a custom highlights algorithm to generate players highlights"
-msgstr "Use a custom highlights algorithm to generate players highlights"
-
-#: src/ui/settings/playback/custom-highlights.tsx
-msgctxt "Settings title"
-msgid "Custom highlights"
-msgstr "Custom highlights"
-
-#: src/ui/settings/playback/custom-lowlights.tsx
-msgid "Use a custom lowlights algorithm to generate players lowlights"
-msgstr "Use a custom lowlights algorithm to generate players lowlights"
-
-#: src/ui/settings/playback/custom-lowlights.tsx
-msgctxt "Settings title"
-msgid "Lowlights"
-msgstr "Lowlights"
-
-#: src/ui/settings/playback/executable-location.tsx
-#: src/ui/settings/video/ffmpeg/ffmpeg-location.tsx
-#: src/ui/settings/video/hlae/hlae-location.tsx
-msgid "Enable custom location"
-msgstr "Enable custom location"
-
-#: src/ui/settings/playback/follow-symbolic-links.tsx
-msgid "Follow symbolic links when looking for the Steam runtime script used to launch Counter-Strike."
-msgstr "Follow symbolic links when looking for the Steam runtime script used to launch Counter-Strike."
-
-#: src/ui/settings/playback/follow-symbolic-links.tsx
-msgctxt "Settings title"
-msgid "Follow symbolic Links"
-msgstr "Follow symbolic Links"
-
-#: src/ui/settings/playback/game-display-mode.tsx
-msgid "Windowed"
-msgstr "Windowed"
-
-#: src/ui/settings/playback/game-display-mode.tsx
-msgid "Fullscreen Windowed"
-msgstr "Fullscreen Windowed"
-
-#: src/ui/settings/playback/game-display-mode.tsx
-msgid "Fullscreen"
-msgstr "Fullscreen"
-
-#: src/ui/settings/playback/game-display-mode.tsx
-msgid "Start the game in fullscreen mode"
-msgstr "Start the game in fullscreen mode"
-
-#: src/ui/settings/playback/game-display-mode.tsx
-msgid "Valve removed the fullscreen option in a September 2025 game update!"
-msgstr "Valve removed the fullscreen option in a September 2025 game update!"
-
-#: src/ui/settings/playback/game-display-mode.tsx
-msgctxt "Settings title"
-msgid "Display mode"
-msgstr "Display mode"
-
-#: src/ui/settings/playback/highlights-include-damages.tsx
-msgid "Include health damages above 40HP that did not result into a player's kill in highlights"
-msgstr "Include health damages above 40HP that did not result into a player's kill in highlights"
-
-#: src/ui/settings/playback/highlights-include-damages.tsx
-msgctxt "Settings title"
-msgid "Include damages (highlights)"
-msgstr "Include damages (highlights)"
-
-#: src/ui/settings/playback/highlights-watch-after-kill-delay.tsx
-msgctxt "Settings title"
-msgid "After kill delay (highlights)"
-msgstr "After kill delay (highlights)"
-
-#: src/ui/settings/playback/highlights-watch-after-kill-delay.tsx
-msgid "How many seconds to wait before skipping to the next kill when watching highlights"
-msgstr "How many seconds to wait before skipping to the next kill when watching highlights"
-
-#: src/ui/settings/playback/highlights-watch-before-kill-delay.tsx
-msgctxt "Settings title"
-msgid "Before kill delay (highlights)"
-msgstr "Before kill delay (highlights)"
-
-#: src/ui/settings/playback/highlights-watch-before-kill-delay.tsx
-msgid "How many seconds to start before a kill when watching highlights"
-msgstr "How many seconds to start before a kill when watching highlights"
-
-#: src/ui/settings/playback/launch-parameters.tsx
-msgctxt "Input placeholder"
-msgid "Launch parameters"
-msgstr "Launch parameters"
-
-#: src/ui/settings/playback/launch-parameters.tsx
-msgid "Additional launch parameters added to the game when it starts"
-msgstr "Additional launch parameters added to the game when it starts"
-
-#: src/ui/settings/playback/launch-parameters.tsx
-msgctxt "Settings title"
-msgid "Launch parameters"
-msgstr "Launch parameters"
-
-#: src/ui/settings/playback/lowlights-include-damages.tsx
-msgid "Include health damages above 40HP that did not result into a player's death in lowlights"
-msgstr "Include health damages above 40HP that did not result into a player's death in lowlights"
-
-#: src/ui/settings/playback/lowlights-include-damages.tsx
-msgctxt "Settings title"
-msgid "Include damages (lowlights)"
-msgstr "Include damages (lowlights)"
-
-#: src/ui/settings/playback/lowlights-watch-after-kill-delay.tsx
-msgctxt "Settings title"
-msgid "After kill delay (lowlights)"
-msgstr "After kill delay (lowlights)"
-
-#: src/ui/settings/playback/lowlights-watch-after-kill-delay.tsx
-msgid "How many seconds to wait before skipping to the next kill when watching lowlights"
-msgstr "How many seconds to wait before skipping to the next kill when watching lowlights"
-
-#: src/ui/settings/playback/lowlights-watch-before-kill-delay.tsx
-msgctxt "Settings title"
-msgid "Before kill delay (lowlights)"
-msgstr "Before kill delay (lowlights)"
-
-#: src/ui/settings/playback/lowlights-watch-before-kill-delay.tsx
-msgid "How many seconds to start before a kill when watching lowlights"
-msgstr "How many seconds to start before a kill when watching lowlights"
-
-#: src/ui/settings/playback/player-voices.tsx
-msgid "Listen player voices during playback"
-msgstr "Listen player voices during playback"
-
-#: src/ui/settings/playback/player-voices.tsx
-msgid "Doesn't work with Valve Matchmaking demos as voice data are not available!"
-msgstr "Doesn't work with Valve Matchmaking demos as voice data are not available!"
-
-#: src/ui/settings/playback/player-voices.tsx
-#: src/ui/settings/video/recording/recording-player-voices.tsx
-msgctxt "Settings title"
-msgid "Player voices"
-msgstr "Player voices"
-
-#: src/ui/settings/playback/steam-runtime-script-location.tsx
-msgid "Steam runtime script location"
-msgstr "Steam runtime script location"
-
-#: src/ui/settings/playback/steam-runtime-script-location.tsx
-msgid "Path to the Steam runtime script used to start CS2. "
-msgstr "Path to the Steam runtime script used to start CS2. "
-
-#: src/ui/settings/playback/steam-runtime-script-location.tsx
-msgid "As of September 2025, this script is named <0>_v2-entry-point</0> and uses the Steam runtime 3 \"Sniper\"."
-msgstr "As of September 2025, this script is named <0>_v2-entry-point</0> and uses the Steam runtime 3 \"Sniper\"."
-
-#: src/ui/settings/playback/steam-runtime-script-location.tsx
-msgid "It should be located in the folder <0>steamapps/common/SteamLinuxRuntime_sniper</0> inside one of your Steam libraries, usually the one where CS2 is installed."
-msgstr "It should be located in the folder <0>steamapps/common/SteamLinuxRuntime_sniper</0> inside one of your Steam libraries, usually the one where CS2 is installed."
-
-#: src/ui/settings/playback/use-hlae.tsx
-msgid "Start Counter-Strike using HLAE configured in the <0>video settings</0>"
-msgstr "Start Counter-Strike using HLAE configured in the <0>video settings</0>"
-
-#: src/ui/settings/playback/use-hlae.tsx
-msgctxt "Settings title"
-msgid "Use HLAE"
-msgstr "Use HLAE"
-
-#: src/ui/settings/playback/watch-before-kill-delay.tsx
-msgctxt "Input placeholder"
-msgid "Delay (seconds)"
-msgstr "Delay (seconds)"
-
-#: src/ui/settings/playback/watch-round-after-delay.tsx
-msgctxt "Settings title"
-msgid "After round delay"
-msgstr "After round delay"
-
-#: src/ui/settings/playback/watch-round-after-delay.tsx
-msgid "How many seconds to wait before skipping to the next round at the end of the round or when the player dies."
-msgstr "How many seconds to wait before skipping to the next round at the end of the round or when the player dies."
-
-#: src/ui/settings/playback/watch-round-before-delay.tsx
-msgctxt "Settings title"
-msgid "Before round delay"
-msgstr "Before round delay"
-
-#: src/ui/settings/playback/watch-round-before-delay.tsx
-msgid "How many seconds to start before the end of the round's freeze time."
-msgstr "How many seconds to start before the end of the round's freeze time."
-
-#: src/ui/settings/playback/watch-round-wait-round-end.tsx
-msgid "Wait for the round to end before skipping to the next round when watching player's rounds."
-msgstr "Wait for the round to end before skipping to the next round when watching player's rounds."
-
-#: src/ui/settings/playback/watch-round-wait-round-end.tsx
-msgctxt "Settings title"
-msgid "Wait for round end"
-msgstr "Wait for round end"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "UI"
-msgstr "UI"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "Tags"
-msgstr "Tags"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "Maps"
-msgstr "Maps"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "Download"
-msgstr "Download"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "Playback"
-msgstr "Playback"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "Analyze"
-msgstr "Analyze"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "Video"
-msgstr "Video"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "Cameras"
-msgstr "Cameras"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "Ban"
-msgstr "Ban"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "Integrations"
-msgstr "Integrations"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "About"
-msgstr "About"
-
-#: src/ui/settings/shared/game-height-input.tsx
-msgctxt "Input placeholder"
-msgid "Height"
-msgstr "Height"
-
-#: src/ui/settings/shared/game-height-input.tsx
-msgid "Set the game height resolution."
-msgstr "Set the game height resolution."
-
-#: src/ui/settings/shared/game-height-input.tsx
-msgctxt "Settings title"
-msgid "Height"
-msgstr "Height"
-
-#: src/ui/settings/shared/game-width-input.tsx
-msgctxt "Input placeholder"
-msgid "Width"
-msgstr "Width"
-
-#: src/ui/settings/shared/game-width-input.tsx
-msgid "Set the game width resolution."
-msgstr "Set the game width resolution."
-
-#: src/ui/settings/shared/game-width-input.tsx
-msgctxt "Settings title"
-msgid "Width"
-msgstr "Width"
-
-#: src/ui/settings/tags/use-get-tag-error-message-from-error.ts
-msgid "The name is already taken"
-msgstr "The name is already taken"
-
-#: src/ui/settings/tags/use-get-tag-error-message-from-error.ts
-msgid "The name is too long"
-msgstr "The name is too long"
-
-#: src/ui/settings/tags/use-get-tag-error-message-from-error.ts
-msgid "The name is too short"
-msgstr "The name is too short"
-
-#: src/ui/settings/tags/use-get-tag-error-message-from-error.ts
-msgid "Invalid color"
-msgstr "Invalid color"
-
-#: src/ui/settings/ui/date-format-input.tsx
-msgid "Invalid date format."
-msgstr "Invalid date format."
-
-#: src/ui/settings/ui/date-format-input.tsx
-msgid "Defines how dates are displayed."
-msgstr "Defines how dates are displayed."
-
-#: src/ui/settings/ui/date-format-input.tsx
-msgid "See all <0>available tokens</0>."
-msgstr "See all <0>available tokens</0>."
-
-#: src/ui/settings/ui/date-format-input.tsx
-msgctxt "Settings title"
-msgid "Date format"
-msgstr "Date format"
-
-#: src/ui/settings/ui/date-timezone-input.tsx
-msgid "Invalid timezone."
-msgstr "Invalid timezone."
-
-#: src/ui/settings/ui/date-timezone-input.tsx
-msgid "Timezone used to display dates. Uses the <0>IANA timezone format</0>."
-msgstr "Timezone used to display dates. Uses the <0>IANA timezone format</0>."
-
-#: src/ui/settings/ui/date-timezone-input.tsx
-msgctxt "Settings title"
-msgid "Date timezone"
-msgstr "Date timezone"
-
-#: src/ui/settings/ui/enable-hardware-acceleration.tsx
-msgid "Hardware Acceleration"
-msgstr "Hardware Acceleration"
-
-#: src/ui/settings/ui/enable-hardware-acceleration.tsx
-msgid "Changing this setting will relaunch the application."
-msgstr "Changing this setting will relaunch the application."
-
-#: src/ui/settings/ui/enable-hardware-acceleration.tsx
-msgid "Uses your GPU to make the app smoother. Turn this off if you are experiencing visual problems."
-msgstr "Uses your GPU to make the app smoother. Turn this off if you are experiencing visual problems."
-
-#: src/ui/settings/ui/enable-hardware-acceleration.tsx
-msgctxt "Settings title"
-msgid "Hardware Acceleration"
-msgstr "Hardware Acceleration"
-
-#: src/ui/settings/ui/initial-page-select.tsx
-msgctxt "Select option initial page"
-msgid "Matches"
-msgstr "Matches"
-
-#: src/ui/settings/ui/initial-page-select.tsx
-msgctxt "Select option initial page"
-msgid "Demos"
-msgstr "Demos"
-
-#: src/ui/settings/ui/initial-page-select.tsx
-msgctxt "Select option initial page"
-msgid "Players"
-msgstr "Players"
-
-#: src/ui/settings/ui/initial-page-select.tsx
-msgctxt "Select option initial page"
-msgid "Download"
-msgstr "Download"
-
-#: src/ui/settings/ui/initial-page-select.tsx
-msgctxt "Select option initial page"
-msgid "Teams"
-msgstr "Teams"
-
-#: src/ui/settings/ui/initial-page-select.tsx
-msgid "Initial page displayed on app startup"
-msgstr "Initial page displayed on app startup"
-
-#: src/ui/settings/ui/initial-page-select.tsx
-msgctxt "Settings title"
-msgid "Initial page"
-msgstr "Initial page"
-
-#: src/ui/settings/ui/language-select.tsx
-msgid "Application language"
-msgstr "Application language"
-
-#: src/ui/settings/ui/language-select.tsx
-msgctxt "Settings title"
-msgid "Language"
-msgstr "Language"
-
-#: src/ui/settings/ui/redirect-demo-to-match.tsx
-msgid "Navigate to the demo's match page when going to a analyzed demo page."
-msgstr "Navigate to the demo's match page when going to a analyzed demo page."
-
-#: src/ui/settings/ui/redirect-demo-to-match.tsx
-msgctxt "Settings title"
-msgid "Redirect demo to match"
-msgstr "Redirect demo to match"
-
-#. Reset tables (columns order, visibility…)
-#: src/ui/settings/ui/reset-tables-state.tsx
-msgctxt "Button"
-msgid "Reset tables"
-msgstr "Reset tables"
-
-#: src/ui/settings/ui/system-startup-behavior.tsx
-msgid "Minimized"
-msgstr "Minimized"
-
-#: src/ui/settings/ui/system-startup-behavior.tsx
-msgid "No"
-msgstr "No"
-
-#: src/ui/settings/ui/system-startup-behavior.tsx
-msgid "Yes"
-msgstr "Yes"
-
-#: src/ui/settings/ui/system-startup-behavior.tsx
-msgid "Open the application automatically after you log in to your computer"
-msgstr "Open the application automatically after you log in to your computer"
-
-#: src/ui/settings/ui/system-startup-behavior.tsx
-msgctxt "Settings title"
-msgid "System startup behavior"
-msgstr "System startup behavior"
-
-#: src/ui/settings/ui/theme-select.tsx
-msgctxt "Select option theme"
-msgid "Light"
-msgstr "Light"
-
-#: src/ui/settings/ui/theme-select.tsx
-msgctxt "Select option theme"
-msgid "Dark"
-msgstr "Dark"
-
-#: src/ui/settings/ui/theme-select.tsx
-msgid "Application UI theme"
-msgstr "Application UI theme"
-
-#: src/ui/settings/ui/theme-select.tsx
-msgctxt "Settings title"
-msgid "Theme"
-msgstr "Theme"
-
-#: src/ui/settings/video/ffmpeg/ffmpeg-location.tsx
-msgid "Invalid FFmpeg executable"
-msgstr "Invalid FFmpeg executable"
-
-#: src/ui/settings/video/hlae/hlae-config-folder-path.tsx
-msgid "Enable config folder"
-msgstr "Enable config folder"
-
-#: src/ui/settings/video/hlae/hlae-location.tsx
-msgid "Invalid HLAE executable"
-msgstr "Invalid HLAE executable"
-
-#: src/ui/settings/video/recording/default-video-recording-settings.tsx
-msgid "Default recording settings"
-msgstr "Default recording settings"
-
-#: src/ui/settings/video/recording/recording-assists.tsx
-msgid "Show assists in kill feed."
-msgstr "Show assists in kill feed."
-
-#: src/ui/settings/video/recording/recording-assists.tsx
-msgctxt "Settings title"
-msgid "Show Assists"
-msgstr "Show Assists"
-
-#: src/ui/settings/video/recording/recording-audio.tsx
-msgid "Record audio during video recording."
-msgstr "Record audio during video recording."
-
-#: src/ui/settings/video/recording/recording-audio.tsx
-msgctxt "Settings title"
-msgid "Record Audio"
-msgstr "Record Audio"
-
-#: src/ui/settings/video/recording/recording-death-notices-duration.tsx
-msgctxt "Input placeholder"
-msgid "Duration"
-msgstr "Duration"
-
-#: src/ui/settings/video/recording/recording-death-notices-duration.tsx
-msgid "How long death notices are displayed during recording in seconds."
-msgstr "How long death notices are displayed during recording in seconds."
-
-#: src/ui/settings/video/recording/recording-death-notices-duration.tsx
-msgctxt "Settings title"
-msgid "Death notices duration"
-msgstr "Death notices duration"
-
-#: src/ui/settings/video/recording/recording-keep-raw-files-on-game-error.tsx
-msgid "Keep the video, audio and image files recorded before the game crashed."
-msgstr "Keep the video, audio and image files recorded before the game crashed."
-
-#: src/ui/settings/video/recording/recording-keep-raw-files-on-game-error.tsx
-msgctxt "Settings title"
-msgid "Keep recorded files if the game crashes"
-msgstr "Keep recorded files if the game crashes"
-
-#: src/ui/settings/video/recording/recording-player-voices.tsx
-msgid "Listen to player voices during recording."
-msgstr "Listen to player voices during recording."
-
-#: src/ui/settings/video/recording/recording-player-voices.tsx
-msgid "Player voices are not available in Valve Matchmaking demos!"
-msgstr "Player voices are not available in Valve Matchmaking demos!"
-
-#: src/ui/settings/video/recording/recording-show-only-death-notices.tsx
-msgid "Show only death notices during recording."
-msgstr "Show only death notices during recording."
-
-#: src/ui/settings/video/recording/recording-show-only-death-notices.tsx
-msgctxt "Settings title"
-msgid "Show only death notices"
-msgstr "Show only death notices"
-
-#: src/ui/settings/video/recording/recording-x-ray.tsx
-msgid "See players through walls during recording."
-msgstr "See players through walls during recording."
-
-#: src/ui/settings/video/recording/recording-x-ray.tsx
-msgctxt "Settings title"
-msgid "Show X-Ray"
-msgstr "Show X-Ray"
 
 #: src/ui/shared/get-playback-error-from-error-code.tsx
 msgid "Please make sure that <0>CS:GO</0> is installed from Steam."
@@ -2409,6 +869,6 @@ msgstr "No rounds found"
 msgid "No deaths found"
 msgstr "No deaths found"
 
-#: src/ui/title-bar/title-bar.tsx
-msgid "CS Demo Manager · POV {APP_VERSION}"
-msgstr "CS Demo Manager · POV {APP_VERSION}"
+#: src/ui/shared/get-playback-error-from-error-code.tsx
+msgid "An error occurred."
+msgstr "An error occurred."

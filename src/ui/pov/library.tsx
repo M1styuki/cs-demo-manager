@@ -15,7 +15,6 @@ import { useDispatch } from 'csdm/ui/store/use-dispatch';
 import { PovProgress } from './progress';
 import { Recorder } from './recorder';
 import { usePovLabel } from './use-pov-label';
-import { buttonClassName, fieldClassName } from './timeline';
 
 export function Library() {
   const l = usePovLabel();
@@ -30,6 +29,7 @@ export function Library() {
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState('');
   const [error, setError] = useState('');
+  const [openingFailed, setOpeningFailed] = useState(false);
   const [selected, setSelected] = useState<{ file: string; session: RecordingSession }>();
   const [ready, setReady] = useState(false);
   const recovered = useRef(false);
@@ -71,10 +71,15 @@ export function Library() {
   const remove = async (folder: string) => {
     await update({ folders: folders.filter((f) => f.path !== folder) }, { preserveSourceArray: true });
     dispatch(folderRemoved(folder));
+    if (folders.length === 1) {
+      setSelected(undefined);
+      setQuery('');
+    }
   };
   const open = async (demo: Demo) => {
     if (locked) return;
     setError('');
+    setOpeningFailed(true);
     setLoading(demo.filePath);
     setSelected(undefined);
     try {
@@ -90,100 +95,145 @@ export function Library() {
   const visible = list
     .filter((d) => (d.name + ' ' + d.mapName).toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => b.date.localeCompare(a.date));
+  const scanningNow = status === Status.Loading;
+  const firstRun = !folders.length;
+  const addButton = (
+    <button className="pov-primary" onClick={add} disabled={locked || scanningNow}>
+      <span aria-hidden="true">＋</span>
+      {l(firstRun ? 'addSource' : 'choose')}
+    </button>
+  );
   return (
-    <div className="flex size-full text-body text-gray-900">
-      <aside className="flex w-1/4 shrink-0 flex-col gap-12 border-r border-gray-300 bg-gray-75 p-16">
-        <div className="flex items-center justify-between gap-8">
-          <h2 className="text-body-strong">
-            {l('library')} · {visible.length}
-          </h2>
+    <div className="pov-shell">
+      <aside>
+        <header>
+          <h2>{l('library')}</h2>
+          <span className="pov-count">{list.length}</span>
           <button
+            className="pov-refresh"
+            aria-label={l('refresh')}
             title={l('refresh')}
-            className={buttonClassName}
-            disabled={locked || status === Status.Loading}
+            disabled={locked || scanningNow}
             onClick={refresh}
           >
-            ↻
+            <svg viewBox="0 0 24 24" width="17" height="17">
+              <path d="M20 5v6h-6M4 19v-6h6M20 11a8.2 8.2 0 0 0-15-4M4 13a8.2 8.2 0 0 0 15 4" />
+            </svg>
           </button>
-        </div>
-        <details open={!folders.length}>
-          <summary className="cursor-pointer text-gray-700">
-            {l('folders')} · {folders.length}
-          </summary>
-          {folders.map((f) => (
-            <div className="flex items-center justify-between gap-4 py-4" key={f.path}>
-              <span className="truncate text-caption" title={f.path}>
-                {f.path}
-              </span>
-              <button
-                className={buttonClassName}
-                disabled={locked || status === Status.Loading}
-                title={l('removeFolder')}
-                onClick={() => remove(f.path)}
-              >
-                ×
-              </button>
-            </div>
-          ))}
-        </details>
-        <button className={buttonClassName} onClick={add} disabled={locked || status === Status.Loading}>
-          + {l('addFolder')}
-        </button>
-        <input
-          type="search"
-          placeholder={l('search')}
-          aria-label={l('search')}
-          className={fieldClassName}
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        {status === Status.Loading && (
+        </header>
+        <label className="pov-search">
+          <svg viewBox="0 0 24 24" width="17" height="17">
+            <circle cx="10.5" cy="10.5" r="6.5" />
+            <path d="m16 16 5 5" />
+          </svg>
+          <input
+            type="search"
+            placeholder={l('search')}
+            aria-label={l('search')}
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </label>
+        {scanningNow && (
           <progress
-            className="w-full"
             aria-label={l('scan')}
             max={progress.total || 1}
             value={progress.total ? progress.current : undefined}
           />
         )}
-        {status === Status.Error && <p className="text-red-600">{l('failed')}</p>}
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto">
-          {!visible.length && status === Status.Success && (
-            <p className="py-16 text-caption text-gray-600">{l('empty')}</p>
-          )}
+        {status === Status.Error && <p role="alert">{l('failed')}</p>}
+        <div className="pov-files">
+          {!visible.length && !scanningNow && <p>{l('empty')}</p>}
           {visible.map((d) => (
             <button
               key={d.filePath}
-              className={
-                'flex cursor-pointer flex-col items-start gap-4 rounded-8 border p-12 text-left ' +
-                (d.filePath === (loading || selected?.file)
-                  ? 'border-blue-500 bg-blue-500/10'
-                  : 'border-transparent hover:bg-gray-200')
-              }
+              aria-current={d.filePath === (loading || selected?.file)}
               title={d.filePath}
               disabled={locked}
               onClick={() => open(d)}
             >
-              <span className="w-full truncate text-body-strong">{d.name}</span>
-              <span className="w-full truncate text-caption text-gray-700">
-                {d.mapName} · {new Date(d.date).toLocaleDateString()}
+              <span>
+                <strong>{d.mapName}</strong>
+                <time>{new Date(d.date).toLocaleDateString('zh-CN')}</time>
               </span>
+              <span className="truncate">{d.name}</span>
             </button>
           ))}
         </div>
+        {!firstRun && (
+          <details className="pov-folders">
+            <summary>
+              {l('folders')} · {folders.length}
+            </summary>
+            {folders.map((f) => (
+              <div key={f.path}>
+                <span className="truncate" title={f.path}>
+                  {f.path}
+                </span>
+                <button
+                  disabled={locked || scanningNow}
+                  title={l('removeFolder')}
+                  aria-label={l('removeFolder')}
+                  onClick={() => remove(f.path)}
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </details>
+        )}
+        {!firstRun && addButton}
       </aside>
       {selected ? (
         <Recorder session={selected.session} onBusy={setBusy} />
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-16 bg-gray-50 p-24 text-center">
-          <span className="text-body-strong tracking-wide text-blue-500">{l('brand')}</span>
-          <h1 className="text-title">{loading ? loading.split(/[\\/]/).pop() : l('idle')}</h1>
-          {loading ? <PovProgress /> : <p className="text-gray-700">{l('intro')}</p>}
-          {error && (
-            <p className="text-red-600" role="alert">
-              {error}
-            </p>
-          )}
-        </div>
+        <main className="pov-welcome">
+          <div className="pov-hero">
+            <svg aria-hidden="true" viewBox="0 0 440 126">
+              <path d="M10 36H430M10 96H430" stroke="#334452" />
+              {Array.from({ length: 53 }, (_, i) => (
+                <path key={i} d={'M' + (12 + i * 8) + ' 36v' + (i % 4 === 0 ? -12 : -5)} stroke="#506176" />
+              ))}
+              <g fill="#253644">
+                <rect x="14" y="44" width="96" height="44" rx="5" />
+                <rect x="116" y="44" width="110" height="44" rx="5" />
+                <rect x="232" y="44" width="80" height="44" rx="5" />
+                <rect x="318" y="44" width="108" height="44" rx="5" />
+              </g>
+              <rect x="134" y="40" width="168" height="52" rx="5" fill="#103f3c" stroke="currentColor" />
+              <path stroke="currentColor" strokeWidth="6" strokeLinecap="round" d="M134 41v50M302 41v50" />
+              <g fill="currentColor">
+                <path d="m212 55 18 11-18 11z" />
+                <circle cx="163" cy="66" r="4" />
+                <circle cx="276" cy="66" r="4" />
+              </g>
+              <path d="M197 17h10l-5 8zM202 25v81" fill="#ffc07b" stroke="#ffc07b" />
+            </svg>
+            <h1>
+              {loading
+                ? loading.split(/[\\/]/).pop()
+                : firstRun
+                  ? l('firstRun')
+                  : list.length
+                    ? l('idle')
+                    : l('emptyHint')}
+            </h1>
+            {loading ? <PovProgress /> : <p>{l(firstRun || !list.length ? 'chooseHint' : 'intro')}</p>}
+            {error && (
+              <div role="alert">
+                <p>{l(openingFailed ? 'invalidDemo' : 'recovery')}</p>
+                <details>
+                  <summary>{l('details')}</summary>
+                  {error}
+                </details>
+              </div>
+            )}
+            {firstRun && addButton}
+          </div>
+          <footer>
+            <span>{l('ready')}</span> {l('format')}
+          </footer>
+        </main>
       )}
     </div>
   );

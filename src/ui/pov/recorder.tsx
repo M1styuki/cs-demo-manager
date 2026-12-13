@@ -100,8 +100,8 @@ export function Recorder({ session, onBusy }: Props) {
     setError('');
   };
   return (
-    <main className="flex min-w-0 flex-1 flex-col gap-16 overflow-y-auto bg-gray-50 p-20">
-      <header className="flex flex-wrap items-center gap-12">
+    <main className="pov-recorder flex min-w-0 flex-1 flex-col gap-16 overflow-y-auto bg-gray-50 p-20">
+      <header className="pov-session flex flex-wrap items-center gap-12">
         <h1 className="text-subtitle">{timeline.mapName}</h1>
         <span className="text-caption text-gray-700 tabular-nums">
           {at(timeline.tickCount)} · {timeline.tickrate} {l('rate')} · {timeline.rounds.length} {l('round')}
@@ -156,7 +156,7 @@ export function Recorder({ session, onBusy }: Props) {
         </div>
       </fieldset>
       <div className="flex items-center gap-12 border-t border-gray-300 pt-16">
-        <h2 className="text-body-strong">
+        <h2>
           {l('queue')} · {project.clips.filter((c) => c.status === 'done').length} / {project.clips.length}
         </h2>
         <span className="text-caption text-gray-700">
@@ -183,15 +183,21 @@ export function Recorder({ session, onBusy }: Props) {
           </button>
         )}
       </div>
-      <div className="flex flex-wrap justify-between gap-8 text-caption text-gray-700">
+      <details className="pov-output">
+        <summary>
+          {l('output')} · {session.outputRoot}
+        </summary>
         <span>{l('format')}</span>
-        <code>{session.outputRoot}</code>
-      </div>
+      </details>
       {active && <PovProgress key={active} recording={true} />}
       {error && (
-        <p role="alert" className="text-red-600">
-          {error}
-        </p>
+        <div role="alert" className="text-red-600">
+          {l('retryHint')}{' '}
+          <details>
+            <summary>{l('details')}</summary>
+            {error}
+          </details>
+        </div>
       )}
       {!project.clips.length && (
         <p className="rounded-8 border border-dashed border-gray-300 p-20 text-center text-gray-600">{l('noClips')}</p>
@@ -259,9 +265,13 @@ export function Recorder({ session, onBusy }: Props) {
                 )}
               </div>
               {clip.error && (
-                <p className="mt-8 text-caption text-red-600">
-                  {clip.error} · {l('review')}
-                </p>
+                <div className="mt-8 text-caption text-red-600">
+                  {l('review')}{' '}
+                  <details>
+                    <summary>{l('details')}</summary>
+                    {clip.error}
+                  </details>
+                </div>
               )}
             </li>
           );

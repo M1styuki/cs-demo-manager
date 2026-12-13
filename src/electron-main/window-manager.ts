@@ -76,10 +76,10 @@ class WindowManager {
       // Persist bounds and display mode (maximized, fullscreen...) across restarts, requires a unique window name.
       name: 'main',
       windowStatePersistence: true,
-      width: 1024,
-      height: 768,
-      minWidth: 500,
-      minHeight: 400,
+      width: 1220,
+      height: 820,
+      minWidth: 840,
+      minHeight: 580,
       webPreferences: {
         preload: path.join(app.getAppPath(), 'preload.js'),
         sandbox: false,
@@ -90,7 +90,7 @@ class WindowManager {
       titleBarStyle: 'hiddenInset',
       // Show the window only when the event 'ready-to-show' is triggered in prod mode, it can be useful in dev mode
       show: IS_DEV,
-      backgroundColor: '#000',
+      backgroundColor: '#10151c',
     });
 
     mainWindow.on('unmaximize', () => {

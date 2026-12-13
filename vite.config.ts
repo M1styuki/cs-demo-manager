@@ -201,7 +201,37 @@ export default defineConfig({
       'better-tailwindcss/no-unnecessary-whitespace': 'error',
       'better-tailwindcss/enforce-canonical-classes': 'error',
       'better-tailwindcss/no-conflicting-classes': 'error',
-      'better-tailwindcss/no-unknown-classes': ['error', { ignore: ['dark', 'changelog', 'waveform'] }],
+      'better-tailwindcss/no-unknown-classes': [
+        'error',
+        {
+          ignore: [
+            'dark',
+            'changelog',
+            'waveform', // Named selectors in src/ui/pov/studio.css
+            'pov-bar',
+            'pov-button',
+            'pov-count',
+            'pov-duration',
+            'pov-editor',
+            'pov-field',
+            'pov-files',
+            'pov-folders',
+            'pov-hero',
+            'pov-link',
+            'pov-logo',
+            'pov-output',
+            'pov-primary',
+            'pov-recorder',
+            'pov-refresh',
+            'pov-search',
+            'pov-session',
+            'pov-shell',
+            'pov-start',
+            'pov-track',
+            'pov-welcome',
+          ],
+        },
+      ],
 
       // Lingui rules
       'lingui/no-unlocalized-strings': [

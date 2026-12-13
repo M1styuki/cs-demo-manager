@@ -4,17 +4,18 @@ import { formatTime, parseTime, type Cut, type Timeline } from 'csdm/common/pov'
 import { usePovLabel } from './use-pov-label';
 
 export const fieldClassName =
-  'min-w-0 rounded-4 border border-gray-300 bg-gray-50 px-8 py-4 text-gray-900 focus:border-blue-500';
+  'pov-field min-w-0 rounded-4 border border-gray-300 bg-gray-50 px-8 py-4 text-gray-900 focus:border-blue-500';
 export const buttonClassName =
-  'cursor-pointer rounded-4 border border-gray-300 bg-gray-75 px-12 py-8 text-body-strong hover:bg-gray-200 disabled:cursor-default disabled:opacity-50';
+  'pov-button cursor-pointer rounded-4 border border-gray-300 bg-gray-75 px-12 py-8 text-body-strong hover:bg-gray-200 disabled:cursor-default disabled:opacity-50';
 export const primaryClassName =
-  'cursor-pointer rounded-4 bg-blue-600 px-16 py-8 text-body-strong text-white hover:bg-blue-700 disabled:cursor-default disabled:opacity-50';
+  'pov-primary cursor-pointer rounded-4 bg-blue-600 px-16 py-8 text-body-strong text-white hover:bg-blue-700 disabled:cursor-default disabled:opacity-50';
 
 type Props = { timeline: Timeline; cut: Cut; setCut: (cut: Cut) => void };
 
 export function EventTimeline({ timeline, cut, setCut }: Props) {
   const l = usePovLabel();
   const { tickrate: rate, tickCount: total, rounds, kills } = timeline;
+  const [ticks, setTicks] = useState(false);
   const [all, setAll] = useState(false);
   const [zoom, setZoom] = useState<[number, number]>();
   const [round, setRound] = useState('');
@@ -74,40 +75,43 @@ export function EventTimeline({ timeline, cut, setCut }: Props) {
     return (
       <div className="flex min-w-0 flex-1 items-center gap-8">
         <strong>{l(edge === 'start' ? 'in' : 'out')}</strong>
-        <input
-          className={clsx(fieldClassName, 'flex-1 tabular-nums')}
-          aria-label={edge + ' ' + l('tick')}
-          title="Tick"
-          type="number"
-          min={0}
-          max={total}
-          value={value}
-          onChange={(e) => {
-            setError('');
-            setCut({ ...cut, [edge]: Number(e.target.value) });
-          }}
-        />
-        <input
-          key={value}
-          className={clsx(fieldClassName, 'flex-1 tabular-nums')}
-          aria-label={edge + ' ' + l('time')}
-          defaultValue={formatTime(value, rate)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') e.currentTarget.blur();
-          }}
-          onBlur={(e) => {
-            const tick = parseTime(e.target.value, rate);
-            e.target.value = formatTime(value, rate);
-            commit(tick);
-          }}
-        />
+        {ticks ? (
+          <input
+            className={clsx(fieldClassName, 'flex-1 tabular-nums')}
+            aria-label={edge + ' ' + l('tick')}
+            title="Tick"
+            type="number"
+            min={0}
+            max={total}
+            value={value}
+            onChange={(e) => {
+              setError('');
+              setCut({ ...cut, [edge]: Number(e.target.value) });
+            }}
+          />
+        ) : (
+          <input
+            key={value}
+            className={clsx(fieldClassName, 'flex-1 tabular-nums')}
+            aria-label={edge + ' ' + l('time')}
+            defaultValue={formatTime(value, rate)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') e.currentTarget.blur();
+            }}
+            onBlur={(e) => {
+              const tick = parseTime(e.target.value, rate);
+              e.target.value = formatTime(value, rate);
+              commit(tick);
+            }}
+          />
+        )}
       </div>
     );
   }
   return (
-    <section className="flex flex-col gap-12 rounded-8 border border-gray-300 bg-gray-75 p-16">
+    <section className="pov-editor flex flex-col gap-12 rounded-8 border border-gray-300 bg-gray-75 p-16">
       <div className="flex flex-wrap items-center gap-12">
-        <strong>{l('timeline')}</strong>
+        <h2>{l('timeline')}</h2>
         <label className="flex items-center gap-4">
           <input
             type="checkbox"
@@ -145,7 +149,7 @@ export function EventTimeline({ timeline, cut, setCut }: Props) {
       <div
         role="group"
         aria-label={l('timeline')}
-        className="relative mx-8 h-48 cursor-crosshair touch-none rounded-4 border border-gray-300 bg-gray-100 select-none"
+        className="pov-track relative mx-8 h-48 cursor-crosshair touch-none rounded-4 border border-gray-300 bg-gray-100 select-none"
         onPointerDown={(e) => {
           if (e.button !== 0 || e.currentTarget.closest('fieldset')?.disabled) return;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -220,12 +224,16 @@ export function EventTimeline({ timeline, cut, setCut }: Props) {
       </div>
       <div className="flex items-center gap-12 text-caption text-gray-700">
         <span>{l('hint')}</span>
-        <span className="ml-auto">{l('tick') + ' · ' + l('time')}</span>
+        <button type="button" className="pov-link ml-auto" onClick={() => setTicks(!ticks)}>
+          {l(ticks ? 'clockMode' : 'tickMode')}
+        </button>
       </div>
       <div className="flex flex-wrap items-center gap-12">
         {boundary('start')}
         {boundary('end')}
-        <span className="text-body-strong tabular-nums">{((cut.end - cut.start) / rate).toFixed(3)} s</span>
+        <span className="pov-duration">
+          {l('length')} {Math.max(0, (cut.end - cut.start) / rate).toFixed(3)} s
+        </span>
       </div>
       <details>
         <summary className="cursor-pointer text-body-strong">

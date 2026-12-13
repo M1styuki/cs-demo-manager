@@ -1,0 +1,414 @@
+/* The recorder has a fixed dark palette, including on a light Windows desktop. */
+:root {
+  --title-bar-height: 46px;
+  --pov-bg: #10151c;
+  --pov-panel: #171e27;
+  --pov-line: #2a3441;
+  --pov-accent: #62e2c4;
+  --pov-dim: #95a5b9;
+}
+.pov-shell,
+.pov-bar,
+.pov-start {
+  font:
+    14px/1.55 'Inter Variable',
+    'Microsoft YaHei UI',
+    'Microsoft YaHei',
+    sans-serif;
+  background: var(--pov-bg);
+  color: #edf4fa;
+  color-scheme: dark;
+  display: flex;
+  accent-color: var(--pov-accent);
+  --gray-50: var(--pov-bg);
+  --gray-75: var(--pov-panel);
+  --gray-100: #0e141c;
+  --gray-200: #24303e;
+  --gray-300: var(--pov-line);
+  --gray-600: var(--pov-dim);
+  --gray-700: #a4b4c7;
+  --gray-900: #e2ebf4;
+}
+.pov-bar {
+  height: var(--title-bar-height);
+  align-items: center;
+  border-bottom: 1px solid var(--pov-line);
+  padding-left: 20px;
+  background: #0e131a;
+}
+.pov-logo {
+  color: var(--pov-accent);
+  margin-right: 10px;
+}
+.pov-bar strong {
+  letter-spacing: 1px;
+  font-size: 15px;
+}
+.pov-bar > span {
+  margin: 0 auto 0 14px;
+  color: var(--pov-dim);
+  font-size: 11px;
+  letter-spacing: 1.8px;
+}
+.pov-shell,
+.pov-start {
+  height: 100%;
+  width: 100%;
+  min-height: 0;
+}
+.pov-shell button,
+.pov-shell summary,
+.pov-start button,
+.pov-start summary {
+  cursor: pointer;
+}
+.pov-shell button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.pov-shell :focus-visible,
+.pov-start :focus-visible {
+  outline: 2px solid var(--pov-accent);
+  outline-offset: 2px;
+}
+.pov-shell :is(h2, strong) {
+  font-weight: 600;
+}
+.pov-shell h2 {
+  font-size: 16px;
+  letter-spacing: 0.4px;
+}
+.pov-shell aside {
+  width: clamp(240px, 25%, 320px);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 22px 16px 16px;
+  background: #141b24;
+  border-right: 1px solid var(--pov-line);
+}
+.pov-shell aside header,
+.pov-folders > div,
+.pov-search,
+.pov-files button > span:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pov-shell aside svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pov-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--pov-accent);
+  background: #1e3838;
+  padding: 1px 8px;
+  border-radius: 6px;
+}
+.pov-refresh,
+.pov-folders button {
+  margin-left: auto;
+  color: #adbdce;
+  padding: 6px;
+  border-radius: 6px;
+}
+.pov-refresh:hover,
+.pov-folders button:hover {
+  color: white;
+  background: #25303e;
+}
+.pov-search {
+  border: 1px solid var(--pov-line);
+  background: #0e141b;
+  padding: 0 12px;
+  height: 38px;
+  flex: none;
+  border-radius: 8px;
+  color: #91a2b8;
+}
+.pov-search input {
+  min-width: 0;
+  width: 100%;
+  color: white;
+  font-size: 13px;
+  outline: none !important;
+}
+.pov-search:focus-within {
+  border-color: var(--pov-accent);
+}
+.pov-search input::placeholder {
+  color: #8193aa;
+}
+.pov-files {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.pov-files button {
+  border-radius: 8px;
+  padding: 12px;
+  text-align: left;
+  border: 1px solid transparent;
+}
+.pov-files button:hover {
+  background: #1d2732;
+}
+.pov-files button[aria-current='true'] {
+  border-color: #347b72;
+  background: #183330;
+  color: #86f5d6;
+}
+.pov-files button span {
+  display: block;
+}
+.pov-files button time {
+  font-size: 11px;
+  margin-left: auto;
+  color: var(--pov-dim);
+}
+.pov-files button span + span,
+.pov-files p,
+.pov-folders,
+.pov-output {
+  font-size: 12px;
+  color: #9eafc3;
+  margin-top: 5px;
+}
+.pov-files p {
+  text-align: center;
+  margin-top: 32px;
+}
+.pov-folders {
+  border-top: 1px solid var(--pov-line);
+  padding-top: 14px;
+  max-height: 30%;
+  overflow: auto;
+}
+.pov-folders summary:hover,
+.pov-output summary:hover,
+.pov-editor summary:hover {
+  color: var(--pov-accent);
+}
+.pov-welcome,
+.pov-start {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+.pov-welcome {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  background: radial-gradient(ellipse at 50% 39%, #1b313839, transparent 67%);
+}
+.pov-hero {
+  margin: auto 0;
+  padding: 24px;
+  max-width: 100%;
+  width: 580px;
+}
+.pov-hero svg {
+  width: min(94%, 420px);
+  margin: auto auto 18px;
+  color: var(--pov-accent);
+  mask-image: linear-gradient(90deg, transparent, #000 23%, #000 77%, transparent);
+}
+.pov-hero h1,
+.pov-start strong {
+  font-size: 24px;
+  line-height: 1.5;
+  font-weight: 650;
+  letter-spacing: 0.5px;
+  overflow-wrap: anywhere;
+}
+.pov-hero > p,
+.pov-start p {
+  margin-top: 10px;
+  color: var(--pov-dim);
+  line-height: 1.9;
+}
+.pov-hero button.pov-primary {
+  margin-top: 26px;
+  min-width: 158px;
+  height: 42px;
+}
+.pov-welcome footer {
+  padding: 20px;
+  color: var(--pov-dim);
+  font-size: 12px;
+}
+.pov-welcome footer span {
+  margin-right: 12px;
+  color: #c0ccda;
+}
+.pov-welcome footer span::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--pov-accent);
+  margin: 0 8px 2px 0;
+}
+.pov-shell .pov-primary,
+.pov-start button {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  font-weight: 650;
+  font-size: 14px;
+  color: #092f2a;
+  background: var(--pov-accent);
+  border-radius: 8px;
+  padding: 9px 18px;
+  transition: background 0.15s;
+}
+.pov-shell .pov-primary:hover:not(:disabled),
+.pov-start button:hover {
+  background: #8bf2d9;
+}
+.pov-shell aside .pov-primary,
+.pov-shell .pov-button {
+  background: #202b38;
+  border: 1px solid #344152;
+  color: #cfdaea;
+  border-radius: 7px;
+  font-size: 13px;
+}
+.pov-shell aside .pov-primary:hover:not(:disabled),
+.pov-shell .pov-button:hover:not(:disabled) {
+  background: #2b3847;
+}
+.pov-shell [role='alert'],
+.pov-shell .text-red-600 {
+  color: #ff948e;
+}
+.pov-shell [role='alert'],
+.pov-start details {
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  padding: 12px;
+}
+.pov-shell .text-green-600,
+.pov-shell .pov-link,
+.pov-duration {
+  color: var(--pov-accent);
+}
+.pov-shell progress {
+  height: 5px;
+}
+.pov-recorder {
+  padding: clamp(16px, 2vw, 32px);
+  background: var(--pov-bg);
+}
+.pov-recorder .pov-session h1 {
+  font-size: 21px;
+  font-weight: 650;
+}
+.pov-recorder label {
+  font-size: 13px;
+  color: #abbdd0;
+}
+.pov-shell .pov-field {
+  background-color: #101720;
+  color: #e1eaf5;
+  min-height: 34px;
+  border: 1px solid #344152;
+  border-radius: 7px;
+  padding-left: 10px;
+}
+.pov-shell select.pov-field {
+  appearance: none;
+  padding-right: 28px;
+  max-width: 210px;
+}
+.pov-editor {
+  background: var(--pov-panel);
+  border: 1px solid var(--pov-line);
+  border-radius: 14px;
+  padding: 20px;
+  gap: 16px;
+}
+.pov-editor .pov-track {
+  height: 74px;
+  background: repeating-linear-gradient(90deg, #263243 0 1px, transparent 1px 5%), #0e141c;
+}
+.pov-track [data-edge] {
+  background: var(--pov-accent);
+  border-color: #a3fee9;
+  width: 7px;
+}
+.pov-track .pointer-events-none {
+  background: #4ae7c423;
+  border-block: 1px solid var(--pov-accent);
+}
+.pov-track .bottom-12 {
+  bottom: 30px;
+}
+.pov-editor input,
+.pov-duration {
+  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+}
+.pov-editor details {
+  border-top: 1px solid var(--pov-line);
+  padding-top: 14px;
+  font-size: 13px;
+  color: #b9cadd;
+}
+.pov-output span {
+  display: block;
+  margin-top: 8px;
+}
+.pov-recorder li {
+  background: #171f29;
+  border-radius: 10px;
+}
+.pov-recorder li.border-blue-500 {
+  border-color: var(--pov-accent);
+}
+.pov-recorder li details {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  margin-top: 6px;
+}
+.pov-start details {
+  max-width: min(560px, 90%);
+  max-height: 45%;
+  overflow: auto;
+}
+@media (max-width: 980px) {
+  .pov-recorder {
+    gap: 12px;
+    padding: 14px;
+  }
+  .pov-editor {
+    padding: 14px;
+    gap: 12px;
+  }
+  .pov-editor .pov-track {
+    height: 62px;
+  }
+  .pov-recorder .pov-field {
+    max-width: 148px;
+  }
+  .pov-editor details select.pov-field {
+    max-width: 32%;
+  }
+  .pov-duration {
+    font-size: 12px;
+  }
+}
