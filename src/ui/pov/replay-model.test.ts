@@ -7,7 +7,10 @@ import {
   deathsAtTick,
   isWorldEvent,
   eventKind,
-  groupItems,
+  laneMarkers,
+  zoomAround,
+  maximumZoom,
+  roundScores,
   timeScale,
   viewBounds,
   roundIndex,
@@ -60,37 +63,73 @@ describe('POV replay', () => {
       expect(tick).toBeLessThanOrEqual(hi);
     }
   });
-  it('groups close events without losing their order or exact ticks', () => {
-    const items = [1, 8, 9, 55, 80, 500, 991, 995].map(item);
-    const groups = groupItems(items, 0, 999, 680);
-    expect(groups.flatMap((group) => group.items)).toEqual(items);
-    expect(groups[0].items.map((entry) => entry.tick)).toEqual([1, 8, 9]);
-    expect(groups.at(-1)?.center).toBeLessThanOrEqual(655);
-    for (let i = 1; i < groups.length; i++) {
-      expect(groups[i].center - groups[i - 1].center).toBeGreaterThanOrEqual(45.99);
+  it('uses a separate icon for each player event, plant and explosion in either scope', () => {
+    const entries: Item[] = [
+      item(0),
+      { ...item(2), player: '3', victim: '1' },
+      { ...item(4), kind: 'plant', player: '4' },
+      { ...item(4), index: 'second', kind: 'explode', player: '0' },
+      { ...item(5), kind: 'defuse' },
+      { ...item(6), player: '3' },
+      item(100),
+    ];
+    const selected = entries.filter((e) => forPlayer(e, '1'));
+    for (const whole of [true, false]) {
+      const { markers } = laneMarkers(selected, 0, 100, 850, whole, 1);
+      expect(markers.map((m) => eventKind(m.item, '1'))).toEqual(['kill', 'death', 'plant', 'explode', 'kill']);
+      expect(markers.map((m) => m.item.index)).toEqual(['0', '2', '4', 'second', '100']);
+      expect(markers.map((m) => m.anchor)).toEqual([0, 17, 34, 34, 850]);
+      expect(laneMarkers(entries, 2, 6, 850, whole, 4).markers.map((m) => m.item.index)).toEqual([
+        '2',
+        '4',
+        'second',
+        '6',
+      ]);
     }
-    expect(
-      groupItems(items, 6, 9, 680)
-        .flatMap((group) => group.items)
-        .map((e) => e.tick),
-    ).toEqual([8, 9]);
+    expect(roundScores(entries, '1').get(1)).toEqual({ kills: 2, deaths: 1 });
   });
-  it('keeps tick positions exact even when the captions need separation', () => {
-    const marks = groupItems([400, 420, 453].map(item), 0, 1000, 1000);
-    expect(marks.map((m) => m.anchor)).toEqual([400, 420, 453]);
-    expect(marks[1].center - marks[0].center).toBeCloseTo(46);
-    expect(marks[2].center - marks[1].center).toBeCloseTo(46);
-    expect(groupItems([item(20), item(20)], 0, 100, 500)[0].items).toHaveLength(2);
+  it('keeps individual targets inside the viewport without collisions at match and round scales', () => {
+    for (const width of [810, 1182, 1920]) {
+      for (const count of [0, 1, 12, 75, 280, 413]) {
+        const entries = Array.from({ length: count }, (_, i) => ({ ...item(Math.floor(i / 4) * 8), index: String(i) }));
+        const { markers, gap, rows } = laneMarkers(entries, 0, 1000, width, count > 12, 1);
+        expect(markers.map((m) => m.item)).toEqual(entries);
+        for (let i = 0; i < rows; i++) {
+          let previous = -gap / 2;
+          for (const m of markers.filter((m) => m.row === i)) {
+            expect(m.center - previous).toBeGreaterThanOrEqual(gap - 0.001);
+            expect(m.center + gap / 2).toBeLessThanOrEqual(width + 0.001);
+            previous = m.center;
+          }
+        }
+      }
+    }
   });
-
-  it('keeps separate captions for a busy round when the rail has enough room', () => {
-    const entries = [1760, 2208, 2265, 2578, 2761, 2872, 2938, 3143, 4040, 4358].map(item);
-    const marks = groupItems(entries, 0, 4487, 1182);
-    expect(marks).toHaveLength(entries.length);
-    for (const mark of marks) expect(Math.abs(mark.center - mark.anchor)).toBeLessThanOrEqual(38);
-    const small = groupItems(entries, 0, 4487, 812);
-    expect(small.flatMap((m) => m.items)).toEqual(entries);
-    expect(small.length).toBeLessThan(entries.length);
+  it('places a sparse straight leader on the tick while only displacing overlapping icons', () => {
+    const { markers } = laneMarkers([100, 420, 423, 700].map(item), 0, 1000, 1000, false, 1);
+    expect(markers.map((m) => m.anchor)).toEqual([100, 420, 423, 700]);
+    expect(markers[0].center).toBe(100);
+    expect(markers[1].center).toBeLessThan(420);
+    expect(markers[2].center).toBeGreaterThan(423);
+    expect(markers[3].center).toBe(700);
+  });
+  it('keeps the pointer at the same time during zoom and allows browsing away from playback', () => {
+    for (const whole of [false, true]) {
+      const first = viewBounds(timeline, 20, 1, 0, whole);
+      const anchor = first.hi * 0.73;
+      const center = zoomAround(first, 8, anchor);
+      const view = viewBounds(timeline, 20, 8, center, whole, false);
+      expect(Math.abs((anchor - view.lo) / (view.hi - view.lo) - 0.73)).toBeLessThan(0.005);
+      expect(view.lo).toBeGreaterThan(20);
+      expect(viewBounds(timeline, 21, 8, center, whole).lo).toBeLessThanOrEqual(21);
+      expect(zoomAround(view, 1, anchor)).toBe(first.hi / 2);
+    }
+    expect(maximumZoom(8, 64)).toBe(1);
+    expect(maximumZoom(1024, 64)).toBe(32);
+    const whole = viewBounds(timeline, 0, 1, 0, true);
+    const center = zoomAround(whole, 2 ** 1.25, 1100, 0.375);
+    const { lo, hi } = viewBounds(timeline, 0, 2 ** 1.25, center, true, false);
+    expect(Math.abs(lo + (hi - lo) * 0.375 - 1100)).toBeLessThanOrEqual(0.5);
   });
 
   it('keeps the current round labelled while fitting chapters into a narrow match view', () => {
@@ -104,10 +143,12 @@ describe('POV replay', () => {
     expect(sections).toHaveLength(35);
     expect(sections[8].show).toBe(true);
     const labels = sections.filter((s) => s.show);
-    expect(labels.length).toBeGreaterThan(5);
-    for (let i = 1; i < labels.length; i++) expect(labels[i].center - labels[i - 1].center).toBeGreaterThanOrEqual(84);
+    expect(labels).toHaveLength(35);
+    expect(labels.every((s) => s.short)).toBe(true);
+    for (let i = 1; i < labels.length; i++) expect(labels[i].center - labels[i - 1].center).toBeGreaterThanOrEqual(22);
     const part = roundSections(match, 19050, 21250, 1180, 20);
     expect(part.map((s) => s.round.number)).toEqual([20, 21, 22]);
+    expect(part.every((s) => !s.short)).toBe(true);
     expect(part[0].start).toBe(0);
     expect(part.at(-1)?.end).toBe(1180);
   });
@@ -155,6 +196,13 @@ describe('POV replay', () => {
     expect(nearby.x).toBe(502);
     const [a, b] = placeBadges([nearby, nearby]);
     expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(60);
+  });
+
+  it('keeps labels clear of nearby effects and strips invisible padding', () => {
+    const points = [{ x: 500, y: 500, name: '  Player\u200b  ', selected: true }];
+    const text = placeNames(points, 20, 22, [{ x: 500, y: 452 }]).get(0);
+    expect(text?.caption).toBe('Player');
+    expect(text?.y).toBeGreaterThan(0);
   });
 
   it('places crowded player names on separate lines with priority for the POV', () => {

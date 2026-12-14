@@ -2,8 +2,9 @@
 import React, { useEffect, useRef } from 'react';
 import { TeamNumber, WeaponName } from 'csdm/common/types/counter-strike';
 import { formatTime, type ReplayEvent } from 'csdm/common/pov';
+import { ObjectiveIcon, EliminationIcon } from './replay-glyphs';
 import { StudioIcon } from './studio-controls';
-import { describeEvent, eventAction, eventKind, labelEvent, isWorldEvent, type Item } from './replay-model';
+import { describeEvent, eventAction, eventKind, isWorldEvent, type Item } from './replay-model';
 import { usePovLabel } from './use-pov-label';
 
 // Match the Demo's game metadata to the icons already shipped with the viewer.
@@ -32,14 +33,18 @@ export function EventNotice({ event: e, player }: NoticeProps) {
   const l = usePovLabel();
   if (e.kind !== 'kill')
     return (
-      <span data-notice="" data-kind={e.kind}>
+      <span data-notice="" data-kind={e.kind} aria-label={eventAction(e, l)}>
         {e.name && (
           <b data-team={e.kind === 'defuse' ? 'ct' : 't'} data-pov={e.player === player}>
             {e.name}
           </b>
         )}
-        <StudioIcon name={e.kind === 'defuse' ? 'check' : e.kind === 'explode' ? 'impact' : 'flag'} size={16} />
-        <span>{eventAction(e, l)}</span>
+        {e.kind === 'defuse' ? (
+          <StudioIcon name="check" size={16} />
+        ) : (
+          <ObjectiveIcon explode={e.kind === 'explode'} size={16} />
+        )}
+        {e.site && <span>{e.site}</span>}
       </span>
     );
   const symbol = (e.icon && icons.get(e.icon)) || symbols.get('elimination');
@@ -51,14 +56,13 @@ export function EventNotice({ event: e, player }: NoticeProps) {
       {e.assist && (
         <span data-assist="">
           <span aria-hidden="true">{'+'}</span>
-          <span data-assist-label="">{l('assist')}</span>
           <b data-helper="" data-team={side(e.assistSide)}>
             {e.assist}
           </b>
         </span>
       )}
       <span data-method="" aria-label={eventAction(e, l)}>
-        {symbol ? <img alt="" src={symbol} /> : l('kill')}
+        {symbol ? <img alt="" src={symbol} /> : <EliminationIcon size={16} />}
         {e.headshot && <img src={symbols.get('headshot')} alt={l('hs')} />}
       </span>
       <b data-team={side(e.victimSide)} data-pov={e.victim === player}>
@@ -125,7 +129,7 @@ export function EventFeed({
         <div role="group" aria-label={l('actions')}>
           <button
             aria-pressed={!all}
-            title={l('currentPlayerFilter')}
+
             onClick={() => {
               if (all) toggle();
             }}
@@ -141,6 +145,9 @@ export function EventFeed({
             {l('all')}
           </button>
         </div>
+        <button data-pick="" aria-label={l('moreEvents')} onClick={() => pick(detail)} title={l('moreEvents')}>
+          <StudioIcon name="clip" size={17} />
+        </button>
       </header>
       <div ref={feed} className="event-list" onPointerLeave={() => inspect()}>
         {!list.length && (
@@ -159,7 +166,6 @@ export function EventFeed({
           return (
             <button
               key={event.index}
-              title={title}
               aria-label={l('jumpEvent') + ' · ' + title}
               aria-current={recent === i}
               data-highlight={highlighted === event}
@@ -176,21 +182,6 @@ export function EventFeed({
           );
         })}
       </div>
-      <footer data-kind={detail && eventKind(detail, player)}>
-        <div>
-          {detail && (
-            <>
-              <strong>{l(highlighted ? 'chosen' : recent >= 0 ? 'justNow' : 'nextUp')}</strong>
-              <time>{formatTime(detail.tick, rate)}</time>
-            </>
-          )}
-          <button className="pov-link" onClick={() => pick(detail)} title={l('useEvent')}>
-            <StudioIcon name="clip" size={15} />
-            {l('moreEvents')}
-          </button>
-        </div>
-        {detail && <p title={labelEvent(detail, l)}>{labelEvent(detail, l)}</p>}
-      </footer>
     </section>
   );
 }

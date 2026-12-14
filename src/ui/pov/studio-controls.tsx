@@ -2,6 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { usePovLabel } from './use-pov-label';
 
 const glyphs = {
+  key: <path d="M10 5h11m-11 7h11m-11 7h11M3 3h3v4H3zm0 7h3v4H3zm0 7h3v4H3z" />,
+  burst: <path d="M12 2v5m0 10v5M2 12h5m10 0h5M5 5l3 3m8 8 3 3m-14 0 3-3m8-8 3-3M11 12a1 1 0 1 1 2 0 1 1 0 1 1-2 0Z" />,
   start: <path d="M10 4H5v16h5M18 6v12M14 10l-3 2 3 2" />,
   end: <path d="M14 4h5v16h-5M6 6v12M10 10l3 2-3 2" />,
   names: <path d="M3 5h18v14H3zM14 10h4m-4 4h3M6 16c0-3 6-3 6 0M11 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z" />,
@@ -15,8 +17,6 @@ const glyphs = {
   clip: (
     <path d="m9 15 11-11M9 9l11 11M10 12l-3 3m1-8a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM8 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z" />
   ),
-  flag: <path d="M5 21V4m0 1c4-5 9 4 14-1v10c-5 4-10-4-14 0" />,
-  impact: <path d="m4 13 4-3-1-6 5 4 5-4-1 6 5 3-5 2 1 5-5-3-5 3 1-5Z" />,
   stop: <path d="M6 6h12v12H6z" />,
 
   folder: <path d="M3 6a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18" />,

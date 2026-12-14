@@ -98,14 +98,6 @@ msgid "尚未选段"
 msgstr "尚未选段"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "The selected player's kills and deaths, and round objectives"
-msgstr "The selected player's kills and deaths, and round objectives"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "本段玩家的击杀和阵亡，以及回合目标事件"
-msgstr "本段玩家的击杀和阵亡，以及回合目标事件"
-
-#: src/ui/pov/use-pov-label.ts
 msgid "No players alive"
 msgstr "No players alive"
 
@@ -136,6 +128,70 @@ msgstr "died from environmental damage"
 #: src/ui/pov/use-pov-label.ts
 msgid "因环境伤害阵亡"
 msgstr "因环境伤害阵亡"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Firing"
+msgstr "Firing"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "开火"
+msgstr "开火"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Smoke"
+msgstr "Smoke"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "烟雾"
+msgstr "烟雾"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Flash"
+msgstr "Flash"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "闪光"
+msgstr "闪光"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Fire"
+msgstr "Fire"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "燃烧"
+msgstr "燃烧"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Blast"
+msgstr "Blast"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "高爆"
+msgstr "高爆"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Decoy"
+msgstr "Decoy"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "诱饵"
+msgstr "诱饵"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Map symbols"
+msgstr "Map symbols"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "地图图例"
+msgstr "地图图例"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Player locations only"
+msgstr "Player locations only"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "仅有位置数据"
+msgstr "仅有位置数据"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Round"
@@ -226,30 +282,6 @@ msgid "时间轴范围"
 msgstr "时间轴范围"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Next event"
-msgstr "Next event"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "即将发生"
-msgstr "即将发生"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Latest event"
-msgstr "Latest event"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "最近事件"
-msgstr "最近事件"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Selected event"
-msgstr "Selected event"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "事件详情"
-msgstr "事件详情"
-
-#: src/ui/pov/use-pov-label.ts
 msgid "Jump to event"
 msgstr "Jump to event"
 
@@ -258,28 +290,12 @@ msgid "跳转到事件"
 msgstr "跳转到事件"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Select clip from event"
-msgstr "Select clip from event"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "用此事件选段"
-msgstr "用此事件选段"
-
-#: src/ui/pov/use-pov-label.ts
 msgid "Open library"
 msgstr "Open library"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "打开素材库"
 msgstr "打开素材库"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Choose the player for this clip from the roster."
-msgstr "Choose the player for this clip from the roster."
-
-#: src/ui/pov/use-pov-label.ts
-msgid "点击名单切换本段玩家"
-msgstr "点击名单切换本段玩家"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Hide names"
@@ -370,12 +386,28 @@ msgid "区"
 msgstr "区"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Select an event to locate"
-msgstr "Select an event to locate"
+msgid "Show playhead"
+msgstr "Show playhead"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "选择要定位的事件"
-msgstr "选择要定位的事件"
+msgid "回到播放位置"
+msgstr "回到播放位置"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Pan timeline"
+msgstr "Pan timeline"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "平移时间轴"
+msgstr "平移时间轴"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Wheel"
+msgstr "Wheel"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "滚轮"
+msgstr "滚轮"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Timeline zoom"
@@ -424,14 +456,6 @@ msgstr "Set end at playhead"
 #: src/ui/pov/use-pov-label.ts
 msgid "用当前播放位置作为片段结束"
 msgstr "用当前播放位置作为片段结束"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Click to seek, drag to select"
-msgstr "Click to seek, drag to select"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "单击定位 · 拖动选段"
-msgstr "单击定位 · 拖动选段"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Keyboard shortcuts"
@@ -496,14 +520,6 @@ msgstr "Stop preview"
 #: src/ui/pov/use-pov-label.ts
 msgid "停止预览"
 msgstr "停止预览"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Choose the event and enter the seconds to keep before and after it."
-msgstr "Choose the event and enter the seconds to keep before and after it."
-
-#: src/ui/pov/use-pov-label.ts
-msgid "选择起止事件，再填入需要保留的前后秒数。"
-msgstr "选择起止事件，再填入需要保留的前后秒数。"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Set a later out point"
@@ -714,6 +730,10 @@ msgid "上一回合"
 msgstr "上一回合"
 
 #: src/ui/pov/use-pov-label.ts
+msgid "Next event"
+msgstr "Next event"
+
+#: src/ui/pov/use-pov-label.ts
 msgid "下一事件"
 msgstr "下一事件"
 
@@ -864,22 +884,6 @@ msgstr "Full round"
 #: src/ui/pov/use-pov-label.ts
 msgid "完整回合"
 msgstr "完整回合"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Space to play, left/right to seek, I/O to trim"
-msgstr "Space to play, left/right to seek, I/O to trim"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "空格 播放 / 暂停　← → 跳 5 秒　I / O 设置开始和结束"
-msgstr "空格 播放 / 暂停　← → 跳 5 秒　I / O 设置开始和结束"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Click to seek or drag to select"
-msgstr "Click to seek or drag to select"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "单击定位，拖动选段"
-msgstr "单击定位，拖动选段"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Pick by events"

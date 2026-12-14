@@ -1,5 +1,4 @@
-import type { Result, Project, RecorderRequest, RecordingSession } from 'csdm/common/pov';
-import type { PlayerTimeline } from 'csdm/common/types/player-timeline';
+import type { Result, Project, RecorderRequest, RecordingSession, ReplayRound } from 'csdm/common/pov';
 import { openProject, changeProject, recoverProjects, replayRound } from 'csdm/server/pov/projects';
 import type { Download } from 'csdm/common/download/download-types';
 import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-message-name';
@@ -240,7 +239,7 @@ import type { RenownMatch } from 'csdm/common/types/renown-match';
 import { fetchLastRenownMatchesHandler } from './renderer-process/renown/fetch-last-renown-matches-handler';
 
 export interface RendererMessageHandlers {
-  [RendererClientMessageName.ReplayRound]: Handler<{ checksum: string; roundNumber: number }, Result<PlayerTimeline[]>>;
+  [RendererClientMessageName.ReplayRound]: Handler<{ checksum: string; roundNumber: number }, Result<ReplayRound>>;
   [RendererClientMessageName.OpenPov]: Handler<string, Result<RecordingSession>>;
   [RendererClientMessageName.ChangePov]: Handler<RecorderRequest, Result<Project>>;
   [RendererClientMessageName.RecoverPov]: Handler<void, Result<boolean>>;

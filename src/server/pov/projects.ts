@@ -9,12 +9,13 @@ import { analyzeDemo } from 'csdm/node/demo/analyze-demo';
 import { insertMatch } from 'csdm/node/database/matches/insert-match';
 import { fetchMatchesByChecksums } from 'csdm/node/database/matches/fetch-matches-by-checksums';
 import { fetchPlayersTimelines } from 'csdm/node/database/player-position/fetch-players-timelines';
-import type { PlayerTimeline } from 'csdm/common/types/player-timeline';
-import type { ReplayEvent } from 'csdm/common/pov';
+import { fetchReplayActions } from './replay-actions';
 import { Game } from 'csdm/common/types/counter-strike';
 import {
   validCut,
   type Clip,
+  type ReplayEvent,
+  type ReplayRound,
   type Project,
   type RecorderRequest,
   type RecordingSession,
@@ -313,12 +314,19 @@ export async function replayRound({
 }: {
   checksum: string;
   roundNumber: number;
-}): Promise<Result<PlayerTimeline[]>> {
+}): Promise<Result<ReplayRound>> {
   const info = current?.timeline;
   if (!info || checksum !== info.checksum || !info.rounds.some((round) => round.number === roundNumber))
     return { error: 'Unknown round.' };
   try {
-    return { value: await fetchPlayersTimelines(checksum, roundNumber, info.tickrate) };
+    const [tracks, actions] = await Promise.all([
+      fetchPlayersTimelines(checksum, roundNumber, info.tickrate),
+      fetchReplayActions(checksum, roundNumber).catch((error) => {
+        logger.error(error);
+        return undefined;
+      }),
+    ]);
+    return { value: { tracks, actions } };
   } catch (error) {
     logger.error(error);
     return { error: 'Round positions unavailable.' };

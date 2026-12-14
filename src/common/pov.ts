@@ -1,5 +1,19 @@
 import type { TeamNumber, WeaponName } from './types/counter-strike';
+import type { PlayerTimeline } from './types/player-timeline';
+import type { InfernoTimeline } from './types/inferno-timeline';
+import type { TimelinePosition } from './types/timeline-position';
 import type { Match } from './types/match';
+
+export type Utility = 'smoke' | 'flash' | 'frag' | 'fire' | 'decoy';
+type Flight = { id: string; kind: Utility; positions: TimelinePosition[] };
+export type Activation = TimelinePosition & { id: string; kind: Utility };
+export type ReplayActions = {
+  shots: { tick: number; player: string }[];
+  flights: Flight[];
+  activations: Activation[];
+  fires: Pick<InfernoTimeline, 'z' | 'convexHulls'>[];
+};
+export type ReplayRound = { tracks: PlayerTimeline[]; actions?: ReplayActions };
 
 export type ReplayEvent = {
   tick: number;

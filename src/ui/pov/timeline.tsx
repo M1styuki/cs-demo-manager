@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { formatTime, parseTime, type Cut, type Timeline } from 'csdm/common/pov';
 import { Replay } from './replay';
-import { describeEvent, forPlayer, type Item } from './replay-model';
+import { eventAction, isWorldEvent, forPlayer, type Item } from './replay-model';
 import { usePovLabel } from './use-pov-label';
 
 import { StudioDialog, StudioIcon } from './studio-controls';
@@ -32,7 +32,12 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
     [events, all, cut.player],
   );
   const options = items.filter((k) => round === '' || k.roundNumber === Number(round));
-  const describe = (e: Item) => describeEvent(e, rate, l);
+  const describe = (e: Item) => {
+    const time = formatTime(e.tick, rate);
+    if (e.kind === 'kill')
+      return [time, isWorldEvent(e) ? l('world') : e.name || '—', '→', e.victimName || '—'].join('  ');
+    return [time, e.name, eventAction(e, l)].filter(Boolean).join('  ');
+  };
   const change = (start: number, end: number) => {
     if (!Number.isInteger(start) || !Number.isInteger(end) || start < 0 || end > total || end <= start) {
       setError(l('invalid'));
@@ -178,7 +183,6 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
               apply();
             }}
           >
-            <p>{l('markExample')}</p>
             <div className="flex items-center gap-12">
               <select
                 className="pov-field flex-1"

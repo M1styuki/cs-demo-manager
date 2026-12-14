@@ -24,7 +24,7 @@ export function eventAction(event: ReplayEvent, l: Label) {
   return event.site ? [event.site, l('site'), verb].join(' ') : verb;
 }
 
-export function labelEvent(event: ReplayEvent, l: Label) {
+function labelEvent(event: ReplayEvent, l: Label) {
   if (isWorldEvent(event)) return [event.victimName || '—', l('worldDeath')].join(' ');
   if (event.kind === 'kill') {
     const result = [event.name || '—', eventAction(event, l), event.victimName || '—'].join(' ');
@@ -48,7 +48,19 @@ export function roundIndex(timeline: Timeline, tick: number) {
   );
 }
 
-export function viewBounds(timeline: Timeline, tick: number, zoom: number, center: number, whole = false) {
+// Objectives on the ruler are global, even with the player filter enabled.
+export function isTimelineEvent(event: ReplayEvent) {
+  return event.kind === 'kill' || event.kind === 'plant' || event.kind === 'explode';
+}
+
+export function viewBounds(
+  timeline: Timeline,
+  tick: number,
+  zoom: number,
+  center: number,
+  whole = false,
+  follow = true,
+) {
   const i = roundIndex(timeline, tick);
   const start = whole || i === 0 ? 0 : timeline.rounds[i].startTick;
   const end =
@@ -58,10 +70,29 @@ export function viewBounds(timeline: Timeline, tick: number, zoom: number, cente
   const span = Math.max(1, Math.round((end - start) / zoom));
   const base = Math.max(start, Math.min(end - span, Math.round(center - span / 2)));
   const lo =
-    tick >= base && tick <= base + span
+    !follow || (tick >= base && tick <= base + span)
       ? base
       : Math.max(start, Math.min(end - span, Math.floor((tick - start) / span) * span + start));
   return { lo, hi: lo + span, start, end };
+}
+
+export function maximumZoom(length: number, rate: number) {
+  // Stop at roughly half a second while keeping exact powers of two on the wheel.
+  const max = Math.max(1, length / Math.max(1, rate / 2));
+  return 2 ** Math.floor(Math.log2(max));
+}
+
+export function zoomAround(
+  view: { lo: number; hi: number; start: number; end: number },
+  factor: number,
+  anchor: number,
+  position?: number,
+) {
+  const { lo, hi, start, end } = view;
+  const span = Math.max(1, Math.round((end - start) / factor));
+  const fraction = position ?? (Math.max(lo, Math.min(hi, anchor)) - lo) / (hi - lo);
+  const left = Math.max(start, Math.min(end - span, Math.round(anchor - span * fraction)));
+  return left + span / 2;
 }
 
 // Align labels to round numbers of seconds in demo time rather than dividing
@@ -91,77 +122,99 @@ export function roundSections(timeline: Timeline, lo: number, hi: number, width:
     .map((round, i) => {
       const start = px(i === 0 ? 0 : round.startTick);
       const end = px(rounds[i + 1]?.startTick ?? tickCount);
-      const center = Math.max(38, Math.min(width - 38, (start + end) / 2));
+      const center = (start + end) / 2;
       const priority = i === active ? 0 : i === 0 || i === rounds.length - 1 ? 1 : round.number % 5 === 0 ? 2 : 3;
-      return { i, round, start, end, center, priority, show: false };
+      return { i, round, start, end, center, priority, show: false, short: false };
     })
     .filter(({ end, start }) => end > start);
   const labels: number[] = [];
-  const dense = visible.length * 168 > width;
+  const short = visible.length * 110 > width;
+  const spacing = short ? 22 : 84;
   for (const section of visible.toSorted((a, b) => a.priority - b.priority)) {
-    if (dense && section.priority === 3) continue;
-    const left = Math.max(38, ...labels.filter((p) => p < section.center).map((p) => p + 84));
-    const right = Math.min(width - 38, ...labels.filter((p) => p >= section.center).map((p) => p - 84));
-    const center = Math.max(left, Math.min(right, section.center));
-    if (left <= right && Math.abs(center - section.center) <= 14) {
+    section.short = short;
+    const center = Math.max(spacing / 2, Math.min(width - spacing / 2, section.center));
+    if (labels.every((other) => Math.abs(other - center) >= spacing)) {
       section.center = center;
       section.show = true;
-      labels.push(section.center);
+      labels.push(center);
     }
   }
   return visible;
 }
 
-type Marker = { items: Item[]; anchor: number; center: number };
+function isPlayerKill(item: ReplayEvent, player: string) {
+  return (
+    item.kind === 'kill' &&
+    item.player === player &&
+    item.victim !== player &&
+    (!item.side || !item.victimSide || item.side !== item.victimSide)
+  );
+}
 
-// The event dots always stay at their actual ticks. Only the captions move.
-// Fit neighbouring captions as a group, sharing the displacement between them.
-// If this would move a caption too far from its dot, offer a list of the events.
-export function groupItems(items: Item[], lo: number, hi: number, width: number) {
-  const half = 25;
-  const gap = 46;
-  const limit = 38;
-  const markers: Marker[] = [];
-  if (width < half * 2 || hi <= lo) return markers;
-  for (const item of items) {
-    if (item.tick < lo || item.tick > hi) continue;
-    const x = ((item.tick - lo) * width) / (hi - lo);
-    const previous = markers.at(-1);
-    if (previous && x - previous.anchor < 7) {
-      previous.anchor += (x - previous.anchor) / (previous.items.length + 1);
-      previous.items.push(item);
-    } else markers.push({ items: [item], anchor: x, center: x });
+export function roundScores(items: Item[], player: string) {
+  const counts = new Map<number, { kills: number; deaths: number }>();
+  for (const e of items) {
+    if (e.kind !== 'kill') continue;
+    const score = counts.get(e.roundNumber) ?? { kills: 0, deaths: 0 };
+    if (isPlayerKill(e, player)) score.kills++;
+    if (e.victim === player) score.deaths++;
+    counts.set(e.roundNumber, score);
   }
-  while (markers.length) {
-    const blocks: { begin: number; end: number; mean: number }[] = [];
-    for (const [i, marker] of markers.entries()) {
-      let block = { begin: i, end: i, mean: marker.anchor - i * gap };
-      while (blocks.length && blocks.at(-1)!.mean > block.mean) {
-        const other = blocks.pop()!;
-        const a = other.end - other.begin + 1;
-        const b = block.end - block.begin + 1;
-        block = { begin: other.begin, end: i, mean: (other.mean * a + block.mean * b) / (a + b) };
-      }
-      blocks.push(block);
+  return counts;
+}
+
+type Marker = { item: Item; anchor: number; center: number; row: number };
+
+// Fit the closest neighbouring icons together while preserving chronological order.
+// Only the icons can move. Their pins and click destinations stay at the real ticks.
+function fitRow(markers: Marker[], width: number, gap: number) {
+  const half = gap / 2;
+  const blocks: { begin: number; end: number; mean: number }[] = [];
+  for (const [i, marker] of markers.entries()) {
+    let block = { begin: i, end: i, mean: marker.anchor - i * gap };
+    while (blocks.length && blocks.at(-1)!.mean > block.mean) {
+      const other = blocks.pop()!;
+      const a = other.end - other.begin + 1;
+      const b = block.end - block.begin + 1;
+      block = { begin: other.begin, end: i, mean: (other.mean * a + block.mean * b) / (a + b) };
     }
-    const maximum = width - half - (markers.length - 1) * gap;
-    for (const { begin, end, mean } of blocks) {
-      for (let i = begin; i <= end; i++) markers[i].center = Math.min(maximum, Math.max(half, mean)) + i * gap;
-    }
-    const crowded = markers.findIndex((m) => Math.abs(m.center - m.anchor) > limit || m.center < half);
-    if (crowded === -1 || markers.length === 1) break;
-    const nearLeft =
-      crowded > 0 &&
-      (crowded === markers.length - 1 ||
-        markers[crowded].anchor - markers[crowded - 1].anchor <= markers[crowded + 1].anchor - markers[crowded].anchor);
-    const left = nearLeft ? crowded - 1 : crowded;
-    const a = markers[left],
-      b = markers[left + 1];
-    a.anchor = (a.anchor * a.items.length + b.anchor * b.items.length) / (a.items.length + b.items.length);
-    a.items.push(...b.items);
-    markers.splice(left + 1, 1);
+    blocks.push(block);
   }
-  return markers;
+  const maximum = width - half - (markers.length - 1) * gap;
+  for (const { begin, end, mean } of blocks) {
+    for (let i = begin; i <= end; i++) markers[i].center = Math.min(maximum, Math.max(half, mean)) + i * gap;
+  }
+}
+
+// Alternate sides on dense timelines. Every icon, even a simultaneous event,
+// keeps its own click target and a straight leader back to its exact tick.
+export function laneMarkers(items: Item[], lo: number, hi: number, width: number, whole: boolean, zoom: number) {
+  const entries = items.filter((e) => isTimelineEvent(e) && e.tick >= lo && e.tick <= hi);
+  const compact = whole && (zoom < 8 || entries.length * 36 > width);
+  const desired = compact ? (width < 965 ? 14 : 17) : 26;
+  const available = Math.max(1, width);
+  const pressure = (entries.length * desired) / available;
+  // A tight burst can require a second side even if the rest of the round is empty.
+  const burst = entries.some(
+    (item, i) => i >= 3 && (item.tick - entries[i - 3].tick) * available < (hi - lo) * desired * 1.12,
+  );
+  const rows = compact ? Math.min(6, Math.max(2, Math.ceil(pressure / 1.5) * 2)) : pressure > 0.55 || burst ? 2 : 1;
+  const gap = Math.min(desired, available / Math.max(1, Math.ceil(entries.length / rows)));
+  const lanes: Marker[][] = Array.from({ length: rows }, () => []);
+  const markers = entries.map((item, i) => {
+    const anchor = ((item.tick - lo) * available) / Math.max(1, hi - lo);
+    const row = i % rows;
+    const marker = { item, anchor, center: anchor, row };
+    lanes[row].push(marker);
+    return marker;
+  });
+  for (const lane of lanes) fitRow(lane, available, gap);
+  const step = compact ? Math.max(12, Math.min(rows > 2 ? 16 : 19, Math.round(gap + 1))) : 24;
+  const pad = compact ? 7 : 12;
+  const railY = 28 + (rows > 1 ? pad + Math.floor(rows / 2) * step : 0);
+  const height = railY + pad + Math.ceil(rows / 2) * step + (whole ? 25 : 4);
+  const size = Math.max(1, Math.min(compact ? 15 : 18, gap - 1.5));
+  return { markers, rows, gap, step, compact, pad, railY, height, size };
 }
 
 // Some demos end movement sampling just before the last event. Never extrapolate
@@ -185,7 +238,8 @@ type MapPoint = { x: number; y: number; name: string; selected: boolean };
 
 // Space out numbered badges in radar units. Keep the POV anchored. The original
 // coordinates are retained for the small leader lines on displaced badges.
-export function placeBadges(points: MapPoint[]) {
+export function placeBadges(points: MapPoint[], radius = 28) {
+  const edge = radius + 3;
   const badges = points.map((point) => ({ ...point }));
   for (let pass = 0; pass < 8; pass++) {
     let moved = false;
@@ -194,19 +248,19 @@ export function placeBadges(points: MapPoint[]) {
       for (let j = i + 1; j < badges.length; j++) {
         const b = badges[j];
         const distance = Math.hypot(b.x - a.x, b.y - a.y);
-        const gap = (a.selected || b.selected ? 74 : 62) - distance;
+        const gap = (a.selected || b.selected ? 2.7 : 2.24) * radius - distance;
         if (gap < 0.1) continue;
         const angle = distance ? Math.atan2(b.y - a.y, b.x - a.x) : (i + j) * 2.4;
         const dx = Math.cos(angle) * gap;
         const dy = Math.sin(angle) * gap;
         const share = a.selected ? 0 : b.selected ? 1 : 0.5;
         if (!a.selected) {
-          a.x = Math.max(31, Math.min(969, a.x - dx * share));
-          a.y = Math.max(31, Math.min(969, a.y - dy * share));
+          a.x = Math.max(edge, Math.min(1000 - edge, a.x - dx * share));
+          a.y = Math.max(edge, Math.min(1000 - edge, a.y - dy * share));
         }
         if (!b.selected) {
-          b.x = Math.max(31, Math.min(969, b.x + dx * (1 - share)));
-          b.y = Math.max(31, Math.min(969, b.y + dy * (1 - share)));
+          b.x = Math.max(edge, Math.min(1000 - edge, b.x + dx * (1 - share)));
+          b.y = Math.max(edge, Math.min(1000 - edge, b.y + dy * (1 - share)));
         }
         moved = true;
       }
@@ -218,38 +272,55 @@ export function placeBadges(points: MapPoint[]) {
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 // Keep the selected player's label first. Hide secondary labels if every nearby slot is occupied.
-export function placeNames(points: MapPoint[]) {
+export function placeNames(points: MapPoint[], radius = 28, fontSize = 32, blocked: { x: number; y: number }[] = []) {
   const boxes: { x: number; y: number; half: number }[] = [];
-  const labels = new Map<number, { x: number; y: number; caption: string }>();
+  const labels = new Map<number, { x: number; y: number; caption: string; half: number }>();
+  const height = fontSize * 1.5;
+  const offset = radius + height * 0.78;
+  const clearance = radius + fontSize * 0.24;
   for (let i = points.length - 1; i >= 0; i--) {
     const point = points[i];
     if (!point.name) continue;
-    const letters = [...segmenter.segment(point.name)].slice(0, point.selected ? 11 : 8).map((part) => part.segment);
+    const limit = point.selected ? 11 : 8;
+    const letters = Array.from(segmenter.segment(point.name.trim()), (part) => part.segment)
+      .filter((c) => !/^\p{Default_Ignorable_Code_Point}+$/u.test(c))
+      .slice(0, limit + 1);
+    if (letters.length > limit) letters.splice(limit - 1, 2, '…');
+    if (!letters.length) continue;
     const caption = letters.join('');
     const half =
-      10 + letters.reduce((width, c) => width + (c.charCodeAt(0) < 128 ? 0.64 : 1), 0) * (point.selected ? 19 : 16);
+      fontSize *
+      (0.38 +
+        letters.reduce((width, c) => width + (c.charCodeAt(0) < 128 ? 0.63 : 1), 0) * (point.selected ? 0.54 : 0.52));
+    const side = half + radius + fontSize * 0.55;
     const shifts = [
-      [0, -64],
-      [0, 68],
-      [half + 32, 0],
-      [-half - 32, 0],
-      [0, -120],
-      [0, 124],
-      [half + 32, -62],
-      [-half - 32, -62],
-      [half + 32, 66],
-      [-half - 32, 66],
-      [0, -177],
-      [0, 181],
+      [0, -offset],
+      [0, offset],
+      [side, 0],
+      [-side, 0],
+      [0, -offset - height],
+      [0, offset + height],
+      [side, -offset],
+      [-side, -offset],
+      [side, offset],
+      [-side, offset],
+      [0, -offset - 2 * height],
+      [0, offset + 2 * height],
+      [side, -offset - height],
+      [-side, -offset - height],
+      [side, offset + height],
+      [-side, offset + height],
     ];
     for (const [dx, dy] of shifts) {
       const x = Math.max(half, Math.min(1000 - half, point.x + dx));
       const y = point.y + dy;
-      if (y < 27 || y > 973) continue;
-      if (boxes.some((b) => Math.abs(b.x - x) < b.half + half && Math.abs(b.y - y) < 50)) continue;
-      if (points.some((p) => Math.abs(p.x - x) < half + 26 && Math.abs(p.y - y) < 51)) continue;
+      if (y < height / 2 || y > 1000 - height / 2) continue;
+      if (boxes.some((b) => Math.abs(b.x - x) < b.half + half && Math.abs(b.y - y) < height)) continue;
+      if (points.some((p) => Math.abs(p.x - x) < half + radius && Math.abs(p.y - y) < radius + height / 2)) continue;
+      if (blocked.some((p) => Math.abs(p.x - x) < half + clearance && Math.abs(p.y - y) < height / 2 + clearance))
+        continue;
       boxes.push({ x, y, half });
-      labels.set(i, { x: x - point.x, y: y - point.y, caption });
+      labels.set(i, { x: x - point.x, y: y - point.y, caption, half });
       break;
     }
   }

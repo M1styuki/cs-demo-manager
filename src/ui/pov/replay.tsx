@@ -1,12 +1,11 @@
-import React, { useState, useEffect, useRef, useMemo, useEffectEvent } from 'react';
-import type { PlayerTimeline } from 'csdm/common/types/player-timeline';
-import { formatTime, type Cut, type Timeline } from 'csdm/common/pov';
+import React, { useState, useEffect, useRef, useMemo, useEffectEvent, useCallback } from 'react';
+import { formatTime, type Cut, type ReplayRound, type Timeline } from 'csdm/common/pov';
 import { RendererClientMessageName as Message } from 'csdm/server/messages/renderer-client-message-name';
 import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
 import { usePovLabel } from './use-pov-label';
 import { StudioIcon } from './studio-controls';
 import { Radar } from './radar';
-import { describeEvent, roundIndex, type Item } from './replay-model';
+import { isTimelineEvent, roundIndex, type Item } from './replay-model';
 import { EventFeed } from './event-feed';
 import { TimeRuler } from './time-ruler';
 
@@ -24,9 +23,9 @@ type Props = {
 
 function useRound(timeline: Timeline, index: number) {
   const client = useWebSocketClient();
-  const cache = useRef(new Map<number, Promise<PlayerTimeline[]>>());
+  const cache = useRef(new Map<number, Promise<ReplayRound>>());
   const [retryCount, retry] = useState(0);
-  const [loaded, setLoaded] = useState<{ index: number; tracks?: PlayerTimeline[] }>();
+  const [loaded, setLoaded] = useState<{ index: number; data?: ReplayRound }>();
   useEffect(() => {
     let active = true;
     const requests = cache.current;
@@ -48,9 +47,9 @@ function useRound(timeline: Timeline, index: number) {
     };
     if (timeline.rounds[index]) {
       void get(index)
-        .then((tracks) => {
+        .then((data) => {
           if (!active) return;
-          setLoaded({ index, tracks });
+          setLoaded({ index, data });
           if (timeline.rounds[index + 1]) void get(index + 1).catch(() => requests.delete(index + 1));
         })
         .catch(() => {
@@ -64,8 +63,9 @@ function useRound(timeline: Timeline, index: number) {
     };
   }, [timeline, index, client, retryCount]);
   return {
-    tracks: timeline.rounds.length === 0 ? [] : loaded?.index === index ? loaded.tracks : undefined,
-    failed: loaded?.index === index && !loaded.tracks,
+    tracks: timeline.rounds.length === 0 ? [] : loaded?.index === index ? loaded.data?.tracks : undefined,
+    actions: loaded?.index === index ? loaded.data?.actions : undefined,
+    failed: loaded?.index === index && !loaded.data,
     retry: () => {
       setLoaded(undefined);
       retry(retryCount + 1);
@@ -89,14 +89,17 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, pick, jump, 
   const [highlight, setHighlight] = useState<Item>();
   const index = roundIndex(timeline, tick);
   const round = rounds[index];
-  const { tracks, failed, retry } = useRound(timeline, index);
+  const { tracks, actions, failed, retry } = useRound(timeline, index);
   const at = (v: number) => formatTime(v, rate);
   const clamp = (v: number) => Math.max(0, Math.min(total, Math.round(v)));
-  const seek = (v: number) => {
-    setPlaying(false);
-    setLimit(undefined);
-    setTick(clamp(v));
-  };
+  const seek = useCallback(
+    (v: number) => {
+      setPlaying(false);
+      setLimit(undefined);
+      setTick(Math.max(0, Math.min(total, Math.round(v))));
+    },
+    [total],
+  );
   const [previousJump, setPreviousJump] = useState(jump);
   if (previousJump !== jump) {
     setPreviousJump(jump);
@@ -161,8 +164,8 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, pick, jump, 
   const events = useMemo(() => timeline.events.filter((e) => e.roundNumber === round?.number), [timeline, round]);
   const list = useMemo(() => items.filter((e) => e.roundNumber === round?.number), [items, round]);
   const recent = list.findLastIndex((e) => e.tick <= tick);
-  const prev = items.findLast((e) => e.tick < tick);
-  const next = items.find((e) => e.tick > tick);
+  const prev = items.findLast((e) => isTimelineEvent(e) && e.tick < tick);
+  const next = items.find((e) => isTimelineEvent(e) && e.tick > tick);
   const mark = (edge: 'start' | 'end') => {
     setPlaying(false);
     setLimit(undefined);
@@ -179,11 +182,11 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, pick, jump, 
       e.isComposing
     )
       return;
-    if (
-      e.target instanceof HTMLElement &&
-      e.target.closest('input:not([type=range]),select,textarea,summary,[contenteditable=true]')
-    )
-      return;
+    if (e.target instanceof HTMLElement) {
+      if (e.target.matches('input[type=range]')) {
+        if (!['Space', 'KeyI', 'KeyO'].includes(e.code)) return;
+      } else if (e.target.closest('input,select,textarea,summary,[contenteditable=true]')) return;
+    }
     if (e.code === 'Space' && e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible')) return;
     switch (e.code) {
       case 'Escape':
@@ -226,6 +229,7 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, pick, jump, 
         <Radar
           timeline={timeline}
           tracks={tracks}
+          actions={actions}
           tick={tick}
           player={cut.player}
           events={list}
@@ -260,21 +264,20 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, pick, jump, 
           <button
             onClick={() => prev && seek(prev.tick)}
             disabled={!prev}
-            title={prev ? describeEvent(prev, rate, l) : l('prevEvent')}
+            aria-label={l('prevEvent')}
+            title={l('prevEvent')}
           >
             <StudioIcon name="previous" size={17} />
-            {l('prevEvent')}
           </button>
-          <button className="play" onClick={play} title={l('hotkeys')} aria-label={transportLabel}>
+          <button className="play" onClick={play} title={transportLabel} aria-label={transportLabel}>
             <StudioIcon name={playing ? 'pause' : 'play'} size={17} />
-            {transportLabel}
           </button>
           <button
             onClick={() => next && seek(next.tick)}
             disabled={!next}
-            title={next ? describeEvent(next, rate, l) : l('nextEvent')}
+            aria-label={l('nextEvent')}
+            title={l('nextEvent')}
           >
-            {l('nextEvent')}
             <StudioIcon name="next" size={17} />
           </button>
         </div>
@@ -324,7 +327,7 @@ export function Replay({ timeline, cut, setCut, items, all, toggle, pick, jump, 
         cut={cut}
         items={items}
         list={list}
-        highlighted={highlighted}
+        highlighted={highlight && items.includes(highlight) ? highlight : undefined}
         busy={busy}
         inspect={setHighlight}
         seek={seek}

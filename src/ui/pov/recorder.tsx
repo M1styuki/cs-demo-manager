@@ -271,6 +271,26 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
               </dd>
             </div>
             <div>
+              <dt>{l('timelineZoom')}</dt>
+              <dd>
+                <kbd>{l('wheel')}</kbd>
+                <kbd>{'−'}</kbd>
+                <kbd>{'+'}</kbd>
+              </dd>
+            </div>
+            <div>
+              <dt>{l('panTime')}</dt>
+              <dd>
+                <kbd>{'Shift'}</kbd> + <kbd>{l('wheel')}</kbd>
+              </dd>
+            </div>
+            <div>
+              <dt>{l('restoreZoom')}</dt>
+              <dd>
+                <kbd>{'0'}</kbd>
+              </dd>
+            </div>
+            <div>
               <dt>{l('resetMap')}</dt>
               <dd>
                 <kbd>{l('escapeKey')}</kbd>
