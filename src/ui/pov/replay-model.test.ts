@@ -10,6 +10,8 @@ import {
   laneMarkers,
   zoomAround,
   maximumZoom,
+  linearZoom,
+  selectionView,
   roundScores,
   timeScale,
   viewBounds,
@@ -112,6 +114,29 @@ describe('POV replay', () => {
     expect(markers[1].center).toBeLessThan(420);
     expect(markers[2].center).toBeGreaterThan(423);
     expect(markers[3].center).toBe(700);
+  });
+  it('changes pixels per second linearly, including fractional wheel input and direction reversals', () => {
+    let scale = 1;
+    const pixelsPerSecond = [];
+    for (let i = 0; i <= 8; i++) {
+      pixelsPerSecond.push((scale * 1200) / 60);
+      scale = linearZoom(scale, 1, 80);
+    }
+    expect(pixelsPerSecond).toEqual([20, 30, 40, 50, 60, 70, 80, 90, 100]);
+    expect(linearZoom(3.25, -0.5, 8)).toBe(3);
+    expect(linearZoom(1, -1, 8)).toBe(1);
+    expect(linearZoom(40, 1, 16)).toBe(16);
+    expect(linearZoom(linearZoom(1, 0.25, 10), 0.75, 10)).toBe(linearZoom(1, 1, 10));
+  });
+  it('fits a clip with space around its edges and leaves out selections from other rounds', () => {
+    expect(selectionView(0, 1000, 1500, 1600, 64)).toBeUndefined();
+    expect(selectionView(0, 1000, 250, 250, 64)).toBeUndefined();
+    const view = selectionView(0, 2000, 900, 1100, 64)!;
+    expect(view.center).toBe(1000);
+    const range = viewBounds(timeline, 0, view.factor, view.center, true, false);
+    expect(range.lo).toBeLessThan(900);
+    expect(range.hi).toBeGreaterThan(1100);
+    expect(selectionView(0, 2000, -100, 3000, 64)?.factor).toBe(1);
   });
   it('keeps the pointer at the same time during zoom and allows browsing away from playback', () => {
     for (const whole of [false, true]) {

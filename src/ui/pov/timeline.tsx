@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { formatTime, parseTime, type Cut, type Timeline } from 'csdm/common/pov';
+import { EventNotice } from './event-feed';
 import { Replay } from './replay';
 import { eventAction, isWorldEvent, forPlayer, type Item } from './replay-model';
 import { usePovLabel } from './use-pov-label';
@@ -48,18 +49,26 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
     setJump({ tick: start });
     setPicking(false);
   };
+  const inEvent = options.find((k) => k.index === first);
+  const outEvent = options.find((k) => k.index === last);
+  const range =
+    inEvent && outEvent && inEvent.tick <= outEvent.tick && lead && tail && +lead >= 0 && +tail >= 0
+      ? { start: inEvent.tick - Math.round(Number(lead) * rate), end: outEvent.tick + Math.round(Number(tail) * rate) }
+      : undefined;
   const apply = () => {
-    const a = options.find((k) => k.index === first);
-    const b = options.find((k) => k.index === last);
-    if (!a || !b || a.tick > b.tick || !lead || !tail || +lead < 0 || +tail < 0) {
+    if (!range) {
       setError(l('notReady'));
       return;
     }
-    change(a.tick - Math.round(Number(lead) * rate), b.tick + Math.round(Number(tail) * rate));
+    change(range.start, range.end);
   };
-  function boundary(edge: 'start' | 'end') {
+  function boundary(edge: 'start' | 'end', mark: () => void) {
     const value = cut[edge];
-    const commit = (v: number) => {
+    const commit = (field: HTMLInputElement) => {
+      if (field.value === field.defaultValue) return;
+      const input = field.value.trim();
+      field.value = field.defaultValue;
+      const v = ticks ? (/^\d+$/.test(input) ? Number(input) : Number.NaN) : parseTime(input, rate);
       if (!Number.isSafeInteger(v) || v < 0 || v > total) {
         setError(l('invalid'));
         return;
@@ -71,8 +80,17 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
     };
     const name = l(edge === 'start' ? 'in' : 'out');
     return (
-      <label data-boundary={edge}>
-        <strong>{name}</strong>
+      <div data-boundary={edge} role="group" aria-label={name}>
+        <button
+          onClick={mark}
+          data-tip={l(edge === 'start' ? 'markStart' : 'markEnd')}
+          data-key={edge === 'start' ? 'I' : 'O'}
+          aria-label={l(edge === 'start' ? 'markStart' : 'markEnd')}
+          aria-keyshortcuts={edge === 'start' ? 'I' : 'O'}
+        >
+          <StudioIcon name={edge} size={16} />
+          <span>{name}</span>
+        </button>
         <input
           className="pov-field"
           key={String(ticks) + value}
@@ -82,17 +100,16 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
           defaultValue={ticks ? String(value) : formatTime(value, rate)}
           onFocus={(e) => e.target.select()}
           onKeyDown={(e) => {
-            if (e.key === 'Escape') e.currentTarget.value = e.currentTarget.defaultValue;
-            if (e.key === 'Enter' || e.key === 'Escape') e.currentTarget.blur();
+            if (e.nativeEvent.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;
+            e.preventDefault();
+            const field = e.currentTarget;
+            if (e.key === 'Enter') commit(field);
+            else field.value = field.defaultValue;
+            field.blur();
           }}
-          onBlur={(e) => {
-            const input = e.target.value.trim();
-            const tick = ticks && /^\d+$/.test(input) ? Number(input) : ticks ? Number.NaN : parseTime(input, rate);
-            e.target.value = e.target.defaultValue;
-            commit(tick);
-          }}
+          onBlur={(e) => commit(e.currentTarget)}
         />
-      </label>
+      </div>
     );
   }
   const toggle = () => {
@@ -133,51 +150,55 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
           setError('');
           setCut(value);
         }}
-      />
-      <div data-cut="">
-        <select
-          className="pov-field"
-          title={l('switchUnits')}
-          aria-label={l('switchUnits')}
-          value={ticks ? 'ticks' : 'time'}
-          onChange={(e) => setTicks(e.target.value === 'ticks')}
-        >
-          <option value="time">{l('time')}</option>
-          <option value="ticks">{l('tick')}</option>
-        </select>
-        {boundary('start')}
-        {boundary('end')}
-        <span className="pov-duration" data-empty={!cut.start && !cut.end}>
-          {!cut.start && !cut.end ? (
-            l('noSelection')
-          ) : cut.end <= cut.start ? (
-            l('needEnd')
-          ) : (
-            <>
-              <span>{l('length')}</span>
-              {Math.max(0, (cut.end - cut.start) / rate).toFixed(3)} s
-            </>
-          )}
-        </span>
-        {(cut.start > 0 || cut.end > 0) && (
-          <button
-            type="button"
-            data-reset-cut=""
-            onClick={() => {
-              setCut({ ...cut, start: 0, end: 0 });
-              setError('');
-            }}
-            title={l('clearRange')}
-          >
-            {l('clearRange')}
-          </button>
+      >
+        {(mark, preview) => (
+          <div data-cut="">
+            <select
+              className="pov-field"
+              title={l('switchUnits')}
+              aria-label={l('switchUnits')}
+              value={ticks ? 'ticks' : 'time'}
+              onChange={(e) => setTicks(e.target.value === 'ticks')}
+            >
+              <option value="time">{l('time')}</option>
+              <option value="ticks">{l('tick')}</option>
+            </select>
+            {boundary('start', () => mark('start'))}
+            {boundary('end', () => mark('end'))}
+            <span className="pov-duration" data-empty={!cut.start && !cut.end} title={l('length')}>
+              <StudioIcon name="clock" size={15} />
+              {!cut.start && !cut.end ? (
+                l('noSelection')
+              ) : cut.end <= cut.start ? (
+                l('needEnd')
+              ) : (
+                <>{Math.max(0, (cut.end - cut.start) / rate).toFixed(3)} s</>
+              )}
+            </span>
+            {preview}
+            <button
+              type="button"
+              disabled={!cut.start && !cut.end}
+              aria-label={l('clearRange')}
+              data-reset-cut=""
+              onClick={() => {
+                setCut({ ...cut, start: 0, end: 0 });
+                setError('');
+              }}
+              data-tip={l('clearRange')}
+            >
+              <StudioIcon name="undo" size={16} />
+            </button>
+            {children}
+          </div>
         )}
-        {children}
-      </div>
+      </Replay>
       {!picking && issue}
       {picking && (
-        <StudioDialog title={l('moreEvents')} close={closePicker}>
+        <StudioDialog icon="clip" title={l('moreEvents')} close={closePicker}>
           <form
+            data-picker=""
+            onChange={() => setError('')}
             onSubmit={(e) => {
               e.preventDefault();
               apply();
@@ -209,26 +230,41 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
                 {options.length} {l('eventCount')}
               </span>
             </div>
-            {(['first', 'last'] as const).map((edge) => (
-              <label key={edge}>
-                {l(edge)}
-                <select
-                  className="pov-field flex-1"
-                  value={edge === 'first' ? first : last}
-                  onChange={(e) => {
-                    if (edge === 'first') setFirst(e.target.value);
-                    setLast(e.target.value);
-                  }}
-                >
-                  <option value="">{l('selectEvent')}</option>
-                  {options.map((k) => (
-                    <option key={k.index} value={k.index}>
-                      {describe(k)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
+            {(['first', 'last'] as const).map((edge) => {
+              const active = edge === 'first' ? inEvent : outEvent;
+              return (
+                <label key={edge}>
+                  {l(edge)}
+                  <span data-event-select="">
+                    {active ? (
+                      <>
+                        <time>{formatTime(active.tick, rate)}</time>
+                        <EventNotice event={active} player={cut.player} />
+                      </>
+                    ) : (
+                      <span>{l('selectEvent')}</span>
+                    )}
+                    <StudioIcon name="down" size={15} />
+                    <select
+                      aria-label={l(edge)}
+                      className="pov-field flex-1"
+                      value={edge === 'first' ? first : last}
+                      onChange={(e) => {
+                        if (edge === 'first') setFirst(e.target.value);
+                        setLast(e.target.value);
+                      }}
+                    >
+                      <option value="">{l('selectEvent')}</option>
+                      {options.map((k) => (
+                        <option key={k.index} value={k.index}>
+                          {describe(k)}
+                        </option>
+                      ))}
+                    </select>
+                  </span>
+                </label>
+              );
+            })}
             <div className="flex items-center gap-16">
               <label className="min-w-0 flex-1">
                 {l('before')}
@@ -254,9 +290,22 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
               </label>
             </div>
             {issue}
-            <button type="submit" className="pov-primary">
-              {l('apply')}
-            </button>
+            <div data-picker-apply="" className="flex items-center justify-between gap-12">
+              <span title={l('rangePreview')}>
+                {range &&
+                  (range.start < 0 || range.end > total || range.start >= range.end ? (
+                    <small>{l('invalid')}</small>
+                  ) : (
+                    <time>
+                      {formatTime(range.start, rate)} – {formatTime(range.end, rate)}
+                    </time>
+                  ))}
+              </span>
+              <button type="submit" className="pov-primary">
+                <StudioIcon name="check" size={16} />
+                {l('apply')}
+              </button>
+            </div>
           </form>
         </StudioDialog>
       )}

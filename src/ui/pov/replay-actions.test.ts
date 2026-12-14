@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { Activation, ReplayActions } from 'csdm/common/pov';
-import { indexActions, shotsAt, utilityAt, mapProjection, radarSize } from './replay-actions';
+import { fireCells, isTurn, indexActions, shotsAt, utilityAt, mapProjection, radarSize } from './replay-actions';
 
 function point(tick: number) {
   return { tick, x: tick, y: 2 * tick, z: 0 };
@@ -63,6 +63,14 @@ describe('POV radar', () => {
     expect(utilityAt(index, 1299).effects[0].remaining).toBe(1 / 64);
     expect(utilityAt(index, 1300).effects).toHaveLength(0);
   });
+  it('keeps a stationary item visible until the recorded activation without inventing a long trail', () => {
+    const index = createIndex({
+      flights: [{ kind: 'smoke', id: 'held', positions: [3, 4, 5, 910].map(point) }],
+      activations: [{ kind: 'smoke', id: 'held', ...point(120) }],
+    });
+    expect(utilityAt(index, 119).flights[0].points).toEqual([point(5)]);
+    expect(utilityAt(index, 120).flights).toHaveLength(0);
+  });
   it('uses the recorded outline until it is extinguished and tolerates missing action data', () => {
     const points = [0, 0, 6, 0, 6, 3];
     const index = createIndex({
@@ -77,8 +85,31 @@ describe('POV radar', () => {
       ],
     });
     expect(utilityAt(index, 3).fires).toHaveLength(0);
-    expect(utilityAt(index, 27).fires).toEqual([{ points, z: 3, center: { x: 4, y: 1 } }]);
+    expect(utilityAt(index, 27).fires).toEqual([
+      { points, z: 3, age: 23 / 64, remaining: 1 / 64, center: { x: 4, y: 1 } },
+    ]);
     expect(utilityAt(index, 28).fires).toHaveLength(0);
     expect(utilityAt(indexActions(undefined, 64), 28)).toEqual({ flights: [], effects: [], fires: [] });
+  });
+
+  it('keeps flame origins inside a contour at negative and positive coordinates', () => {
+    const hull = [-170, -120, 140, -120, -170, 190];
+    const cells = fireCells(hull);
+    expect(cells.length).toBeGreaterThan(20);
+    for (const { x, y } of cells) {
+      expect(x).toBeGreaterThanOrEqual(-170);
+      expect(y).toBeGreaterThanOrEqual(-120);
+      expect(x + y).toBeLessThanOrEqual(20);
+    }
+    expect(fireCells(hull)).toEqual(cells);
+    expect(fireCells([0, 0, 1, 1, Number.NaN, 3])).toEqual([]);
+    expect(fireCells([-1e8, -1e8, 1e8, -1e8, 0, 1e8]).length).toBeLessThanOrEqual(121);
+  });
+  it('only accents visible, abrupt changes in a sampled path', () => {
+    const a = { x: 5, y: 3 },
+      b = { x: 9, y: 3 };
+    expect(isTurn(a, b, { x: 9, y: 6 })).toBe(true);
+    expect(isTurn(a, b, { x: 9, y: 3.2 })).toBe(false);
+    expect(isTurn(a, b, { x: 13, y: 4 })).toBe(false);
   });
 });

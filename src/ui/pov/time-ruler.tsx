@@ -8,6 +8,8 @@ import {
   eventKind,
   isTimelineEvent,
   laneMarkers,
+  linearZoom,
+  selectionView,
   zoomAround,
   maximumZoom,
   roundScores,
@@ -20,6 +22,7 @@ import {
 } from './replay-model';
 
 type Props = {
+  children: React.ReactNode;
   timeline: Timeline;
   tick: number;
   cut: Cut;
@@ -54,6 +57,24 @@ type PinsProps = {
   seek: Props['seek'];
 };
 
+// One tab stop per group keeps long matches navigable. Up and down follow
+// chronological order, even when adjacent icons sit on different sides of the rail.
+// Left/right remain available for the editor's seek and trim shortcuts.
+function browseRail(event: React.KeyboardEvent<HTMLDivElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
+  const target = event.target;
+  if (!(target instanceof HTMLButtonElement)) return;
+  const selector = target.hasAttribute('data-event-tick') ? '[data-event-tick]' : '[data-round-label]';
+  if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+  const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(selector)];
+  const at = buttons.indexOf(target);
+  if (at < 0) return;
+  event.preventDefault();
+  const next =
+    event.key === 'Home' ? 0 : event.key === 'End' ? buttons.length - 1 : at + (event.key === 'ArrowUp' ? -1 : 1);
+  buttons[next]?.focus({ preventScroll: true });
+}
+
 // A moving playhead doesn't require re-rendering hundreds of stationary event icons.
 const TimelinePins = React.memo(function TimelinePins({
   layout,
@@ -66,6 +87,8 @@ const TimelinePins = React.memo(function TimelinePins({
 }: PinsProps) {
   const l = usePovLabel();
   const { markers, step, gap, railY, pad, height, size } = layout;
+  const [focusedPin, setFocusedPin] = useState<Item>();
+  const tabPin = markers.find(({ item }) => item === (focusedPin ?? focus)) ?? markers[0];
   const offset = (row: number) => (row % 2 === 0 ? 1 : -1) * (pad + (Math.floor(row / 2) + 0.5) * step);
   return (
     <>
@@ -105,6 +128,7 @@ const TimelinePins = React.memo(function TimelinePins({
 
             <button
               data-caption=""
+              tabIndex={tabPin?.item === item ? 0 : -1}
               data-own={own}
               data-kind={kind}
               data-lane={row}
@@ -112,11 +136,15 @@ const TimelinePins = React.memo(function TimelinePins({
               data-event-tick={item.tick}
               style={{ left: center, width: Math.max(1, gap - 1), height: step - 1, top: railY + offset(row) }}
               aria-label={describeEvent(item, rate, l)}
-              onFocus={() => inspect(item)}
-              onBlur={() => inspect()}
-              onPointerEnter={() => {
+              onFocus={() => {
+                setFocusedPin(item);
                 inspect(item);
               }}
+              onBlur={() => {
+                setFocusedPin(undefined);
+                inspect();
+              }}
+              onPointerEnter={() => inspect(item)}
               onPointerLeave={() => inspect()}
               onClick={() => seek(item.tick)}
             >
@@ -133,12 +161,25 @@ const TimelinePins = React.memo(function TimelinePins({
   );
 });
 
-export function TimeRuler({ timeline, tick, cut, items, list, highlighted, busy, inspect, seek, setCut }: Props) {
+export function TimeRuler({
+  children,
+  timeline,
+  tick,
+  cut,
+  items,
+  list,
+  highlighted,
+  busy,
+  inspect,
+  seek,
+  setCut,
+}: Props) {
   const l = usePovLabel();
   const { rounds, tickrate: rate, tickCount: total } = timeline;
   const [whole, setWhole] = useState(false);
   const [zoom, setZoom] = useState<{ factor: number; center: number; at?: number }>({ factor: 1, center: 0 });
   const [hover, setHover] = useState<number>();
+  const [focusedRound, setFocusedRound] = useState<number>();
   const [chooseRound, setChooseRound] = useState(false);
   const [width, setWidth] = useState(1024);
   const currentRound = useRef<HTMLButtonElement>(null);
@@ -149,15 +190,31 @@ export function TimeRuler({ timeline, tick, cut, items, list, highlighted, busy,
   const { start, end } = viewBounds(timeline, tick, 1, 0, whole);
   const limit = maximumZoom(end - start, rate);
   const scale = Math.min(zoom.factor, limit);
-  const factorLabel = Number(scale.toFixed(scale < 10 ? 2 : scale < 100 ? 1 : 0));
   const view = viewBounds(timeline, tick, scale, zoom.center, whole, zoom.at !== tick);
   const { lo, hi } = view;
   const inView = tick >= lo && tick <= hi;
-  const wheelDelta = useRef(0);
-  const changeScale = (factor: number, anchor?: number, fraction?: number) => {
-    const next = Math.min(limit, Math.max(1, factor));
-    const center = anchor === undefined ? (inView ? tick : (lo + hi) / 2) : zoomAround(view, next, anchor, fraction);
-    setZoom({ factor: next, center, at: tick });
+  const needsWhole = cut.start < start || cut.end > end;
+  const fit = selectionView(needsWhole ? 0 : start, needsWhole ? timeline.tickCount : end, cut.start, cut.end, rate);
+  const showView = (next: { factor: number; center: number }) => {
+    setZoom({ ...next, at: tick });
+    setHover(undefined);
+    inspect();
+  };
+  const stepZoom = (steps: number, fraction?: number, markerTick?: number) => {
+    setZoom((previous) => {
+      const previousScale = Math.min(limit, previous.factor);
+      const factor = linearZoom(previousScale, steps, limit);
+      if (factor === previousScale) return previous;
+      const bounds = viewBounds(timeline, tick, previousScale, previous.center, whole, previous.at !== tick);
+      const currentInView = tick >= bounds.lo && tick <= bounds.hi;
+      const center =
+        fraction === undefined
+          ? currentInView
+            ? tick
+            : (bounds.lo + bounds.hi) / 2
+          : zoomAround(bounds, factor, markerTick ?? bounds.lo + fraction * (bounds.hi - bounds.lo), fraction);
+      return { factor, center, at: tick };
+    });
     setHover(undefined);
     inspect();
   };
@@ -183,17 +240,11 @@ export function TimeRuler({ timeline, tick, cut, items, list, highlighted, busy,
       if (scale > 1) panTo((lo + hi) / 2 + (delta * (hi - lo)) / width);
       return;
     }
-    if (delta * wheelDelta.current < 0) wheelDelta.current = 0;
-    wheelDelta.current += delta;
-    if (Math.abs(wheelDelta.current) < (event.ctrlKey ? 4 : 40)) return;
-    wheelDelta.current = 0;
-    const factor = delta < 0 ? scale * 2 : scale / 2;
-    if ((factor < 1 && scale === 1) || (factor > limit && scale === limit)) return;
+    if (!delta) return;
     const marker = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-event-tick]') : null;
     const box = rail.current.getBoundingClientRect();
     const fraction = Math.max(0, Math.min(1, (event.clientX - box.left) / Math.max(1, box.width)));
-    const anchor = marker ? Number(marker.dataset.eventTick) : lo + fraction * (hi - lo);
-    changeScale(factor, anchor, fraction);
+    stepZoom(-delta / (event.ctrlKey ? 18 : 100), fraction, marker ? Number(marker.dataset.eventTick) : undefined);
   });
   const shortcuts = useEffectEvent((e: KeyboardEvent) => {
     if (
@@ -208,9 +259,9 @@ export function TimeRuler({ timeline, tick, cut, items, list, highlighted, busy,
         e.target.closest('input:not([type=range]),select,textarea,[contenteditable=true]'))
     )
       return;
-    if (e.key === '+' || e.key === '=') changeScale(scale * 2);
-    else if (e.key === '-') changeScale(scale / 2);
-    else if (e.key === '0') changeScale(1);
+    if (e.key === '+' || e.key === '=') stepZoom(1);
+    else if (e.key === '-') stepZoom(-1);
+    else if (e.key === '0') showView({ factor: 1, center: tick });
     else return;
     e.preventDefault();
   });
@@ -241,7 +292,18 @@ export function TimeRuler({ timeline, tick, cut, items, list, highlighted, busy,
   const recent = list.findLast((e) => e.tick <= tick && isTimelineEvent(e));
   const focus = highlighted && isTimelineEvent(highlighted) ? highlighted : recent;
   const profile = timeline.players.find((p) => p.steamId === cut.player);
-  const hoverRound = hover === undefined ? undefined : rounds[roundIndex(timeline, hover)];
+  const tabRound = sections.find((s) => s.show && s.i === (focusedRound ?? index)) ?? sections.find((s) => s.show);
+  // Staggered icons can be several seconds away from their true position on a dense timeline.
+  const preview = highlighted && isTimelineEvent(highlighted) ? highlighted.tick : hover;
+  const popupMargin = whole ? 92 : 51;
+  const popup =
+    preview !== undefined && preview >= lo && preview <= hi
+      ? {
+          left: popupLeft(preview, popupMargin),
+          tick: preview,
+          round: whole ? rounds[roundIndex(timeline, preview)] : undefined,
+        }
+      : undefined;
   useLayoutEffect(() => {
     const element = rail.current;
     if (!element) return;
@@ -329,91 +391,110 @@ export function TimeRuler({ timeline, tick, cut, items, list, highlighted, busy,
   return (
     <>
       <div className="round-nav">
-        <button
-          onClick={() => goRound(index - 1)}
-          disabled={index === 0}
-          title={l('prevRound')}
-          aria-label={l('prevRound')}
-        >
-          <StudioIcon name="left" size={17} />
-        </button>
-        <button
-          data-round-select=""
-          onClick={showRounds}
-          title={l('roundPicker')}
-          disabled={!round}
-          aria-haspopup="dialog"
-        >
-          {round ? roundName(round.number, l) : l('rounds')}
-          <StudioIcon name="down" size={15} />
-        </button>
-        <button
-          disabled={index >= rounds.length - 1}
-          onClick={() => goRound(index + 1)}
-          aria-label={l('nextRound')}
-          title={l('nextRound')}
-        >
-          <StudioIcon name="right" size={17} />
-        </button>
-        {!inView && (
-          <button data-recenter="" aria-label={l('locateTime')} title={l('locateTime')} onClick={() => panTo(tick)}>
-            <StudioIcon name="focus" size={18} />
+        <div data-nav-rounds="" className="flex items-center">
+          <button
+            onClick={() => goRound(index - 1)}
+            disabled={index === 0}
+            data-tip={l('prevRound')}
+            aria-label={l('prevRound')}
+          >
+            <StudioIcon name="left" size={17} />
           </button>
-        )}
-        <div className="scale-tools" role="group" aria-label={l('scope')}>
-          <button aria-pressed={!whole} onClick={() => setMode(false)}>
-            {l('roundView')}
+          <button
+            data-round-select=""
+            onClick={showRounds}
+            data-tip={l('roundPicker')}
+            disabled={!round}
+            aria-haspopup="dialog"
+          >
+            {round ? roundName(round.number, l) : l('rounds')}
+            <StudioIcon name="down" size={15} />
           </button>
-          <button aria-pressed={whole} onClick={() => setMode(true)}>
-            {l('matchView')}
+          <button
+            disabled={index >= rounds.length - 1}
+            onClick={() => goRound(index + 1)}
+            aria-label={l('nextRound')}
+            data-tip={l('nextRound')}
+          >
+            <StudioIcon name="right" size={17} />
           </button>
+          {!inView && (
+            <button
+              data-recenter=""
+              aria-label={l('locateTime')}
+              data-tip={l('locateTime')}
+              onClick={() => panTo(tick)}
+            >
+              <StudioIcon name="focus" size={18} />
+            </button>
+          )}
         </div>
-        <div data-zoom="" role="group" aria-label={l('timelineZoom')}>
-          <button
-            onClick={() => changeScale(scale / 2)}
-            disabled={scale === 1}
-            title={l('zoomOut')}
-            aria-label={l('zoomOut')}
-          >
-            <StudioIcon name="minus" size={16} />
-          </button>
-          <input
-            type="range"
-            min={0}
-            max={Math.log2(limit)}
-            step={0.125}
-            value={Math.log2(scale)}
-            aria-label={l('timelineZoom')}
-            aria-valuetext={factorLabel + '×'}
-            disabled={limit === 1}
-            style={{ backgroundSize: (Math.log2(scale) * 100) / Math.max(1, Math.log2(limit)) + '% 2px' }}
-            onChange={(e) => changeScale(2 ** Number(e.target.value))}
-          />
-          <button
-            onClick={() => changeScale(scale * 2)}
-            disabled={scale >= limit}
-            title={l('center')}
-            aria-label={l('center')}
-          >
-            <StudioIcon name="add" size={16} />
-          </button>
-          <button
-            data-factor=""
-            disabled={scale === 1}
-            onClick={() => changeScale(1)}
-            title={l('restoreZoom')}
-            aria-label={l('restoreZoom')}
-          >
-            {factorLabel}×
-          </button>
+        {children}
+        <div data-scope="" className="flex items-center">
+          <div className="scale-tools" role="group" aria-label={l('scope')}>
+            <button aria-pressed={!whole} onClick={() => setMode(false)}>
+              {l('roundView')}
+            </button>
+            <button aria-pressed={whole} onClick={() => setMode(true)}>
+              {l('matchView')}
+            </button>
+          </div>
+          <div data-zoom="" role="group" aria-label={l('timelineZoom')}>
+            <button
+              onClick={() => stepZoom(-1)}
+              disabled={scale <= 1}
+              data-tip={l('zoomOut')}
+              data-key="−"
+              aria-label={l('zoomOut')}
+            >
+              <StudioIcon name="zoomOut" size={17} />
+            </button>
+            <button
+              onClick={() => stepZoom(1)}
+              disabled={scale >= limit}
+              data-tip={l('center')}
+              data-key="+"
+              aria-label={l('center')}
+            >
+              <StudioIcon name="zoomIn" size={17} />
+            </button>
+            <button
+              data-fit-cut=""
+              onClick={() => {
+                if (fit) {
+                  if (needsWhole) setWhole(true);
+                  showView(fit);
+                }
+              }}
+              disabled={!fit}
+              data-tip={l('zoom')}
+              aria-label={l('zoom')}
+            >
+              <StudioIcon name="fitCut" size={17} />
+            </button>
+            <button
+              data-reset-zoom=""
+              disabled={scale === 1}
+              onClick={() => showView({ factor: 1, center: tick })}
+              data-tip={l('restoreZoom')}
+              data-key="0"
+              aria-label={l('restoreZoom')}
+            >
+              <StudioIcon name="fit" size={17} />
+            </button>
+          </div>
         </div>
       </div>
       <div
         className="ruler"
         ref={rail}
         data-full={whole}
+        data-zoomed={scale > 1}
+        data-view-start={lo}
+        data-view-end={hi}
         data-compact={compact}
         style={{ height, '--rail-y': railY + 'px' } as React.CSSProperties}
+        onKeyDown={browseRail}
         onPointerDown={down}
         onPointerMove={move}
         onLostPointerCapture={() => {
@@ -428,9 +509,11 @@ export function TimeRuler({ timeline, tick, cut, items, list, highlighted, busy,
           {labels.map(({ tick: value, label }) => {
             const edge = ((value - lo) * width) / (hi - lo);
             const align = edge < 26 ? 'start' : width - edge < 26 ? 'end' : undefined;
+            // Hide the entire timestamp if the preview covers any part of it.
+            const clear = !popup || Math.abs(popup.left - edge) > popupMargin + label.length * (align ? 8 : 4);
             return (
               <i key={value} style={{ left: pct(value) }} data-major={!!label}>
-                {label && <time data-align={align}>{label}</time>}
+                {label && clear && <time data-align={align}>{label}</time>}
               </i>
             );
           })}
@@ -478,6 +561,9 @@ export function TimeRuler({ timeline, tick, cut, items, list, highlighted, busy,
             show && (
               <button
                 data-round-label=""
+                tabIndex={tabRound?.i === i ? 0 : -1}
+                onFocus={() => setFocusedRound(i)}
+                onBlur={() => setFocusedRound(undefined)}
                 data-short={short}
                 key={r.number}
                 aria-current={index === i}
@@ -514,18 +600,18 @@ export function TimeRuler({ timeline, tick, cut, items, list, highlighted, busy,
             }}
           />
         )}
-        {hover !== undefined && hover >= lo && hover <= hi && (
+        {popup && (
           <>
-            <i data-guide="" aria-hidden="true" style={{ left: pct(hover) }} />
-            <time data-hover-time="" style={{ left: popupLeft(hover, whole ? 92 : 51) }}>
-              {whole && hoverRound && <span>{roundName(hoverRound.number, l)}</span>}
-              {at(hover)}
+            <i data-guide="" aria-hidden="true" style={{ left: pct(popup.tick) }} />
+            <time data-hover-time="" style={{ left: popup.left }}>
+              {popup.round && <span>{roundName(popup.round.number, l)}</span>}
+              {at(popup.tick)}
             </time>
           </>
         )}
       </div>
       {chooseRound && (
-        <StudioDialog title={l('roundPicker')} close={() => setChooseRound(false)}>
+        <StudioDialog icon="grid" title={l('roundPicker')} close={() => setChooseRound(false)}>
           <div data-round-summary="">
             <span>
               {l('pov')}
@@ -536,26 +622,32 @@ export function TimeRuler({ timeline, tick, cut, items, list, highlighted, busy,
             </span>
           </div>
           <div data-round-choice="">
-            {rounds.map((r, i) => (
-              <button
-                key={r.number}
-                ref={i === index ? currentRound : undefined}
-                aria-current={i === index}
-                onClick={() => goRound(i)}
-                title={roundName(r.number, l) + ' · ' + at(r.startTick) + ' – ' + at(r.endTick)}
-              >
-                <strong>{roundName(r.number, l)}</strong>
-                <time>{at(r.startTick).slice(0, -4)}</time>
-                <span data-kills={(counts.get(r.number)?.kills ?? 0) > 0}>
-                  <EliminationIcon size={15} />
-                  {counts.get(r.number)?.kills ?? 0}
-                </span>
-                <span data-deaths="">
-                  <EliminationIcon death={true} size={15} />
-                  {counts.get(r.number)?.deaths ?? 0}
-                </span>
-              </button>
-            ))}
+            {rounds.map((r, i) => {
+              const { kills, deaths } = counts.get(r.number) ?? { kills: 0, deaths: 0 };
+              return (
+                <button
+                  data-multi={kills >= 3}
+                  aria-label={[roundName(r.number, l), kills + ' ' + l('kills'), deaths + ' ' + l('deaths')].join(
+                    ' · ',
+                  )}
+                  key={r.number}
+                  ref={i === index ? currentRound : undefined}
+                  aria-current={i === index}
+                  onClick={() => goRound(i)}
+                  title={roundName(r.number, l) + ' · ' + at(r.startTick) + ' – ' + at(r.endTick)}
+                >
+                  <strong>{roundName(r.number, l)}</strong>
+                  <time>{at(r.startTick).slice(0, -4)}</time>
+                  <span data-kills={kills > 0}>
+                    {Array.from({ length: Math.min(kills, 5) }, (_, n) => (
+                      <EliminationIcon key={n} size={14} />
+                    ))}
+                    {kills > 5 && <>+{kills - 5}</>}
+                  </span>
+                  <span data-deaths="">{deaths > 0 && <EliminationIcon death={true} size={14} />}</span>
+                </button>
+              );
+            })}
           </div>
         </StudioDialog>
       )}

@@ -35,7 +35,7 @@ export function EventNotice({ event: e, player }: NoticeProps) {
     return (
       <span data-notice="" data-kind={e.kind} aria-label={eventAction(e, l)}>
         {e.name && (
-          <b data-team={e.kind === 'defuse' ? 'ct' : 't'} data-pov={e.player === player}>
+          <b data-tip="" data-team={e.kind === 'defuse' ? 'ct' : 't'} data-pov={e.player === player}>
             {e.name}
           </b>
         )}
@@ -50,13 +50,13 @@ export function EventNotice({ event: e, player }: NoticeProps) {
   const symbol = (e.icon && icons.get(e.icon)) || symbols.get('elimination');
   return (
     <span data-notice="" data-kind={eventKind(e, player)}>
-      <b data-team={side(e.side)} data-pov={e.player === player}>
+      <b data-tip="" data-team={side(e.side)} data-pov={e.player === player}>
         {isWorldEvent(e) ? l('world') : e.name || '—'}
       </b>
       {e.assist && (
         <span data-assist="">
           <span aria-hidden="true">{'+'}</span>
-          <b data-helper="" data-team={side(e.assistSide)}>
+          <b data-tip="" data-helper="" data-team={side(e.assistSide)}>
             {e.assist}
           </b>
         </span>
@@ -65,7 +65,7 @@ export function EventNotice({ event: e, player }: NoticeProps) {
         {symbol ? <img alt="" src={symbol} /> : <EliminationIcon size={16} />}
         {e.headshot && <img src={symbols.get('headshot')} alt={l('hs')} />}
       </span>
-      <b data-team={side(e.victimSide)} data-pov={e.victim === player}>
+      <b data-tip="" data-team={side(e.victimSide)} data-pov={e.victim === player}>
         {e.victimName || '—'}
       </b>
     </span>
@@ -145,7 +145,7 @@ export function EventFeed({
             {l('all')}
           </button>
         </div>
-        <button data-pick="" aria-label={l('moreEvents')} onClick={() => pick(detail)} title={l('moreEvents')}>
+        <button data-pick="" aria-label={l('moreEvents')} onClick={() => pick(detail)} data-tip={l('moreEvents')}>
           <StudioIcon name="clip" size={17} />
         </button>
       </header>

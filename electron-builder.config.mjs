@@ -42,6 +42,7 @@ const config = {
     role: 'Viewer',
   },
   win: {
+    icon: 'build-assets/pov-studio.ico',
     target: {
       target: 'nsis',
       arch: ['x64'],

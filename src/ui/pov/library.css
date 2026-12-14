@@ -1,0 +1,474 @@
+/* The same browser is used on the start page and in the replay drawer. */
+.pov-shell [data-catalog] {
+  --library-gap: clamp(22px, 3vw, 54px);
+  display: grid;
+  grid-template-columns: clamp(194px, 18vw, 292px) minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0 var(--pov-pad) var(--pov-pad) 10px;
+}
+[data-catalog] nav,
+[data-browser] {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+[data-catalog] nav {
+  gap: 12px;
+  padding: 14px 12px 13px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #1c1e27, #181a21 62%);
+  box-shadow: var(--pov-shadow);
+}
+.pov-shell :is([data-sources], .pov-files, [data-drawer-sources]) {
+  scrollbar-width: thin;
+  scrollbar-color: #434552 transparent;
+  overflow: auto;
+  min-height: 0;
+}
+[data-sources] {
+  flex: 1;
+}
+.pov-shell :is([data-sources] > button, [data-source] button:first-child) {
+  justify-content: flex-start;
+  padding: 0 11px;
+  height: 39px;
+  width: 100%;
+  min-width: 0;
+  color: #c5c9d6;
+  font-size: 13px;
+  font-weight: 545;
+  gap: 10px;
+  margin-block: 1px;
+  border-radius: 8px;
+}
+.pov-shell [data-sources] [data-everything] {
+  height: 41px;
+  font-size: 14px;
+}
+.pov-shell [data-sources] small {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--pov-dim);
+  font-variant-numeric: tabular-nums;
+}
+.pov-shell [data-sources] [aria-pressed='true'] {
+  background: linear-gradient(112deg, #baacff21, #aa98ff10);
+  color: #d3caff;
+}
+.pov-shell [data-sources] [aria-pressed='true'] small {
+  color: var(--pov-accent);
+}
+.pov-shell [data-sources] h2 {
+  font-size: 12px;
+  font-weight: 550;
+  margin: 26px 10px 7px;
+  color: #949aaa;
+}
+[data-sources] [data-thumbnail] {
+  width: 23px;
+  height: 23px;
+  border-radius: 6px;
+}
+.pov-folders [data-source] {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.pov-folders [data-source] button:last-child {
+  color: var(--pov-dim);
+  width: 26px;
+  height: 28px;
+  flex: none;
+}
+.pov-shell [data-source] button:last-child:hover:not(:disabled) {
+  color: var(--pov-red);
+  background-color: #ff907b12;
+}
+.pov-shell [data-catalog] nav > .pov-primary {
+  width: 100%;
+  height: 39px;
+}
+[data-catalog] [data-browser] {
+  margin-left: var(--library-gap);
+  padding: 8px max(3px, calc(var(--library-gap) - var(--pov-pad))) 0 0;
+}
+.pov-shell [data-browser] header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+}
+.pov-shell [data-browser] header h1 {
+  font-size: clamp(21px, 1.85vw, 30px);
+  letter-spacing: 0.2px;
+  margin-right: auto;
+  font-weight: 655;
+}
+.pov-shell [data-browser] header .pov-count {
+  font-size: 13px;
+  line-height: 23px;
+  padding-inline: 8px;
+}
+.pov-shell [data-browser] .pov-search {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--pov-dim);
+  padding: 0 9px 0 12px;
+  width: clamp(220px, 23vw, 410px);
+  background: #1c1e26;
+}
+.pov-shell .pov-search:focus-within {
+  box-shadow: inset 0 0 0 1px #b1a2ff8a;
+  background: #20222b;
+}
+.pov-search input {
+  outline: 0;
+  min-width: 0;
+  flex: 1;
+  color: var(--pov-ink);
+  background: none;
+}
+.pov-search input:focus-visible {
+  outline: 0;
+}
+.pov-search input::placeholder {
+  color: #a0a4b2;
+}
+.pov-shell .pov-search kbd {
+  line-height: 20px;
+  font-weight: 500;
+  font-size: 11px;
+  padding: 0 6px;
+  color: var(--pov-dim);
+  white-space: nowrap;
+  background: #ffffff0d;
+}
+.pov-shell button.pov-refresh {
+  color: #c4c6d4;
+  width: var(--pov-control);
+  height: var(--pov-control);
+  padding: 0;
+  background: #1c1e26;
+  flex: none;
+}
+[data-scan] {
+  height: 2px;
+  margin-block: 5px;
+  display: flex;
+  align-items: center;
+}
+.pov-shell [data-scan] progress {
+  height: 2px;
+  width: 100%;
+}
+.pov-shell [data-browse-tools] {
+  margin: 5px 0 16px;
+  min-height: 32px;
+}
+[data-browse-tools] label svg {
+  position: absolute;
+  left: 7px;
+  pointer-events: none;
+  color: var(--pov-dim);
+}
+.pov-shell [data-browse-tools] select.pov-field {
+  background-color: transparent;
+  height: 32px;
+  font-size: 13px;
+  color: #c0c5d2;
+  padding-left: 29px;
+  box-shadow: none;
+}
+.pov-shell [data-browse-tools] select.pov-field:hover {
+  background-color: #ffffff09;
+}
+.pov-shell option {
+  background: var(--pov-raised);
+  color: var(--pov-ink);
+}
+[data-browse-tools] label {
+  margin-left: -6px;
+}
+.pov-shell [data-views] {
+  gap: 2px;
+  padding: 3px;
+  background: #1b1d25;
+  border-radius: 9px;
+}
+.pov-shell [data-views] button {
+  width: 32px;
+  height: 27px;
+  color: var(--pov-dim);
+  border-radius: 6px;
+}
+.pov-shell [data-views] [aria-pressed='true'] {
+  background: #333542;
+  color: #efeaff;
+  box-shadow: var(--pov-shadow);
+}
+.pov-files {
+  flex: 1;
+  min-width: 0;
+  --file-columns: 82px minmax(80px, 1fr) minmax(100px, 0.6fr) 155px 63px 28px;
+  --file-gap: clamp(10px, 1.1vw, 22px);
+}
+[data-thumbnail] {
+  display: grid;
+  place-items: center;
+  border-radius: 7px;
+  background: radial-gradient(ellipse at top, #47475e, #242737);
+  overflow: hidden;
+  flex: none;
+}
+[data-thumbnail] img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pov-shell .pov-files [data-open-file] {
+  display: grid;
+  place-items: center;
+}
+.pov-shell .pov-files button {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+  color: #edeef4;
+  white-space: nowrap;
+  justify-content: start;
+  text-align: left;
+  font-weight: 510;
+}
+.pov-shell .pov-files strong {
+  font-size: 14px;
+  font-weight: 610;
+  min-width: 0;
+}
+.pov-files [data-date],
+.pov-files [data-run-time] {
+  font-size: 13px;
+}
+.pov-files [data-date] {
+  color: var(--pov-dim);
+}
+.pov-files [data-no-files] {
+  grid-column: 1/-1;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 13px;
+  padding: min(12vh, 96px) 8px;
+  color: var(--pov-dim);
+}
+.pov-files [data-no-files] svg {
+  color: #82889f;
+}
+.pov-shell .pov-files [data-no-files] button {
+  width: auto;
+}
+.pov-files[data-grid-view='true'] {
+  display: grid;
+  align-content: start;
+  grid-auto-rows: max-content;
+  grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
+  gap: clamp(15px, 1.5vw, 28px);
+  padding: 2px 2px 12px;
+}
+.pov-files[data-grid-view='true'][data-few='true'] {
+  grid-template-columns: repeat(auto-fill, minmax(min(43%, 350px), 1fr));
+  max-width: 884px;
+}
+.pov-shell .pov-files[data-grid-view='true'] > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  border-radius: 13px;
+  background: linear-gradient(153deg, #1e212b, #1c1e25);
+  box-shadow: var(--pov-shadow);
+  overflow: hidden;
+}
+.pov-files[data-grid-view='true'] [data-thumbnail] {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2.12;
+  border-radius: 0;
+}
+.pov-files[data-grid-view='true'] [data-thumbnail] img {
+  position: absolute;
+  inset: 0;
+  transition: transform 0.35s cubic-bezier(0.25, 0.55, 0.15, 1);
+}
+.pov-files[data-grid-view='true'] [data-thumbnail]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #17152202 18%, #16141e26 52%, #0c0f1bcd);
+}
+.pov-files[data-grid-view='true'] [data-map-title],
+.pov-files[data-grid-view='true'] [data-run-time] {
+  position: absolute;
+  bottom: calc(78px + 13px);
+  color: white;
+  font-weight: 630;
+}
+.pov-files[data-grid-view='true'] [data-map-title] {
+  left: 17px;
+  max-width: calc(100% - 100px);
+  font-size: 15px;
+  text-shadow: 0 1px 5px #0009;
+}
+.pov-files[data-grid-view='true'] [data-run-time] {
+  right: 15px;
+  line-height: 22px;
+  font-size: 12px;
+  background: #0b0c13ad;
+  padding-inline: 8px;
+  border-radius: 6px;
+  backdrop-filter: blur(8px);
+}
+.pov-shell .pov-files[data-grid-view='true'] strong {
+  padding: 14px 62px 0 17px;
+  line-height: 24px;
+  font-size: 15px;
+}
+.pov-files[data-grid-view='true'] [data-date] {
+  padding: 3px 60px 17px 17px;
+  line-height: 20px;
+  font-size: 12px;
+}
+.pov-shell .pov-files[data-grid-view='true'] [data-open-file] {
+  width: 36px;
+  height: 36px;
+  position: absolute;
+  right: 16px;
+  bottom: 21px;
+  border-radius: 50%;
+  background: #b4a2ff1a;
+  color: #c1b5ff;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.pov-shell .pov-files[data-grid-view='true'] > button:is(:hover:not(:disabled), :focus-visible) [data-open-file] {
+  background: #cabdff;
+  color: #1c1436;
+}
+.pov-files[data-grid-view='true'] > button:is(:hover:not(:disabled), :focus-visible) img {
+  transform: scale(1.035);
+}
+.pov-shell .pov-files[data-grid-view='false'] > :where(button, [data-file-head]) {
+  display: grid;
+  grid-template-columns: var(--file-columns);
+  gap: var(--file-gap);
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 9px;
+  margin-bottom: 3px;
+}
+.pov-files [data-file-head] {
+  color: var(--pov-dim);
+  font-size: 12px;
+  position: sticky;
+  top: 0;
+  background: var(--pov-bg);
+  z-index: 1;
+}
+.pov-files [data-file-head] span:first-child {
+  grid-column: 1/3;
+}
+.pov-files[data-grid-view='false'] [data-thumbnail] {
+  width: 100%;
+  aspect-ratio: 1.72;
+}
+.pov-files[data-grid-view='false'] [data-map-title] {
+  font-size: 13px;
+  color: #c7c9d5;
+}
+.pov-files[data-grid-view='false'] [data-open-file] {
+  color: var(--pov-dim);
+}
+.pov-shell .pov-files[data-grid-view='false'] > button[aria-current='true'] {
+  box-shadow: inset 0 0 0 1px #bba6ff1a;
+  background: #a792ff14;
+}
+.pov-files[data-grid-view='false'] > button[aria-current='true'] [data-open-file] {
+  color: var(--pov-accent);
+}
+@media (max-width: 970px) {
+  .pov-files {
+    --file-columns: 61px minmax(80px, 1fr) minmax(76px, 0.6fr) 131px 51px 17px;
+  }
+  .pov-files [data-date] {
+    font-size: 12px;
+  }
+  .pov-shell [data-catalog] {
+    --library-gap: 20px;
+  }
+}
+.pov-shell dialog [data-browser] {
+  padding: 16px 16px 18px;
+  flex: 1;
+}
+.pov-shell dialog [data-browser] .pov-search {
+  flex: 1;
+  background: #101218;
+}
+.pov-shell dialog [data-browser] [data-browse-tools] {
+  margin-block: 0 6px;
+}
+.pov-shell dialog [data-browser] [data-browse-tools] button {
+  max-width: 54%;
+  min-width: 0;
+}
+.pov-shell dialog .pov-files[data-grid-view='false'] > button {
+  display: grid;
+  grid-template-columns: 70px minmax(0, 1fr) auto 16px;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 9px 10px;
+}
+dialog .pov-files [data-thumbnail] {
+  grid-row: 1/3;
+}
+dialog .pov-files strong {
+  grid-column: 2/4;
+  grid-row: 1;
+}
+.pov-shell dialog .pov-files [data-map-title] {
+  font-size: 12px;
+  color: var(--pov-dim);
+}
+dialog .pov-files [data-date] {
+  display: none;
+}
+dialog .pov-files [data-run-time] {
+  grid-column: 3;
+  grid-row: 2;
+  font-size: 12px;
+  color: var(--pov-dim);
+}
+dialog .pov-files [data-open-file] {
+  grid-column: 4;
+  grid-row: 1/3;
+}
+dialog .pov-files [data-map-title] {
+  grid-row: 2;
+  grid-column: 2;
+}
+[data-drawer-sources] {
+  margin-block: 10px 14px;
+  max-height: 32%;
+  color: var(--pov-dim);
+  font-size: 13px;
+}
+[data-drawer-sources] summary {
+  padding: 5px;
+}
+[data-drawer-sources] h2 {
+  display: none;
+}

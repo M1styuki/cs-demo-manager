@@ -20,9 +20,9 @@ export function PovProgress({ recording = false }: { recording?: boolean }) {
     stage === 'record' ? 'recording' : stage === 'check' ? 'checking' : stage === 'analyze' ? 'phase' : stage,
   );
   return (
-    <div className="flex w-full items-center justify-center gap-12 py-8">
+    <div data-pov-progress="" aria-live="polite">
       <span>{title}</span>
-      <progress className="w-1/2" aria-label={title} max={100} value={progress} />
+      <progress aria-label={title} max={100} value={progress} />
       {progress !== undefined && <span className="tabular-nums">{Math.floor(progress)}%</span>}
     </div>
   );

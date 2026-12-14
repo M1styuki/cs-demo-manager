@@ -1,6 +1,9 @@
+import { createPortal } from 'react-dom';
+import { POV_TOOLS_ID } from 'csdm/ui/shared/element-ids';
 import { Game } from 'csdm/common/types/counter-strike';
 import { useSelector } from 'csdm/ui/store/use-selector';
 import { assetUrl } from './asset-url';
+import { mapTitle } from './library-model';
 import { StudioDialog, StudioIcon } from './studio-controls';
 import { PovProgress } from './progress';
 import React, { useEffect, useRef, useState } from 'react';
@@ -141,45 +144,47 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
       </button>
     </div>
   );
-  return (
-    <main className="pov-recorder">
-      <header className="pov-session">
-        <button onClick={browse} disabled={busy} className="library-toggle" title={l('openLibrary')}>
-          <StudioIcon name="folder" size={20} />
-          {l('openLibrary')}
-        </button>
-        <div data-demo="">
-          {thumbnail && (
-            <img
-              alt=""
-              src={assetUrl(thumbnail)}
-              onError={(e) => {
-                e.currentTarget.hidden = true;
-              }}
-            />
-          )}
-          <div>
-            <h1 className="truncate" title={file}>
-              {file.split(/[\\/]/).pop()}
-            </h1>
-            <span data-info="" className="truncate">
-              {timeline.mapName} · {timeline.rounds.length} {l('round')} · {at(timeline.tickCount).slice(0, -4)}
-            </span>
-          </div>
-          {cached && (
-            <span data-cache="" title={timeline.tickrate + ' ' + l('rate')}>
-              <StudioIcon name="check" size={13} />
-              {l('cached')}
-            </span>
-          )}
+  const toolbar = document.getElementById(POV_TOOLS_ID);
+  const header = (
+    <header className="pov-session flex items-center">
+      <button onClick={browse} disabled={busy} className="library-toggle" title={l('openLibrary')}>
+        <StudioIcon name="folder" size={17} />
+        {l('files')}
+      </button>
+      <StudioIcon name="right" size={13} />
+      <div data-demo="" className="flex min-w-0 items-center">
+        {thumbnail && (
+          <img
+            alt=""
+            src={assetUrl(thumbnail)}
+            onError={(e) => {
+              e.currentTarget.hidden = true;
+            }}
+          />
+        )}
+        <div>
+          <h1 className="truncate" title={file}>
+            {file.split(/[\\/]/).pop()}
+          </h1>
+          <span data-info="" className="truncate">
+            {mapTitle(timeline.mapName)} · {timeline.rounds.length} {l('round')} · {at(timeline.tickCount).slice(0, -4)}
+          </span>
         </div>
-        <button data-shortcuts="" onClick={() => setHelp(true)} title={l('help')}>
-          <StudioIcon name="keyboard" size={19} />
-          {l('help')}
-        </button>
-        <label>
-          {l('defaultPlayer')}
+        {cached && (
+          <span data-cache="" title={l('cached') + ' · ' + timeline.tickrate + ' ' + l('rate')}>
+            <StudioIcon name="check" size={13} />
+          </span>
+        )}
+      </div>
+      <button data-shortcuts="" onClick={() => setHelp(true)} data-tip={l('help')} aria-label={l('help')}>
+        <StudioIcon name="keyboard" size={19} />
+      </button>
+      <label data-default-pov="" title={l('defaultPlayer')}>
+        <span>{l('defaultPlayer')}</span>
+        <div className="relative flex items-center">
+          <StudioIcon name="person" size={16} />
           <select
+            aria-label={l('defaultPlayer')}
             className="pov-field"
             value={project.player}
             disabled={busy}
@@ -187,13 +192,18 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
           >
             {playerOptions}
           </select>
-        </label>
-        <button data-open-queue="" data-recording={!!active} className="pov-button" onClick={() => setQueueOpen(true)}>
-          <StudioIcon name="queue" size={19} />
-          {l(active ? 'recording' : 'queue')}
-          <span className="pov-count">{project.clips.length}</span>
-        </button>
-      </header>
+        </div>
+      </label>
+      <button data-open-queue="" data-recording={!!active} className="pov-button" onClick={() => setQueueOpen(true)}>
+        <StudioIcon name="queue" size={19} />
+        {l(active ? 'recording' : 'queue')}
+        <span className="pov-count">{project.clips.length}</span>
+      </button>
+    </header>
+  );
+  return (
+    <main className="pov-recorder">
+      {toolbar ? createPortal(header, toolbar) : header}
       <fieldset disabled={busy}>
         <EventTimeline
           busy={busy || browsing || queueOpen || help}
@@ -203,18 +213,29 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
           setCut={setCut}
         >
           <label data-view="" title={l('focus')}>
-            {l('pov')}
-            <select
-              className="pov-field"
-              value={cut.player}
-              onChange={(e) => setCut({ ...cut, player: e.target.value })}
-            >
-              {playerOptions}
-            </select>
+            <span>{l('pov')}</span>
+            <div className="relative flex items-center">
+              <StudioIcon name="person" size={16} />
+              <select
+                aria-label={l('pov')}
+                className="pov-field"
+                value={cut.player}
+                onChange={(e) => setCut({ ...cut, player: e.target.value })}
+              >
+                {playerOptions}
+              </select>
+            </div>
           </label>
           {edit && (
-            <button className="pov-button" onClick={reset}>
-              {l('cancelEdit')}
+            <button
+              className="pov-button"
+              data-cancel-edit=""
+              aria-label={l('cancelEdit')}
+              onClick={reset}
+              data-tip={l('cancelEdit')}
+            >
+              <StudioIcon name="close" size={15} />
+              <span>{l('cancelEdit')}</span>
             </button>
           )}
           <button
@@ -236,7 +257,7 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
         </div>
       )}
       {help && (
-        <StudioDialog title={l('help')} close={() => setHelp(false)}>
+        <StudioDialog icon="keyboard" title={l('help')} close={() => setHelp(false)}>
           <dl data-shortcut-list="">
             <div>
               <dt>{l('playToggle')}</dt>
@@ -279,6 +300,13 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
               </dd>
             </div>
             <div>
+              <dt>{l('browseRail')}</dt>
+              <dd>
+                <kbd>↑</kbd>
+                <kbd>↓</kbd>
+              </dd>
+            </div>
+            <div>
               <dt>{l('panTime')}</dt>
               <dd>
                 <kbd>{'Shift'}</kbd> + <kbd>{l('wheel')}</kbd>
@@ -300,12 +328,18 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
         </StudioDialog>
       )}
       {queueOpen && (
-        <StudioDialog title={l('queue')} close={() => setQueueOpen(false)}>
+        <StudioDialog icon="queue" title={l('queue')} close={() => setQueueOpen(false)}>
           <div data-queue="">
             <div data-controls="">
-              <strong>
-                {l('done')} {completed} / {project.clips.length}
-              </strong>
+              <div data-completed="">
+                <strong>{l('done')}</strong>
+                <b>
+                  {completed} / {project.clips.length}
+                </b>
+                {!!project.clips.length && (
+                  <progress aria-label={l('done')} value={completed} max={project.clips.length} />
+                )}
+              </div>
               <span>{busy && !active ? l('saving') : project.revision > 0 ? l('saved') : ''}</span>
               {active ? (
                 <button
@@ -331,7 +365,12 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
             </div>
             <details className="pov-output">
               <summary>
-                {l('output')} · {session.outputRoot}
+                <StudioIcon size={16} name="folder" />
+                <span>{l('output')}</span>
+                <b title={session.outputRoot} className="truncate">
+                  {session.outputRoot}
+                </b>
+                <StudioIcon name="down" size={14} />
               </summary>
               <span>{l('format')}</span>
             </details>
@@ -339,64 +378,79 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
 
             {edit && <p>{l('editFirst')}</p>}
             {problem}
-            {!project.clips.length && <p>{l('noClips')}</p>}
+            {!project.clips.length && (
+              <div data-empty-queue="">
+                <StudioIcon name="clip" size={24} />
+                <strong>{l('queueEmpty')}</strong>
+                <span>{l('noClips')}</span>
+              </div>
+            )}
             <ol className="flex flex-col gap-8">
               {project.clips.map((clip, i) => {
                 const status = active === clip.id ? 'recording' : clip.status;
+                const name = timeline.players.find((p) => p.steamId === clip.player)?.name ?? clip.player;
                 return (
                   <li key={clip.id} data-editing={edit === clip.id}>
-                    <div className="flex flex-wrap items-center gap-12">
-                      <button data-clip="" disabled={busy} onClick={() => select(clip)}>
-                        {String(i + 1).padStart(2, '0')} ·{' '}
-                        {timeline.players.find((p) => p.steamId === clip.player)?.name}
-                      </button>
-                      <span className="tabular-nums" title={clip.start + ' — ' + clip.end}>
-                        {at(clip.start)} – {at(clip.end)}
-                      </span>
-                      <span
-                        className={
-                          'ml-auto text-body-strong ' +
-                          (status === 'done'
-                            ? 'text-green-600'
-                            : status === 'interrupted'
-                              ? 'text-red-600'
-                              : 'text-gray-700')
-                        }
+                    <div data-clip-row="">
+                      <button
+                        data-clip=""
+                        disabled={busy}
+                        onClick={() => select(clip)}
+                        title={l('viewClip') + ' · ' + name}
                       >
-                        {l(status)}
-                      </span>
-                      {clip.take && (
-                        <button
-                          className="pov-link"
-                          title={clip.take}
-                          onClick={() => window.csdm.browseToFile(clip.take!)}
-                        >
-                          {clip.take.split('\\').pop()}
-                        </button>
-                      )}
-                      {status === 'pending' && (
-                        <button disabled={busy} className="pov-button" onClick={() => select(clip)}>
-                          {l('edit')}
-                        </button>
-                      )}
-                      {status === 'interrupted' && (
-                        <button
-                          disabled={busy}
-                          className="pov-button"
-                          onClick={() => change({ op: 'retry', id: clip.id })}
-                        >
-                          {l('retry')}
-                        </button>
-                      )}
-                      {status !== 'done' && (
-                        <button
-                          disabled={busy}
-                          className="pov-button"
-                          onClick={() => change({ op: 'remove', id: clip.id })}
-                        >
-                          {l('remove')}
-                        </button>
-                      )}
+                        <span>{String(i + 1).padStart(2, '0')}</span>
+                        <b className="truncate">{name}</b>
+                      </button>
+                      <time title={clip.start + ' — ' + clip.end}>
+                        {at(clip.start)} <span>–</span> {at(clip.end)}
+                      </time>
+                      <small className="tabular-nums">
+                        {((clip.end - clip.start) / timeline.tickrate).toFixed(2)} s
+                      </small>
+                      <span data-status={status}>{l(status)}</span>
+                      <div data-clip-actions="">
+                        {clip.take && (
+                          <button
+                            className="pov-link"
+                            title={clip.take}
+                            onClick={() => window.csdm.browseToFile(clip.take!)}
+                          >
+                            <StudioIcon name="folder" size={15} />
+                            {clip.take.split('\\').pop()}
+                          </button>
+                        )}
+                        {status === 'pending' && (
+                          <button
+                            disabled={busy}
+                            data-tip={l('edit')}
+                            aria-label={l('edit')}
+                            onClick={() => select(clip)}
+                          >
+                            <StudioIcon name="edit" size={16} />
+                          </button>
+                        )}
+                        {status === 'interrupted' && (
+                          <button
+                            disabled={busy}
+                            data-tip={l('retry')}
+                            aria-label={l('retry')}
+                            onClick={() => change({ op: 'retry', id: clip.id })}
+                          >
+                            <StudioIcon name="undo" size={16} />
+                          </button>
+                        )}
+                        {status !== 'done' && (
+                          <button
+                            data-delete=""
+                            disabled={busy}
+                            data-tip={l('remove')}
+                            aria-label={l('remove')}
+                            onClick={() => change({ op: 'remove', id: clip.id })}
+                          >
+                            <StudioIcon name="trash" size={16} />
+                          </button>
+                        )}
+                      </div>
                     </div>
                     {clip.error && (
                       <div role="alert">

@@ -1,4 +1,4 @@
-import React, { useEffect, useEffectEvent, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { RendererClientMessageName as Message } from 'csdm/server/messages/renderer-client-message-name';
 import { formatTime, type RecordingSession } from 'csdm/common/pov';
 import type { Demo } from 'csdm/common/types/demo';
@@ -13,11 +13,39 @@ import { useUpdateSettings } from 'csdm/ui/settings/use-update-settings';
 import { folderRemoved } from 'csdm/ui/settings/folders/folder-actions';
 import { useDispatch } from 'csdm/ui/store/use-dispatch';
 import { useSelector } from 'csdm/ui/store/use-selector';
-import { StudioDialog, StudioIcon } from './studio-controls';
+import { StudioDialog, StudioHints, StudioIcon } from './studio-controls';
 import { assetUrl } from './asset-url';
 import { PovProgress } from './progress';
+import { FilmStrip } from './film-strip';
 import { Recorder } from './recorder';
 import { usePovLabel } from './use-pov-label';
+
+import {
+  mapTitle,
+  folderName,
+  demoLength,
+  orderOptions,
+  libraryMatches,
+  type LibraryOrder,
+  type LibraryFilter,
+} from './library-model';
+
+const dateFormat = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+function Thumbnail({ path }: { path?: string }) {
+  const [failed, setFailed] = useState(false);
+  return path && !failed ? (
+    <img src={assetUrl(path)} alt="" loading="lazy" onError={() => setFailed(true)} />
+  ) : (
+    <StudioIcon name="map" size={20} />
+  );
+}
 
 export function Library() {
   const l = usePovLabel();
@@ -40,6 +68,20 @@ export function Library() {
   const recovered = useRef(false);
   const scanning = useRef(false);
   const list = entities;
+  const [filter, setFilter] = useState<LibraryFilter>({});
+  const [order, setOrder] = useState<LibraryOrder>('latestFirst');
+  const [grid, setGrid] = useState(true);
+  const search = useRef<HTMLInputElement>(null);
+  const thumbnails = useMemo(
+    () => new Map(maps.filter((m) => m.game === Game.CS2).map((m) => [m.name, m.thumbnailFilePath])),
+    [maps],
+  );
+  const counts = useMemo(() => {
+    const grouped = new Map<string, number>();
+    for (const d of list) grouped.set(d.mapName, (grouped.get(d.mapName) ?? 0) + 1);
+    return [...grouped].sort(([a, n], [b, k]) => k - n || a.localeCompare(b));
+  }, [list]);
+  const visible = useMemo(() => libraryMatches(list, query, filter, order), [list, query, filter, order]);
   const locked = busy || !ready || !!loading;
   const refresh = async () => {
     if (scanning.current || locked) return;
@@ -73,9 +115,22 @@ export function Library() {
     }, 30000);
     return () => window.clearInterval(timer);
   }, [locked, status, folders]);
+  useEffect(() => {
+    if (selected && !drawer) return;
+    const find = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && search.current) {
+        event.preventDefault();
+        search.current.focus();
+        search.current.select();
+      }
+    };
+    window.addEventListener('keydown', find);
+    return () => window.removeEventListener('keydown', find);
+  }, [selected, drawer]);
   const remove = async (folder: string) => {
     await update({ folders: folders.filter((f) => f.path !== folder) }, { preserveSourceArray: true });
     dispatch(folderRemoved(folder));
+    if (filter.folder === folder || folders.length === 1) setFilter({});
     if (folders.length === 1) {
       setDrawer(false);
       setSelected(undefined);
@@ -100,9 +155,6 @@ export function Library() {
       setLoading('');
     }
   };
-  const visible = list
-    .filter((d) => (d.name + '.dem ' + d.mapName).toLowerCase().includes(query.toLowerCase()))
-    .sort((a, b) => b.date.localeCompare(a.date));
   const scanningNow = status === Status.Loading;
   const firstRun = !folders.length;
   const addButton = (
@@ -120,112 +172,192 @@ export function Library() {
       </details>
     </div>
   );
+  const sources = (
+    <div className="pov-folders">
+      <h2>{l('folders')}</h2>
+      {folders.map(({ path }) => (
+        <div key={path} data-source="">
+          <button
+            aria-pressed={filter.folder === path}
+            onClick={() => setFilter(filter.folder === path ? {} : { folder: path })}
+            title={path}
+          >
+            <StudioIcon name="folder" size={17} />
+            <span className="truncate">{folderName(path)}</span>
+          </button>
+          <button
+            disabled={locked || scanningNow}
+            title={l('removeFolder')}
+            aria-label={l('removeFolder') + ' · ' + path}
+            onClick={() => remove(path)}
+          >
+            <StudioIcon name="close" size={14} />
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+  const heading = filter.map ? mapTitle(filter.map) : filter.folder ? folderName(filter.folder) : l('allDemos');
+  const cards = grid && !selected;
   const library = (
-    <aside aria-label={l('library')}>
+    <section data-browser="" aria-label={l('library')}>
       <header>
+        {!selected && (
+          <h1 className="flex min-w-0 items-center gap-12">
+            <span className="truncate" title={filter.folder ?? filter.map}>
+              {heading}
+            </span>
+            <span className="pov-count">{visible.length}</span>
+          </h1>
+        )}
         <label className="pov-search">
-          <StudioIcon name="search" size={20} />
+          <StudioIcon name="search" size={17} />
           <input
+            ref={search}
             type="search"
             placeholder={l('search')}
             aria-label={l('search')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
+          {!query && <kbd>{l(window.csdm.isMac ? 'findMac' : 'findKey')}</kbd>}
         </label>
         <button
           className="pov-refresh"
           aria-label={l('refresh')}
-          title={l('refresh')}
+          data-tip={l('refresh')}
           disabled={locked || scanningNow}
           onClick={refresh}
         >
-          <StudioIcon name="refresh" />
-          {l('refresh')}
+          <StudioIcon name="refresh" size={17} />
         </button>
-        {!selected && addButton}
       </header>
-      {scanningNow && (
-        <progress
-          aria-label={l('scan')}
-          max={progress.total || 1}
-          value={progress.total ? progress.current : undefined}
-        />
-      )}
+      <div data-scan="">
+        {scanningNow && (
+          <progress
+            aria-label={l('scan')}
+            max={progress.total || 1}
+            value={progress.total ? progress.current : undefined}
+          />
+        )}
+      </div>
       {status === Status.Error && <p role="alert">{l('failed')}</p>}
       {alert}
-      <div className="pov-files" data-few={visible.length <= 2}>
-        {!visible.length && !scanningNow && <p>{l(query ? 'noResults' : 'emptyHint')}</p>}
+      <div data-browse-tools="" className="flex items-center gap-12">
+        <label className="relative flex min-w-0 items-center" title={l('sortBy')}>
+          <StudioIcon name="sort" size={16} />
+          <select
+            className="pov-field"
+            aria-label={l('sortBy')}
+            value={order}
+            onChange={(e) => setOrder(e.target.value as LibraryOrder)}
+          >
+            {orderOptions.map((o) => (
+              <option value={o} key={o}>
+                {l(o)}
+              </option>
+            ))}
+          </select>
+        </label>
+        {selected && (filter.map || filter.folder) && (
+          <button className="pov-link" title={l('clearFilter')} onClick={() => setFilter({})}>
+            <span className="truncate">{heading}</span>
+            <StudioIcon name="close" size={14} />
+          </button>
+        )}
+        {!selected && (
+          <div data-views="" className="ml-auto flex items-center">
+            {([true, false] as const).map((mode) => (
+              <button
+                key={String(mode)}
+                data-tip={l(mode ? 'gridView' : 'listView')}
+                aria-label={l(mode ? 'gridView' : 'listView')}
+                aria-pressed={grid === mode}
+                onClick={() => setGrid(mode)}
+              >
+                <StudioIcon name={mode ? 'grid' : 'list'} size={17} />
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div
+        className="pov-files"
+        key={JSON.stringify([filter, query, order, cards])}
+        data-grid-view={cards}
+        data-few={visible.length <= 2}
+      >
+        {!visible.length && !scanningNow && (
+          <div data-no-files="">
+            <StudioIcon name={query ? 'search' : 'film'} size={32} />
+            <p>{l(query ? 'noResults' : filter.folder ? 'noDemos' : 'emptyHint')}</p>
+            {(query || filter.map || filter.folder) && (
+              <button
+                className="pov-link"
+                onClick={() => {
+                  setFilter({});
+                  setQuery('');
+                }}
+              >
+                {l('clearFilter')}
+              </button>
+            )}
+          </div>
+        )}
+        {!selected && !cards && visible.length > 0 && (
+          <div data-file-head="" aria-hidden="true">
+            <span>{l('fileName')}</span>
+            <span>{l('mapFilter')}</span>
+            <span>{l('dateLabel')}</span>
+            <span>{l('durationLabel')}</span>
+          </div>
+        )}
         {visible.map((d) => {
-          const image = maps.find((m) => m.game === Game.CS2 && m.name === d.mapName)?.thumbnailFilePath;
-          const filename = d.filePath.split(/[\\/]/).pop();
+          const filename = d.filePath.split(/[\\/]/).pop() || d.filePath;
+          const current = d.filePath === selected?.file;
+          const duration = demoLength(d);
+          const date = new Date(d.date);
           return (
             <button
               key={d.filePath}
-              aria-current={d.filePath === selected?.file}
+              aria-current={current}
               title={d.filePath}
-              aria-label={
-                (filename ?? d.filePath) + ' · ' + l(d.filePath === selected?.file ? 'currentDemo' : 'viewDemo')
-              }
+              aria-label={filename + ' · ' + l(current ? 'currentDemo' : 'viewDemo')}
               disabled={locked}
               onClick={() => open(d)}
             >
               <span data-thumbnail="">
-                {image ? (
-                  <img
-                    loading="lazy"
-                    src={assetUrl(image)}
-                    alt=""
-                    onError={(e) => {
-                      e.currentTarget.hidden = true;
-                    }}
-                  />
-                ) : (
-                  <StudioIcon name="film" size={30} />
-                )}
-                {d.tickrate > 0 && d.tickCount >= d.tickrate && (
-                  <time>{formatTime(d.tickCount, d.tickrate).split('.')[0]}</time>
-                )}
+                <Thumbnail key={d.mapName} path={thumbnails.get(d.mapName)} />
               </span>
-              <span data-file="">
-                <strong className="truncate">{filename}</strong>
-                <span className="truncate">
-                  {d.mapName} · {new Date(d.date).toLocaleDateString('zh-CN')}
-                </span>
+              <strong className="truncate">{filename}</strong>
+              <span data-map-title="" title={d.mapName} className="truncate">
+                {mapTitle(d.mapName)}
               </span>
+              <time data-date="">{Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date)}</time>
+              <time data-run-time="">{duration > 0 ? formatTime(duration, 1).slice(0, -4) : l('unknownTime')}</time>
               <span data-open-file="">
-                <StudioIcon name={d.filePath === selected?.file ? 'check' : 'play'} size={15} />
-                {l(d.filePath === selected?.file ? 'currentDemo' : 'viewDemo')}
+                <StudioIcon name={current ? 'check' : cards ? 'play' : 'right'} size={cards ? 18 : 16} />
               </span>
             </button>
           );
         })}
       </div>
-      <details className="pov-folders">
-        <summary>
-          {l('folders')} · {folders.length}
-        </summary>
-        {folders.map((f) => (
-          <div key={f.path}>
-            <span className="truncate" title={f.path}>
-              {f.path}
-            </span>
-            <button
-              disabled={locked || scanningNow}
-              title={l('removeFolder')}
-              aria-label={l('removeFolder')}
-              onClick={() => remove(f.path)}
-            >
-              <StudioIcon name="close" />
-            </button>
-          </div>
-        ))}
-      </details>
-      {selected && addButton}
-    </aside>
+      {selected && (
+        <>
+          <details data-drawer-sources="">
+            <summary>
+              {l('folders')} · {folders.length}
+            </summary>
+            {sources}
+          </details>
+          {addButton}
+        </>
+      )}
+    </section>
   );
   return (
     <div className="pov-shell">
+      <StudioHints />
       {selected ? (
         <>
           <Recorder
@@ -236,7 +368,7 @@ export function Library() {
             browse={() => setDrawer(true)}
           />
           {drawer && (
-            <StudioDialog drawer={true} title={l('library')} close={() => setDrawer(false)}>
+            <StudioDialog icon="folder" drawer={true} title={l('library')} close={() => setDrawer(false)}>
               {library}
             </StudioDialog>
           )}
@@ -244,26 +376,7 @@ export function Library() {
       ) : firstRun || loading ? (
         <main className="pov-welcome">
           <div className="pov-hero">
-            <svg aria-hidden="true" viewBox="0 0 440 126">
-              <path d="M10 36H430M10 96H430" stroke="#334452" />
-              {Array.from({ length: 53 }, (_, i) => (
-                <path key={i} d={'M' + (12 + i * 8) + ' 36v' + (i % 4 === 0 ? -12 : -5)} stroke="#506176" />
-              ))}
-              <g fill="#253644">
-                <rect x="14" y="44" width="96" height="44" rx="5" />
-                <rect x="116" y="44" width="110" height="44" rx="5" />
-                <rect x="232" y="44" width="80" height="44" rx="5" />
-                <rect x="318" y="44" width="108" height="44" rx="5" />
-              </g>
-              <rect x="134" y="40" width="168" height="52" rx="5" fill="#103f3c" stroke="currentColor" />
-              <path stroke="currentColor" strokeWidth="6" strokeLinecap="round" d="M134 41v50M302 41v50" />
-              <g fill="currentColor">
-                <path d="m212 55 18 11-18 11z" />
-                <circle cx="163" cy="66" r="4" />
-                <circle cx="276" cy="66" r="4" />
-              </g>
-              <path d="M197 17h10l-5 8zM202 25v81" fill="#ffc07b" stroke="#ffc07b" />
-            </svg>
+            <FilmStrip />
 
             <h1>{loading ? loading.split(/[\\/]/).pop() : l('firstRun')}</h1>
             {loading ? <PovProgress /> : <p>{l('chooseHint')}</p>}
@@ -276,13 +389,36 @@ export function Library() {
         </main>
       ) : (
         <main data-catalog="">
-          <header>
-            <h1>
-              {l('library')}
-              <span className="pov-count">{list.length}</span>
-            </h1>
-            <p>{l('chooseFile')}</p>
-          </header>
+          <nav aria-label={l('library')}>
+            <div data-sources="">
+              <button data-everything="" onClick={() => setFilter({})} aria-pressed={!filter.map && !filter.folder}>
+                <StudioIcon name="stack" size={18} />
+                {l('allDemos')}
+                <small>{list.length}</small>
+              </button>
+              {counts.length > 0 && (
+                <>
+                  <h2>{l('mapFilter')}</h2>
+                  {counts.map(([name, count]) => (
+                    <button
+                      key={name}
+                      title={name}
+                      onClick={() => setFilter(filter.map === name ? {} : { map: name })}
+                      aria-pressed={filter.map === name}
+                    >
+                      <span data-thumbnail="">
+                        <Thumbnail path={thumbnails.get(name)} />
+                      </span>
+                      <span className="truncate">{mapTitle(name)}</span>
+                      <small>{count}</small>
+                    </button>
+                  ))}
+                </>
+              )}
+              {sources}
+            </div>
+            {addButton}
+          </nav>
           {library}
         </main>
       )}

@@ -6,4 +6,5 @@
 @import './styles/third-parties.css';
 @import './styles/changelog.css';
 @import './pov/studio.css';
+@import './pov/library.css';
 @import './pov/replay.css';

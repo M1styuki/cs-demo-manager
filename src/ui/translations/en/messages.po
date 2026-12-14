@@ -54,6 +54,150 @@ msgid "Make sure HLAE is up to date and compatible with the last CS2 version on 
 msgstr "Make sure HLAE is up to date and compatible with the last CS2 version on <0>GitHub</0> or <1>Discord</1>."
 
 #: src/ui/pov/use-pov-label.ts
+msgid "Unknown length"
+msgstr "Unknown length"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "时长未知"
+msgstr "时长未知"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Selected range"
+msgstr "Selected range"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "选段范围"
+msgstr "选段范围"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "No clips yet"
+msgstr "No clips yet"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "队列里还没有片段"
+msgstr "队列里还没有片段"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Locate clip"
+msgstr "Locate clip"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "定位片段"
+msgstr "定位片段"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Ctrl F"
+msgstr "Ctrl F"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "⌘ F"
+msgstr "⌘ F"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "All demos"
+msgstr "All demos"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "全部录像"
+msgstr "全部录像"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Maps"
+msgstr "Maps"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "地图"
+msgstr "地图"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Grid view"
+msgstr "Grid view"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "网格视图"
+msgstr "网格视图"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "List view"
+msgstr "List view"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "列表视图"
+msgstr "列表视图"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "File name"
+msgstr "File name"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "文件名"
+msgstr "文件名"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Newest first"
+msgstr "Newest first"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "最新优先"
+msgstr "最新优先"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Oldest first"
+msgstr "Oldest first"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "最早优先"
+msgstr "最早优先"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Longest first"
+msgstr "Longest first"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "时长优先"
+msgstr "时长优先"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Sort recordings"
+msgstr "Sort recordings"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "排列顺序"
+msgstr "排列顺序"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Clear filters"
+msgstr "Clear filters"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "清除筛选"
+msgstr "清除筛选"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Date"
+msgstr "Date"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "日期"
+msgstr "日期"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Duration"
+msgstr "Duration"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "时长"
+msgstr "时长"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "No demos found in this folder"
+msgstr "No demos found in this folder"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "此目录没有录像"
+msgstr "此目录没有录像"
+
+#: src/ui/pov/use-pov-label.ts
 msgid "Esc"
 msgstr "Esc"
 
@@ -464,6 +608,14 @@ msgstr "Keyboard shortcuts"
 #: src/ui/pov/use-pov-label.ts
 msgid "快捷键"
 msgstr "快捷键"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Browse timeline events or rounds"
+msgstr "Browse timeline events or rounds"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "浏览时间轴图标或回合"
+msgstr "浏览时间轴图标或回合"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Move by one tick"
@@ -1310,16 +1462,16 @@ msgid "Default POV"
 msgstr "Default POV"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "默认录制玩家"
-msgstr "默认录制玩家"
+msgid "默认视角"
+msgstr "默认视角"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Clip POV"
 msgstr "Clip POV"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "本段玩家"
-msgstr "本段玩家"
+msgid "本段视角"
+msgstr "本段视角"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Event timeline"
@@ -1410,8 +1562,8 @@ msgid "Add clip"
 msgstr "Add clip"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "加入录制队列"
-msgstr "加入录制队列"
+msgid "加入队列"
+msgstr "加入队列"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Edit"
@@ -1458,8 +1610,8 @@ msgid "Select a range in the timeline, then add it to the queue."
 msgstr "Select a range in the timeline, then add it to the queue."
 
 #: src/ui/pov/use-pov-label.ts
-msgid "在时间轴拖出选区，点击「加入录制队列」。"
-msgstr "在时间轴拖出选区，点击「加入录制队列」。"
+msgid "在时间轴拖出选区，点击「加入队列」。"
+msgstr "在时间轴拖出选区，点击「加入队列」。"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Start queue"
@@ -1610,8 +1762,8 @@ msgid "Zoom to selection"
 msgstr "Zoom to selection"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "放大选区"
-msgstr "放大选区"
+msgid "放大至选段"
+msgstr "放大至选段"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Whole demo"

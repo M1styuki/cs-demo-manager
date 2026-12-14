@@ -70,7 +70,8 @@ function trailAt(track: TimelinePosition[], tick: number, rate: number) {
   let cursor = last;
   const step = Math.max(1, Math.round(rate / 28));
   let next = tick;
-  while (cursor >= 0 && tick - track[cursor].tick <= rate * 0.76) {
+  // Keep a resting object visible through gaps between its last movement and activation.
+  while (cursor >= 0 && (cursor === last || tick - track[cursor].tick <= rate * 0.9)) {
     const p = track[cursor];
     if (cursor === last || cursor === 0 || p.tick <= next) {
       samples.push(p);
@@ -94,7 +95,8 @@ export function utilityAt(index: ActionIndex, tick: number) {
       : [],
   );
   const fires = index.fires.flatMap((f) => {
-    const hull = f.convexHulls[findLastIndexAtOrBeforeTick(f.convexHulls, tick)];
+    const position = findLastIndexAtOrBeforeTick(f.convexHulls, tick);
+    const hull = f.convexHulls[position];
     if (!hull || hull.points.length < 6 || hull.points.length % 2 !== 0 || tick > f.convexHulls.at(-1)!.tick) return [];
     const { points } = hull;
     let x = 0,
@@ -103,7 +105,63 @@ export function utilityAt(index: ActionIndex, tick: number) {
       x += points[i];
       y += points[i + 1];
     }
-    return [{ z: f.z, points, center: { x: (x * 2) / points.length, y: (y * 2) / points.length } }];
+    const next = f.convexHulls[position + 1];
+    const end = next?.points.length === 0 ? next.tick : f.convexHulls.at(-1)!.tick + 1;
+    return [
+      {
+        z: f.z,
+        points,
+        center: { x: (x * 2) / points.length, y: (y * 2) / points.length },
+        age: (tick - f.convexHulls[0].tick) / index.rate,
+        remaining: (end - tick) / index.rate,
+      },
+    ];
   });
   return { flights, effects, fires };
+}
+
+// Sample a world-aligned grid inside the contour. Existing flames stay put
+// as the contour changes, and zooming the map never reshuffles the pattern.
+export function fireCells(points: number[]) {
+  const cells: { x: number; y: number }[] = [];
+  if (points.length < 6 || points.length % 2 || !points.every(Number.isFinite)) return cells;
+  const xs = points.filter((_, i) => i % 2 === 0);
+  const ys = points.filter((_, i) => i % 2 === 1);
+  const bottom = Math.min(...ys);
+  const top = Math.max(...ys);
+  const step = Math.max(34, (top - bottom) / 10, (Math.max(...xs) - Math.min(...xs)) / 10);
+  const rows = Math.floor((top - bottom) / step);
+  for (let i = 0; i <= rows; i++) {
+    const row = Math.ceil(bottom / step) + i;
+    const y = row * step;
+    // Intersect each scan line with the recorded convex outline.
+    let left = Infinity,
+      right = -Infinity;
+    for (let j = 0, k = ys.length - 1; j < ys.length; k = j++) {
+      if (ys[j] > y === ys[k] > y) continue;
+      const x = xs[j] + ((y - ys[j]) * (xs[k] - xs[j])) / (ys[k] - ys[j]);
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+    }
+    const offset = (row & 1) * 0.5;
+    const start = Math.ceil(left / step - offset) + offset;
+    for (let col = 0; col <= 10; col++) {
+      const x = (start + col) * step;
+      if (x > right) break;
+      cells.push({ x, y });
+    }
+  }
+  return cells;
+}
+
+// The two segments are measured in the map plane. Only accent a clearly
+// visible change of direction, never tiny fluctuations while stationary.
+export function isTurn(a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }) {
+  const ux = b.x - a.x,
+    uy = b.y - a.y,
+    vx = c.x - b.x,
+    vy = c.y - b.y;
+  const u = Math.hypot(ux, uy),
+    v = Math.hypot(vx, vy);
+  return Math.min(u, v) > 0.75 && ux * vx + uy * vy < 0.57 * u * v;
 }

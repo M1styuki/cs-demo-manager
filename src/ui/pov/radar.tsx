@@ -137,9 +137,12 @@ export function Radar({
           return (
             <section key={side} data-team={ct ? 'ct' : 't'}>
               <header>
-                <h2>{l(ct ? 'ct' : 't')}</h2>
-                <span title={l('alive')}>
-                  {team.filter((p) => p.state.isAlive).length} {l('survivors')}
+                <h2 className="flex items-center gap-8">
+                  <StudioIcon name={ct ? 'defense' : 'attack'} size={17} />
+                  {l(ct ? 'ct' : 't')}
+                </h2>
+                <span title={l('alive')} aria-label={l('alive')}>
+                  <b>{team.filter((p) => p.state.isAlive).length}</b> / {team.length}
                 </span>
               </header>
               {team.map(({ state, id, number, selectable }) => (
@@ -200,26 +203,31 @@ export function Radar({
             hover={setHovered}
           />
         </div>
-        <div data-phase="">
+        <div data-phase={phase}>
           {round && <b>{roundName(round.number, l)}</b>}
           <span>{l(phase)}</span>
         </div>
         <div className="legend">
           {actions === undefined && tracks?.length ? <span data-limited="">{l('limitedReplay')}</span> : null}
-          <button aria-label={l('mapKey')} aria-pressed={legend} title={l('mapKey')} onClick={() => setLegend(!legend)}>
+          <button
+            aria-label={l('mapKey')}
+            aria-pressed={legend}
+            data-tip={l('mapKey')}
+            onClick={() => setLegend(!legend)}
+          >
             <StudioIcon name="key" size={17} />
           </button>
           <button
             aria-label={l(showNames ? 'hideNames' : 'showNames')}
             aria-pressed={showNames}
             onClick={() => setShowNames(!showNames)}
-            title={l(showNames ? 'hideNames' : 'showNames')}
+            data-tip={l(showNames ? 'hideNames' : 'showNames')}
           >
             <StudioIcon name="names" size={18} />
           </button>
           <button
             onClick={resize}
-            title={l(large ? 'resetMap' : 'zoomMap')}
+            data-tip={l(large ? 'resetMap' : 'zoomMap')}
             aria-label={l(large ? 'resetMap' : 'zoomMap')}
           >
             <StudioIcon name={large ? 'shrink' : 'expand'} size={17} />

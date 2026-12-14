@@ -77,9 +77,22 @@ export function viewBounds(
 }
 
 export function maximumZoom(length: number, rate: number) {
-  // Stop at roughly half a second while keeping exact powers of two on the wheel.
-  const max = Math.max(1, length / Math.max(1, rate / 2));
-  return 2 ** Math.floor(Math.log2(max));
+  return Math.max(1, length / Math.max(1, rate / 2));
+}
+
+// Each wheel notch or keyboard step adds the same number of pixels per second.
+// Keep precision scrolling fractional, including input from touchpads.
+export function linearZoom(factor: number, steps: number, limit: number) {
+  const next = Math.round((Math.min(factor, limit) + steps * 0.5) * 10000) / 10000;
+  return Math.max(1, Math.min(limit, next));
+}
+
+export function selectionView(start: number, end: number, first: number, last: number, rate: number) {
+  const left = Math.max(start, first);
+  const right = Math.min(end, last);
+  if (right <= left) return;
+  const factor = Math.min(maximumZoom(end - start, rate), Math.max(1, (end - start) / ((right - left) * 1.22)));
+  return { factor, center: (left + right) / 2 };
 }
 
 export function zoomAround(
