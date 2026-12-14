@@ -2,6 +2,23 @@ import React, { useEffect, useRef } from 'react';
 import { usePovLabel } from './use-pov-label';
 
 const glyphs = {
+  start: <path d="M10 4H5v16h5M18 6v12M14 10l-3 2 3 2" />,
+  end: <path d="M14 4h5v16h-5M6 6v12M10 10l3 2-3 2" />,
+  names: <path d="M3 5h18v14H3zM14 10h4m-4 4h3M6 16c0-3 6-3 6 0M11 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z" />,
+  down: <path d="m6 9 6 6 6-6" />,
+  clock: <path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2" />,
+  keyboard: (
+    <path d="M3 5h18a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1ZM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12h.1M10 12h.1M14 12h.1M18 12h.1M8 15h8" />
+  ),
+  speed: <path d="M4 18a10 10 0 1 1 16 0M12 13l5-5M13.5 14a1.5 1.5 0 1 0-3 0 1.5 1.5 0 1 0 3 0Z" />,
+  focus: <path d="M9 3H4v5m11-5h5v5M4 16v5h5m11-5v5h-5M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0Z" />,
+  clip: (
+    <path d="m9 15 11-11M9 9l11 11M10 12l-3 3m1-8a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM8 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0Z" />
+  ),
+  flag: <path d="M5 21V4m0 1c4-5 9 4 14-1v10c-5 4-10-4-14 0" />,
+  impact: <path d="m4 13 4-3-1-6 5 4 5-4-1 6 5 3-5 2 1 5-5-3-5 3 1-5Z" />,
+  stop: <path d="M6 6h12v12H6z" />,
+
   folder: <path d="M3 6a2 2 0 0 1 2-2h5l2.5 3H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2ZM3 10h18" />,
   refresh: <path d="M20 5v6h-6M4 19v-6h6M20 11a8.2 8.2 0 0 0-15-4M4 13a8.2 8.2 0 0 0 15 4" />,
   search: <path d="M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0ZM16 16l5 5" />,

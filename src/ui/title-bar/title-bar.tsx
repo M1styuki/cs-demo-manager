@@ -24,8 +24,9 @@ export function TitleBar() {
   return (
     <div onDoubleClick={onDoubleClick} className="pov-bar drag">
       <div className="pov-logo" aria-hidden="true">
-        <svg width="26" height="24" viewBox="0 0 26 24">
-          <path d="M3 4h5v16H3zM11 4l13 8-13 8z" />
+        <svg width="26" height="26" viewBox="0 0 28 28">
+          <rect x="1" y="1" width="26" height="26" rx="8" fill="currentColor" />
+          <path d="M8 7h2v14H8zM13 7l10 7-10 7z" fill="#171628" />
         </svg>
       </div>
       <strong>{l('studio')}</strong>

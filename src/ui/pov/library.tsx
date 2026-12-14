@@ -141,6 +141,7 @@ export function Library() {
           onClick={refresh}
         >
           <StudioIcon name="refresh" />
+          {l('refresh')}
         </button>
         {!selected && addButton}
       </header>
@@ -163,6 +164,9 @@ export function Library() {
               key={d.filePath}
               aria-current={d.filePath === selected?.file}
               title={d.filePath}
+              aria-label={
+                (filename ?? d.filePath) + ' · ' + l(d.filePath === selected?.file ? 'currentDemo' : 'viewDemo')
+              }
               disabled={locked}
               onClick={() => open(d)}
             >
@@ -189,7 +193,10 @@ export function Library() {
                   {d.mapName} · {new Date(d.date).toLocaleDateString('zh-CN')}
                 </span>
               </span>
-              <StudioIcon name={d.filePath === selected?.file ? 'check' : 'play'} size={17} />
+              <span data-open-file="">
+                <StudioIcon name={d.filePath === selected?.file ? 'check' : 'play'} size={15} />
+                {l(d.filePath === selected?.file ? 'currentDemo' : 'viewDemo')}
+              </span>
             </button>
           );
         })}

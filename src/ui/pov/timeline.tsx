@@ -117,7 +117,7 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
         all={all}
         toggle={toggle}
         pick={(event, number) => {
-          setRound(number === undefined ? '' : String(number));
+          setRound(number === undefined || !event ? '' : String(number));
           setFirst(event?.index ?? '');
           setLast(event?.index ?? '');
           setError('');
@@ -142,8 +142,10 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
         </select>
         {boundary('start')}
         {boundary('end')}
-        <span className="pov-duration">
-          {cut.end <= cut.start && cut.start > 0 ? (
+        <span className="pov-duration" data-empty={!cut.start && !cut.end}>
+          {!cut.start && !cut.end ? (
+            l('noSelection')
+          ) : cut.end <= cut.start ? (
             l('needEnd')
           ) : (
             <>
@@ -152,6 +154,19 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
             </>
           )}
         </span>
+        {(cut.start > 0 || cut.end > 0) && (
+          <button
+            type="button"
+            data-reset-cut=""
+            onClick={() => {
+              setCut({ ...cut, start: 0, end: 0 });
+              setError('');
+            }}
+            title={l('clearRange')}
+          >
+            {l('clearRange')}
+          </button>
+        )}
         {children}
       </div>
       {!picking && issue}
@@ -163,6 +178,7 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
               apply();
             }}
           >
+            <p>{l('markExample')}</p>
             <div className="flex items-center gap-12">
               <select
                 className="pov-field flex-1"
@@ -177,7 +193,7 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
                 <option value="">{l('rounds')}</option>
                 {rounds.map((r) => (
                   <option key={r.number} value={r.number}>
-                    {l('round')} {r.number}
+                    {l('roundPrefix')} {r.number} {l('round')}
                   </option>
                 ))}
               </select>
@@ -186,7 +202,7 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
                 <option value="true">{l('all')}</option>
               </select>
               <span>
-                {options.length} {l('events')}
+                {options.length} {l('eventCount')}
               </span>
             </div>
             {(['first', 'last'] as const).map((edge) => (
@@ -200,7 +216,7 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
                     setLast(e.target.value);
                   }}
                 >
-                  <option value="">{l(edge)}</option>
+                  <option value="">{l('selectEvent')}</option>
                   {options.map((k) => (
                     <option key={k.index} value={k.index}>
                       {describe(k)}

@@ -8,7 +8,8 @@ import { findLastIndexAtOrBeforeTick } from 'csdm/common/array/find-last-index-a
 import { assetUrl } from './asset-url';
 import { StudioIcon } from './studio-controls';
 import { usePovLabel } from './use-pov-label';
-import { labelEvent, placeBadges, placeNames } from './replay-model';
+import { EventNotice } from './event-feed';
+import { roundName, placeBadges, placeNames, replayPositionTick, deathsAtTick, isWorldEvent } from './replay-model';
 
 type Props = {
   timeline: Timeline;
@@ -16,12 +17,13 @@ type Props = {
   tick: number;
   player: string;
   events: ReplayEvent[];
+  roundEvents: ReplayEvent[];
   failed: boolean;
   retry: () => void;
   choose: (player: string) => void;
   large: boolean;
   resize: () => void;
-  round: number | undefined;
+  round: Timeline['rounds'][number] | undefined;
   phase: 'freeze' | 'ended' | 'live';
 };
 
@@ -31,6 +33,7 @@ export function Radar({
   tick,
   player,
   events,
+  roundEvents,
   failed,
   retry,
   choose,
@@ -60,11 +63,23 @@ export function Radar({
       selectable: timeline.players.some((p) => p.steamId === states[0].playerSteamId),
     }));
   }, [tracks, timeline.players]);
-  const members = roster.map(({ states, ...row }) => ({
-    ...row,
-    state: states[findLastIndexAtOrBeforeTick(states, tick)] ?? states[0],
-  }));
-  const positions = tracks ? getPlayersPositionsAtTick(tracks, tick, Math.ceil(timeline.tickrate / 4)) : [];
+  const deaths = deathsAtTick(roundEvents, tick);
+  const members = roster.map(({ states, ...row }) => {
+    const state = states[findLastIndexAtOrBeforeTick(states, tick)] ?? states[0];
+    const killed = deaths.get(row.id);
+    return {
+      ...row,
+      state:
+        killed !== undefined && state.isAlive && killed >= state.tick ? { ...state, isAlive: false, health: 0 } : state,
+    };
+  });
+  const lastSample = useMemo(
+    () => tracks?.reduce((last, t) => Math.max(last, t.movements.at(-1)?.tick ?? -1), -1),
+    [tracks],
+  );
+  const sampleTick = round ? replayPositionTick(tick, round.endTick, lastSample, timeline.tickrate) : tick;
+  const positions = tracks ? getPlayersPositionsAtTick(tracks, sampleTick, Math.ceil(timeline.tickrate / 4)) : [];
+  const nobodyAlive = members.length > 0 && members.every(({ state }) => !state.isAlive);
   const current = positions.find((p) => p.playerSteamId === player);
   const low = map?.lowerRadarFilePath && current && current.z < map.thresholdZ;
   const path = low ? map.lowerRadarFilePath : map?.radarFilePath;
@@ -88,9 +103,9 @@ export function Radar({
   const X = (x: number) => ((x - bounds.x) / bounds.size) * 1000;
   const Y = (y: number) => ((bounds.y - y) / bounds.size) * 1000;
   const recent = events.filter((e) => e.tick <= tick && tick - e.tick < timeline.tickrate * 2.5);
-  const latest = recent.at(-1);
+  const notices = large ? events.filter((e) => e.tick <= tick && tick - e.tick < timeline.tickrate * 5).slice(-4) : [];
   const sorted = positions
-    .filter((p) => p.isAlive)
+    .filter((p) => p.isAlive && members.some(({ id, state }) => id === p.playerSteamId && state.isAlive))
     .sort((a, b) => Number(a.playerSteamId === player) - Number(b.playerSteamId === player));
   const badges = placeBadges(
     sorted.map((p) => ({
@@ -113,7 +128,7 @@ export function Radar({
               <header>
                 <h2>{l(ct ? 'ct' : 't')}</h2>
                 <span title={l('alive')}>
-                  {team.filter((p) => p.state.isAlive).length} / {team.length}
+                  {team.filter((p) => p.state.isAlive).length} {l('survivors')}
                 </span>
               </header>
               {team.map(({ state, id, number, selectable }) => (
@@ -122,6 +137,7 @@ export function Radar({
                   disabled={!selectable}
                   aria-pressed={player === id}
                   data-alive={state.isAlive}
+                  data-low={state.isAlive && state.health <= 25}
                   data-hover={id === hovered}
                   title={state.playerName + ' · ' + l('switchView')}
                   onPointerEnter={() => setHovered(id)}
@@ -130,13 +146,25 @@ export function Radar({
                 >
                   <b>{number}</b>
                   <span className="truncate">{state.playerName}</span>
-                  {state.isAlive ? <time>{state.health}</time> : <StudioIcon name="close" size={16} />}
-                  <i style={{ width: Math.min(100, Math.max(0, state.isAlive ? state.health : 0)) + '%' }} />
+                  {state.isAlive ? (
+                    <time title={l('health')}>{state.health}</time>
+                  ) : (
+                    <span data-dead="">{l('died')}</span>
+                  )}
+                  {state.isAlive && (
+                    <span data-hp="" aria-label={l('health')}>
+                      <i style={{ width: Math.min(100, Math.max(0, state.health)) + '%' }} />
+                    </span>
+                  )}
                 </button>
               ))}
             </section>
           );
         })}
+        <p>
+          <StudioIcon name="focus" size={15} />
+          {l('pickName')}
+        </p>
       </div>
       <div className="radar" aria-label={l('replay')}>
         <div data-board="">
@@ -157,7 +185,7 @@ export function Radar({
             )}
             {recent.map((e, i) => (
               <g key={i} stroke="#ff9788" strokeWidth={6} opacity={1 - (tick - e.tick) / (timeline.tickrate * 3)}>
-                {e.fromX !== undefined && e.fromY !== undefined && (
+                {!isWorldEvent(e) && e.fromX !== undefined && e.fromY !== undefined && (
                   <line x1={X(e.fromX)} y1={Y(e.fromY)} x2={X(e.x)} y2={Y(e.y)} strokeDasharray="14 10" />
                 )}
                 <path transform={'translate(' + X(e.x) + ' ' + Y(e.y) + ')'} d="M-14 -14L14 14M14 -14L-14 14" />
@@ -165,7 +193,7 @@ export function Radar({
             ))}
             {sorted.map((p, i) => {
               const { x, y, selected: pov } = badges[i];
-              const color = p.side === TeamNumber.CT ? '#8dd8ff' : '#ffc16a';
+              const color = p.side === TeamNumber.CT ? '#85ccff' : '#ffc46d';
               const dx = X(p.x) - x;
               const dy = Y(p.y) - y;
               return (
@@ -183,7 +211,7 @@ export function Radar({
                   <path
                     d="M28 -16L55 0L28 16Z"
                     transform={'rotate(' + -p.yaw + ')'}
-                    fill={pov ? '#62ffda' : color}
+                    fill={pov ? '#b9b5ff' : color}
                     stroke="#07121a"
                     strokeWidth="3"
                   />
@@ -195,7 +223,7 @@ export function Radar({
               const highlight = p.playerSteamId === hovered;
               const label = names.get(i);
               const number = roster.find((entry) => entry.id === p.playerSteamId)?.number;
-              const color = p.side === TeamNumber.CT ? '#8dd8ff' : '#ffc16a';
+              const color = p.side === TeamNumber.CT ? '#85ccff' : '#ffc46d';
               return (
                 <g
                   key={i}
@@ -209,7 +237,7 @@ export function Radar({
                     <line x2={label.x} y2={label.y} stroke={color} strokeWidth={3} opacity={0.68} />
                   )}
                   {(pov || highlight) && (
-                    <circle r="39" fill="none" stroke={pov ? '#62ffda' : 'white'} strokeWidth="6" />
+                    <circle r="39" fill="none" stroke={pov ? '#b9b5ff' : 'white'} strokeWidth="6" />
                   )}
                   <circle r="28" fill={color} stroke="#07121a" strokeWidth="5" />
                   <text
@@ -229,7 +257,7 @@ export function Radar({
                       x={label.x}
                       y={label.y + 11}
                       textAnchor="middle"
-                      fill={pov ? '#84ffe2' : 'white'}
+                      fill={pov ? '#e0dcff' : 'white'}
                       fontSize={pov ? 38 : 32}
                       fontWeight="680"
                       stroke="#08121b"
@@ -245,23 +273,30 @@ export function Radar({
           </svg>
         </div>
         <div data-phase="">
-          {round !== undefined && <b>{'R' + String(round).padStart(2, '0')}</b>}
+          {round && <b>{roundName(round.number, l)}</b>}
           <span>{l(phase)}</span>
         </div>
         <div className="legend">
           <button aria-pressed={showNames} onClick={() => setShowNames(!showNames)} title={l('viewNames')}>
-            {l('names')}
+            <StudioIcon name="names" size={16} />
+            {l(showNames ? 'hideNames' : 'showNames')}
           </button>
           <button
             onClick={resize}
             title={l(large ? 'resetMap' : 'zoomMap')}
             aria-label={l(large ? 'resetMap' : 'zoomMap')}
           >
-            <StudioIcon name={large ? 'shrink' : 'expand'} />
+            <StudioIcon name={large ? 'shrink' : 'expand'} size={16} />
+            {l(large ? 'resetMap' : 'zoomMap')}
           </button>
         </div>
         {(!path || broken) && <small>{l('noMap')}</small>}
-        {!sorted.length && (
+        {nobodyAlive ? (
+          <div data-sample-info="">{l('noSurvivors')}</div>
+        ) : (
+          sampleTick !== tick && sorted.length > 0 && <div data-sample-info="">{l('lastPosition')}</div>
+        )}
+        {!sorted.length && !nobodyAlive && (
           <div className="map-status">
             {failed ? (
               <button onClick={retry}>{l('loadFailed')}</button>
@@ -274,13 +309,12 @@ export function Radar({
             )}
           </div>
         )}
-        {latest && (
-          <strong
-            className="event-flash"
-            data-kind={latest.kind === 'kill' && latest.victim === player ? 'death' : latest.kind}
-          >
-            {labelEvent(latest, l)}
-          </strong>
+        {notices.length > 0 && (
+          <div className="event-flash">
+            {notices.map((event, i) => (
+              <EventNotice event={event} player={player} key={event.tick + '-' + i} />
+            ))}
+          </div>
         )}
       </div>
     </>

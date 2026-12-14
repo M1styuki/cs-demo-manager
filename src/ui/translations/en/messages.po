@@ -54,12 +54,464 @@ msgid "Make sure HLAE is up to date and compatible with the last CS2 version on 
 msgstr "Make sure HLAE is up to date and compatible with the last CS2 version on <0>GitHub</0> or <1>Discord</1>."
 
 #: src/ui/pov/use-pov-label.ts
+msgid "Esc"
+msgstr "Esc"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Space"
+msgstr "Space"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "空格"
+msgstr "空格"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "kills"
+msgstr "kills"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "次击杀"
+msgstr "次击杀"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Open replay"
+msgstr "Open replay"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "打开回放"
+msgstr "打开回放"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Currently open"
+msgstr "Currently open"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "当前回放"
+msgstr "当前回放"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "No selection"
+msgstr "No selection"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "尚未选段"
+msgstr "尚未选段"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "The selected player's kills and deaths, and round objectives"
+msgstr "The selected player's kills and deaths, and round objectives"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "本段玩家的击杀和阵亡，以及回合目标事件"
+msgstr "本段玩家的击杀和阵亡，以及回合目标事件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "No players alive"
+msgstr "No players alive"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "场上已无存活玩家"
+msgstr "场上已无存活玩家"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Last recorded positions"
+msgstr "Last recorded positions"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "显示最后记录的位置"
+msgstr "显示最后记录的位置"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Environment"
+msgstr "Environment"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "环境伤害"
+msgstr "环境伤害"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "died from environmental damage"
+msgstr "died from environmental damage"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "因环境伤害阵亡"
+msgstr "因环境伤害阵亡"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Round"
+msgstr "Round"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "第"
+msgstr "第"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Jump to round"
+msgstr "Jump to round"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "跳转到回合"
+msgstr "跳转到回合"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Select a round below to open it"
+msgstr "Select a round below to open it"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "点击下方回合名进入回合"
+msgstr "点击下方回合名进入回合"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "events"
+msgstr "events"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "条事件"
+msgstr "条事件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid " events"
+msgstr " events"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "条"
+msgstr "条"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Open round"
+msgstr "Open round"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "进入回合"
+msgstr "进入回合"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Reset"
+msgstr "Reset"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "还原"
+msgstr "还原"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Choose event"
+msgstr "Choose event"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "请选择事件"
+msgstr "请选择事件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Whole match"
+msgstr "Whole match"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "全场"
+msgstr "全场"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "This round"
+msgstr "This round"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "本回合"
+msgstr "本回合"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Timeline range"
+msgstr "Timeline range"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "时间轴范围"
+msgstr "时间轴范围"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Next event"
+msgstr "Next event"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "即将发生"
+msgstr "即将发生"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Latest event"
+msgstr "Latest event"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "最近事件"
+msgstr "最近事件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Selected event"
+msgstr "Selected event"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "事件详情"
+msgstr "事件详情"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Jump to event"
+msgstr "Jump to event"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "跳转到事件"
+msgstr "跳转到事件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Select clip from event"
+msgstr "Select clip from event"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "用此事件选段"
+msgstr "用此事件选段"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Open library"
+msgstr "Open library"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "打开素材库"
+msgstr "打开素材库"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Choose the player for this clip from the roster."
+msgstr "Choose the player for this clip from the roster."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "点击名单切换本段玩家"
+msgstr "点击名单切换本段玩家"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Hide names"
+msgstr "Hide names"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "隐藏昵称"
+msgstr "隐藏昵称"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Show names"
+msgstr "Show names"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "显示昵称"
+msgstr "显示昵称"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Health"
+msgstr "Health"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "生命值"
+msgstr "生命值"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "alive"
+msgstr "alive"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "人存活"
+msgstr "人存活"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Assist"
+msgstr "Assist"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "助攻"
+msgstr "助攻"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Eliminated"
+msgstr "Eliminated"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "阵亡"
+msgstr "阵亡"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Headshot kill"
+msgstr "Headshot kill"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "爆头击杀"
+msgstr "爆头击杀"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Planted at"
+msgstr "Planted at"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "已安放"
+msgstr "已安放"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Defused at"
+msgstr "Defused at"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "已拆除"
+msgstr "已拆除"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Exploded at"
+msgstr "Exploded at"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "已爆炸"
+msgstr "已爆炸"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "site"
+msgstr "site"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "区"
+msgstr "区"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Select an event to locate"
+msgstr "Select an event to locate"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "选择要定位的事件"
+msgstr "选择要定位的事件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Timeline zoom"
+msgstr "Timeline zoom"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "时间轴缩放"
+msgstr "时间轴缩放"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Zoom in"
+msgstr "Zoom in"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "放大"
+msgstr "放大"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Zoom out"
+msgstr "Zoom out"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "缩小"
+msgstr "缩小"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Reset zoom"
+msgstr "Reset zoom"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "还原缩放"
+msgstr "还原缩放"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Set start at playhead"
+msgstr "Set start at playhead"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "用当前播放位置作为片段开始"
+msgstr "用当前播放位置作为片段开始"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Set end at playhead"
+msgstr "Set end at playhead"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "用当前播放位置作为片段结束"
+msgstr "用当前播放位置作为片段结束"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Click to seek, drag to select"
+msgstr "Click to seek, drag to select"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "单击定位 · 拖动选段"
+msgstr "单击定位 · 拖动选段"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Keyboard shortcuts"
+msgstr "Keyboard shortcuts"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "快捷键"
+msgstr "快捷键"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Move by one tick"
+msgstr "Move by one tick"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "逐 Tick 微调"
+msgstr "逐 Tick 微调"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Skip 5 seconds"
+msgstr "Skip 5 seconds"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "前后跳转 5 秒"
+msgstr "前后跳转 5 秒"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Play or pause"
+msgstr "Play or pause"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "播放或暂停"
+msgstr "播放或暂停"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Clear selection"
+msgstr "Clear selection"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "清除选段"
+msgstr "清除选段"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Set a start and end first"
+msgstr "Set a start and end first"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "先在时间轴上拖出选段"
+msgstr "先在时间轴上拖出选段"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Cancel edit"
+msgstr "Cancel edit"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "取消编辑"
+msgstr "取消编辑"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Stop preview"
+msgstr "Stop preview"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "停止预览"
+msgstr "停止预览"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Choose the event and enter the seconds to keep before and after it."
+msgstr "Choose the event and enter the seconds to keep before and after it."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "选择起止事件，再填入需要保留的前后秒数。"
+msgstr "选择起止事件，再填入需要保留的前后秒数。"
+
+#: src/ui/pov/use-pov-label.ts
 msgid "Set a later out point"
 msgstr "Set a later out point"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "待设出点"
-msgstr "待设出点"
+msgid "请设置结束"
+msgstr "请设置结束"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Close"
@@ -114,8 +566,8 @@ msgid "All"
 msgstr "All"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "全部"
-msgstr "全部"
+msgid "全部玩家"
+msgstr "全部玩家"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Added to recording queue"
@@ -154,16 +606,16 @@ msgid "Mark in"
 msgstr "Mark in"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "标入点"
-msgstr "标入点"
+msgid "设为开始"
+msgstr "设为开始"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Mark out"
 msgstr "Mark out"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "标出点"
-msgstr "标出点"
+msgid "设为结束"
+msgstr "设为结束"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Switch between time and ticks"
@@ -262,10 +714,6 @@ msgid "上一回合"
 msgstr "上一回合"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Next event"
-msgstr "Next event"
-
-#: src/ui/pov/use-pov-label.ts
 msgid "下一事件"
 msgstr "下一事件"
 
@@ -338,16 +786,16 @@ msgid "In progress"
 msgstr "In progress"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "回合进行中"
-msgstr "回合进行中"
+msgid "进行中"
+msgstr "进行中"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Round ended"
 msgstr "Round ended"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "回合结束"
-msgstr "回合结束"
+msgid "已结束"
+msgstr "已结束"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Kill"
@@ -368,10 +816,6 @@ msgstr "爆头"
 #: src/ui/pov/use-pov-label.ts
 msgid "Death"
 msgstr "Death"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "阵亡"
-msgstr "阵亡"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Plant"
@@ -406,16 +850,8 @@ msgid "当前玩家"
 msgstr "当前玩家"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Zoom in"
-msgstr "Zoom in"
-
-#: src/ui/pov/use-pov-label.ts
 msgid "放大时间轴"
 msgstr "放大时间轴"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Zoom out"
-msgstr "Zoom out"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "缩小时间轴"
@@ -426,16 +862,16 @@ msgid "Full round"
 msgstr "Full round"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "整回合"
-msgstr "整回合"
+msgid "完整回合"
+msgstr "完整回合"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Space to play, left/right to seek, I/O to trim"
 msgstr "Space to play, left/right to seek, I/O to trim"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "空格 播放 / 暂停　← → 跳 5 秒　I / O 设入点和出点"
-msgstr "空格 播放 / 暂停　← → 跳 5 秒　I / O 设入点和出点"
+msgid "空格 播放 / 暂停　← → 跳 5 秒　I / O 设置开始和结束"
+msgstr "空格 播放 / 暂停　← → 跳 5 秒　I / O 设置开始和结束"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Click to seek or drag to select"
@@ -518,20 +954,36 @@ msgid "进攻方"
 msgstr "进攻方"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "speed"
-msgstr "speed"
+msgid "Normal"
+msgstr "Normal"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "倍速"
-msgstr "倍速"
+msgid "正常"
+msgstr "正常"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Slow"
+msgstr "Slow"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "慢放"
+msgstr "慢放"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Fast"
+msgstr "Fast"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "快放"
+msgstr "快放"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Reading demo positions"
 msgstr "Reading demo positions"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "正在解析事件和二维轨迹，首次载入需要一些时间"
-msgstr "正在解析事件和二维轨迹，首次载入需要一些时间"
+msgid "正在解析回合与玩家轨迹…"
+msgstr "正在解析回合与玩家轨迹…"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Unable to start"
@@ -626,8 +1078,8 @@ msgid "Add your demo folder"
 msgstr "Add your demo folder"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "添加 Demo 文件夹"
-msgstr "添加 Demo 文件夹"
+msgid "添加文件夹"
+msgstr "添加文件夹"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Scan for CS2 demos"
@@ -666,8 +1118,8 @@ msgid "Length"
 msgstr "Length"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "时长"
-msgstr "时长"
+msgid "片段时长"
+msgstr "片段时长"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "No demos here"
@@ -850,24 +1302,20 @@ msgid "All players"
 msgstr "All players"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "全部玩家"
-msgstr "全部玩家"
-
-#: src/ui/pov/use-pov-label.ts
 msgid "Default POV"
 msgstr "Default POV"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "默认视角"
-msgstr "默认视角"
+msgid "默认录制玩家"
+msgstr "默认录制玩家"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Clip POV"
 msgstr "Clip POV"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "本段视角"
-msgstr "本段视角"
+msgid "本段玩家"
+msgstr "本段玩家"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Event timeline"
@@ -890,20 +1338,16 @@ msgid "In"
 msgstr "In"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "入点"
-msgstr "入点"
+msgid "开始"
+msgstr "开始"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Out"
 msgstr "Out"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "出点"
-msgstr "出点"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Round"
-msgstr "Round"
+msgid "结束"
+msgstr "结束"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "回合"
@@ -962,8 +1406,8 @@ msgid "Add clip"
 msgstr "Add clip"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "加入队列"
-msgstr "加入队列"
+msgid "加入录制队列"
+msgstr "加入录制队列"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Edit"
@@ -1010,8 +1454,8 @@ msgid "Select a range in the timeline, then add it to the queue."
 msgstr "Select a range in the timeline, then add it to the queue."
 
 #: src/ui/pov/use-pov-label.ts
-msgid "在时间轴拖出选区，点击「加入队列」。"
-msgstr "在时间轴拖出选区，点击「加入队列」。"
+msgid "在时间轴拖出选区，点击「加入录制队列」。"
+msgstr "在时间轴拖出选区，点击「加入录制队列」。"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Start queue"
@@ -1106,8 +1550,8 @@ msgid "Set a valid start and end within the demo."
 msgstr "Set a valid start and end within the demo."
 
 #: src/ui/pov/use-pov-label.ts
-msgid "请在 Demo 范围内设置有效入点和出点。"
-msgstr "请在 Demo 范围内设置有效入点和出点。"
+msgid "时间必须在 Demo 范围内，结束时间应晚于开始时间。"
+msgstr "时间必须在 Demo 范围内，结束时间应晚于开始时间。"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Select both events and enter both offsets."

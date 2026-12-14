@@ -1,3 +1,4 @@
+import type { TeamNumber, WeaponName } from './types/counter-strike';
 import type { Match } from './types/match';
 
 export type ReplayEvent = {
@@ -9,6 +10,11 @@ export type ReplayEvent = {
   victim?: string;
   victimName?: string;
   headshot?: boolean;
+  side?: TeamNumber;
+  victimSide?: TeamNumber;
+  assist?: string;
+  assistSide?: TeamNumber;
+  icon?: WeaponName;
   site?: string;
   x: number;
   y: number;

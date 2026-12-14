@@ -1,3 +1,6 @@
+import { Game } from 'csdm/common/types/counter-strike';
+import { useSelector } from 'csdm/ui/store/use-selector';
+import { assetUrl } from './asset-url';
 import { StudioDialog, StudioIcon } from './studio-controls';
 import { PovProgress } from './progress';
 import React, { useEffect, useRef, useState } from 'react';
@@ -27,6 +30,9 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
   const l = usePovLabel();
   const client = useWebSocketClient();
   const { timeline, cached } = session;
+  const thumbnail = useSelector(
+    (s) => s.maps.entities.find((m) => m.game === Game.CS2 && m.name === timeline.mapName)?.thumbnailFilePath,
+  );
   const [project, setProject] = useState(session.project);
   const [cut, setCut] = useState<Cut>({ start: 0, end: 0, player: project.player });
   const [edit, setEdit] = useState<string>();
@@ -41,6 +47,7 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
     return () => window.clearTimeout(timer);
   }, [notice]);
   const [active, setActive] = useState('');
+  const [help, setHelp] = useState(false);
   const [pausing, setPausing] = useState(false);
   const pause = useRef(false);
   const lock = useRef(false);
@@ -137,26 +144,39 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
   return (
     <main className="pov-recorder">
       <header className="pov-session">
-        <button onClick={browse} disabled={busy} className="library-toggle" title={l('library')}>
+        <button onClick={browse} disabled={busy} className="library-toggle" title={l('openLibrary')}>
           <StudioIcon name="folder" size={20} />
-          {l('files')}
+          {l('openLibrary')}
         </button>
-        <h1 className="truncate" title={file}>
-          {file.split(/[\\/]/).pop()}
-        </h1>
-        <span data-info="" className="truncate">
-          {timeline.mapName}
-          <span>
-            {' '}
-            · {timeline.rounds.length} {l('round')} · {at(timeline.tickCount).split('.')[0]}
-          </span>
-        </span>
-        {cached && (
-          <span data-cache="" title={timeline.tickrate + ' ' + l('rate')}>
-            <StudioIcon name="check" size={15} />
-            {l('cached')}
-          </span>
-        )}
+        <div data-demo="">
+          {thumbnail && (
+            <img
+              alt=""
+              src={assetUrl(thumbnail)}
+              onError={(e) => {
+                e.currentTarget.hidden = true;
+              }}
+            />
+          )}
+          <div>
+            <h1 className="truncate" title={file}>
+              {file.split(/[\\/]/).pop()}
+            </h1>
+            <span data-info="" className="truncate">
+              {timeline.mapName} · {timeline.rounds.length} {l('round')} · {at(timeline.tickCount).slice(0, -4)}
+            </span>
+          </div>
+          {cached && (
+            <span data-cache="" title={timeline.tickrate + ' ' + l('rate')}>
+              <StudioIcon name="check" size={13} />
+              {l('cached')}
+            </span>
+          )}
+        </div>
+        <button data-shortcuts="" onClick={() => setHelp(true)} title={l('help')}>
+          <StudioIcon name="keyboard" size={19} />
+          {l('help')}
+        </button>
         <label>
           {l('defaultPlayer')}
           <select
@@ -176,7 +196,7 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
       </header>
       <fieldset disabled={busy}>
         <EventTimeline
-          busy={busy || browsing || queueOpen}
+          busy={busy || browsing || queueOpen || help}
           key={edit ?? 'draft' + selectedId}
           timeline={timeline}
           cut={cut}
@@ -194,11 +214,12 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
           </label>
           {edit && (
             <button className="pov-button" onClick={reset}>
-              {l('cancel')}
+              {l('cancelEdit')}
             </button>
           )}
           <button
             className="pov-primary"
+            title={validCut(cut, timeline) ? l(edit ? 'save' : 'add') : l('selectRange')}
             disabled={!validCut(cut, timeline)}
             onClick={() => change({ op: 'save', cut, id: edit })}
           >
@@ -213,6 +234,50 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
           <StudioIcon name="check" />
           {notice}
         </div>
+      )}
+      {help && (
+        <StudioDialog title={l('help')} close={() => setHelp(false)}>
+          <dl data-shortcut-list="">
+            <div>
+              <dt>{l('playToggle')}</dt>
+              <dd>
+                <kbd>{l('spaceKey')}</kbd>
+              </dd>
+            </div>
+            <div>
+              <dt>{l('skip')}</dt>
+              <dd>
+                <kbd>←</kbd>
+                <kbd>→</kbd>
+              </dd>
+            </div>
+            <div>
+              <dt>{l('nudge')}</dt>
+              <dd>
+                <kbd>{'Shift'}</kbd> + <kbd>←</kbd>
+                <kbd>→</kbd>
+              </dd>
+            </div>
+            <div>
+              <dt>{l('markStart')}</dt>
+              <dd>
+                <kbd>{'I'}</kbd>
+              </dd>
+            </div>
+            <div>
+              <dt>{l('markEnd')}</dt>
+              <dd>
+                <kbd>{'O'}</kbd>
+              </dd>
+            </div>
+            <div>
+              <dt>{l('resetMap')}</dt>
+              <dd>
+                <kbd>{l('escapeKey')}</kbd>
+              </dd>
+            </div>
+          </dl>
+        </StudioDialog>
       )}
       {queueOpen && (
         <StudioDialog title={l('queue')} close={() => setQueueOpen(false)}>
