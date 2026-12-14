@@ -1,3 +1,5 @@
+import { listDemoFiles } from 'csdm/node/demo/find-demos-in-folders';
+import { getSettings } from 'csdm/node/settings/get-settings';
 import { getDemoChecksumFromDemoPath } from 'csdm/node/demo/get-demo-checksum-from-demo-path';
 import { getDemoFromFilePath } from 'csdm/node/demo/get-demo-from-file-path';
 import type { Demo } from 'csdm/common/types/demo';
@@ -55,22 +57,24 @@ type Options = {
 
 export async function fetchDemosTable(filter: DemosTableFilter, { onProgress }: Options) {
   try {
-    const filePaths = await getDemosFilePathsToLoad({
-      onScanArchivesProgress: (scannedArchiveNumber, archiveCount) => {
-        onProgress({
-          step: LoadDemosStep.ScanningArchives,
-          current: scannedArchiveNumber,
-          total: archiveCount,
+    const filePaths = filter.readOnlyScan
+      ? await listDemoFiles((await getSettings()).folders)
+      : await getDemosFilePathsToLoad({
+          onScanArchivesProgress: (scannedArchiveNumber, archiveCount) => {
+            onProgress({
+              step: LoadDemosStep.ScanningArchives,
+              current: scannedArchiveNumber,
+              total: archiveCount,
+            });
+          },
+          onExtractDemosProgress: (extractingDemoNumber, demoToExtractCount) => {
+            onProgress({
+              step: LoadDemosStep.ExtractingArchives,
+              current: extractingDemoNumber,
+              total: demoToExtractCount,
+            });
+          },
         });
-      },
-      onExtractDemosProgress: (extractingDemoNumber, demoToExtractCount) => {
-        onProgress({
-          step: LoadDemosStep.ExtractingArchives,
-          current: extractingDemoNumber,
-          total: demoToExtractCount,
-        });
-      },
-    });
     const demosInDatabase = await fetchDemosByFilePaths(filePaths);
     const tags = await fetchChecksumTags();
     const comments = await fetchComments();
@@ -113,7 +117,7 @@ export async function fetchDemosTable(filter: DemosTableFilter, { onProgress }: 
       }
     }
 
-    if (demosToInsert.length > 0) {
+    if (!filter.readOnlyScan && demosToInsert.length > 0) {
       await insertDemos(demosToInsert);
     }
 

@@ -54,6 +54,190 @@ msgid "Make sure HLAE is up to date and compatible with the last CS2 version on 
 msgstr "Make sure HLAE is up to date and compatible with the last CS2 version on <0>GitHub</0> or <1>Discord</1>."
 
 #: src/ui/pov/use-pov-label.ts
+msgid "Demo actions"
+msgstr "Demo actions"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "管理 Demo"
+msgstr "管理 Demo"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Clear demo cache"
+msgstr "Clear demo cache"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "清空此 Demo 缓存"
+msgstr "清空此 Demo 缓存"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Clear all demo caches"
+msgstr "Clear all demo caches"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "清空全部缓存"
+msgstr "清空全部缓存"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Permanently delete demo"
+msgstr "Permanently delete demo"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "永久删除 Demo"
+msgstr "永久删除 Demo"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Delete permanently"
+msgstr "Delete permanently"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "永久删除"
+msgstr "永久删除"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Clear cache"
+msgstr "Clear cache"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "清空缓存"
+msgstr "清空缓存"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Reset this demo?"
+msgstr "Reset this demo?"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "清空此 Demo 的缓存？"
+msgstr "清空此 Demo 的缓存？"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Permanently delete this demo?"
+msgstr "Permanently delete this demo?"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "永久删除这份 Demo？"
+msgstr "永久删除这份 Demo？"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Clear all demo caches?"
+msgstr "Clear all demo caches?"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "清空全部 Demo 缓存？"
+msgstr "清空全部 Demo 缓存？"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "This removes analysis, clips, POV choices, recording history and old analyzer paths. Copies of the same demo share a project."
+msgstr "This removes analysis, clips, POV choices, recording history and old analyzer paths. Copies of the same demo share a project."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "将清空解析数据、选段、视角、录制记录和日志里的解析路径。同一份 Demo 的副本共享这些记录。"
+msgstr "将清空解析数据、选段、视角、录制记录和日志里的解析路径。同一份 Demo 的副本共享这些记录。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "All projects will be cleared, including clips, POV choices, recording history and old analyzer paths. Search and filters do not limit this action."
+msgstr "All projects will be cleared, including clips, POV choices, recording history and old analyzer paths. Search and filters do not limit this action."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "将清空所有 Demo 的解析数据、选段、视角、录制记录和日志里的解析路径，包括筛选范围外的项目。"
+msgstr "将清空所有 Demo 的解析数据、选段、视角、录制记录和日志里的解析路径，包括筛选范围外的项目。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "The demo file will also be permanently deleted. It will not go to the Recycle Bin."
+msgstr "The demo file will also be permanently deleted. It will not go to the Recycle Bin."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "将一并删除 Demo 原文件，不进回收站，无法撤销。"
+msgstr "将一并删除 Demo 原文件，不进回收站，无法撤销。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "The original .dem files will be kept. Opening them again will start a fresh analysis."
+msgstr "The original .dem files will be kept. Opening them again will start a fresh analysis."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "保留 .dem 原文件，下次打开时重新解析。"
+msgstr "保留 .dem 原文件，下次打开时重新解析。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Recorded video and audio will be kept."
+msgstr "Recorded video and audio will be kept."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "已录制的视频和音频会保留。"
+msgstr "已录制的视频和音频会保留。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Companion files to delete"
+msgstr "Companion files to delete"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "将删除的同名附属文件"
+msgstr "将删除的同名附属文件"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Only matching .dem.info and .dem.vdm files in the scanned folders will be removed."
+msgstr "Only matching .dem.info and .dem.vdm files in the scanned folders will be removed."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "仅删除扫描目录中与原文件对应的 .dem.info 和 .dem.vdm 文件。"
+msgstr "仅删除扫描目录中与原文件对应的 .dem.info 和 .dem.vdm 文件。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Scanned demos"
+msgstr "Scanned demos"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "扫描到的 Demo"
+msgstr "扫描到的 Demo"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Checking files…"
+msgstr "Checking files…"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "正在核对文件…"
+msgstr "正在核对文件…"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Processing…"
+msgstr "Processing…"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "正在处理…"
+msgstr "正在处理…"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Check whether the files are in use or have changed, then refresh and try again."
+msgstr "Check whether the files are in use or have changed, then refresh and try again."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "请检查文件是否被占用或已发生变动，刷新素材库后重试。"
+msgstr "请检查文件是否被占用或已发生变动，刷新素材库后重试。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Some files could not be cleared. The original demo was kept. Refresh the library and try again."
+msgstr "Some files could not be cleared. The original demo was kept. Refresh the library and try again."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "部分数据未清理成功，Demo 原文件已保留。请刷新后重试。"
+msgstr "部分数据未清理成功，Demo 原文件已保留。请刷新后重试。"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Demo permanently deleted"
+msgstr "Demo permanently deleted"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Demo 已永久删除"
+msgstr "Demo 已永久删除"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Cache cleared. The next open will analyze the demo again."
+msgstr "Cache cleared. The next open will analyze the demo again."
+
+#: src/ui/pov/use-pov-label.ts
+msgid "缓存已清空，下次打开将重新解析。"
+msgstr "缓存已清空，下次打开将重新解析。"
+
+#: src/ui/pov/use-pov-label.ts
 msgid "Unknown length"
 msgstr "Unknown length"
 
@@ -282,6 +466,82 @@ msgid "开火"
 msgstr "开火"
 
 #: src/ui/pov/use-pov-label.ts
+msgid "Kevlar + helmet"
+msgstr "Kevlar + helmet"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "防弹衣和头盔"
+msgstr "防弹衣和头盔"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Kevlar"
+msgstr "Kevlar"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "防弹衣"
+msgstr "防弹衣"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Defuse kit"
+msgstr "Defuse kit"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "拆弹钳"
+msgstr "拆弹钳"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "C4"
+msgstr "C4"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Flashbang"
+msgstr "Flashbang"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "闪光弹"
+msgstr "闪光弹"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "HE grenade"
+msgstr "HE grenade"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "高爆手雷"
+msgstr "高爆手雷"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Smoke grenade"
+msgstr "Smoke grenade"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "烟雾弹"
+msgstr "烟雾弹"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Decoy grenade"
+msgstr "Decoy grenade"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "诱饵弹"
+msgstr "诱饵弹"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Molotov"
+msgstr "Molotov"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "燃烧瓶"
+msgstr "燃烧瓶"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Incendiary grenade"
+msgstr "Incendiary grenade"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "燃烧弹"
+msgstr "燃烧弹"
+
+#: src/ui/pov/use-pov-label.ts
 msgid "Smoke"
 msgstr "Smoke"
 
@@ -402,20 +662,28 @@ msgid "请选择事件"
 msgstr "请选择事件"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Whole match"
-msgstr "Whole match"
+msgid "Rounds won"
+msgstr "Rounds won"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "全场"
-msgstr "全场"
+msgid "获胜"
+msgstr "获胜"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "This round"
-msgstr "This round"
+msgid "Rounds lost"
+msgstr "Rounds lost"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "本回合"
-msgstr "本回合"
+msgid "落败"
+msgstr "落败"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Selected player’s round results"
+msgstr "Selected player’s round results"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "本段视角的回合胜负"
+msgstr "本段视角的回合胜负"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Timeline range"
@@ -480,6 +748,14 @@ msgstr "Assist"
 #: src/ui/pov/use-pov-label.ts
 msgid "助攻"
 msgstr "助攻"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Flash assist"
+msgstr "Flash assist"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "闪光助攻"
+msgstr "闪光助攻"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Eliminated"
@@ -578,12 +854,12 @@ msgid "缩小"
 msgstr "缩小"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Reset zoom"
-msgstr "Reset zoom"
+msgid "Fit whole match"
+msgstr "Fit whole match"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "还原缩放"
-msgstr "还原缩放"
+msgid "缩至全场"
+msgstr "缩至全场"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Set start at playhead"
@@ -1784,6 +2060,18 @@ msgstr "死亡"
 #: src/ui/pov/use-pov-label.ts
 msgid "Kills"
 msgstr "Kills"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "ADR"
+msgstr "ADR"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Average damage per round (including this round)"
+msgstr "Average damage per round (including this round)"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "每回合平均伤害，含当前回合"
+msgstr "每回合平均伤害，含当前回合"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Recovery is waiting for CS2 and FFmpeg to close."

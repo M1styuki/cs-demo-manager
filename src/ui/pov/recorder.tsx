@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { POV_TOOLS_ID } from 'csdm/ui/shared/element-ids';
-import { Game } from 'csdm/common/types/counter-strike';
+import { Game, TeamNumber } from 'csdm/common/types/counter-strike';
 import { useSelector } from 'csdm/ui/store/use-selector';
 import { assetUrl } from './asset-url';
 import { mapTitle } from './library-model';
@@ -29,6 +29,44 @@ type Props = {
   onBusy: (busy: boolean) => void;
 };
 
+type PlayerPickerProps = {
+  players: RecordingSession['timeline']['players'];
+  sides?: Record<string, TeamNumber>;
+  value: string;
+  label: string;
+  disabled?: boolean;
+  choose: (id: string) => void;
+};
+
+function PlayerPicker({ players, sides, value, label, disabled, choose }: PlayerPickerProps) {
+  const sorted = players.toSorted(
+    (a, b) => (sides?.[b.steamId] ?? 0) - (sides?.[a.steamId] ?? 0) || a.steamId.localeCompare(b.steamId),
+  );
+  const team = (id: string) => (sides?.[id] === TeamNumber.CT ? 'ct' : sides?.[id] === TeamNumber.T ? 't' : undefined);
+  const icon = (id: string) => (
+    <StudioIcon name={team(id) === 'ct' ? 'defense' : team(id) === 't' ? 'attack' : 'person'} size={18} />
+  );
+  return (
+    <div data-player-picker="" data-team={team(value)}>
+      {icon(value)}
+      <select
+        className="pov-field"
+        aria-label={label}
+        value={value}
+        disabled={disabled}
+        onChange={(e) => choose(e.target.value)}
+      >
+        {sorted.map((p) => (
+          <option key={p.steamId} value={p.steamId} data-team={team(p.steamId)} aria-label={p.name}>
+            {icon(p.steamId)}
+            <span className="truncate">{p.name}</span>
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
 export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
   const l = usePovLabel();
   const client = useWebSocketClient();
@@ -41,6 +79,8 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
   const [edit, setEdit] = useState<string>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [roundIndex, setRoundIndex] = useState(0);
+  const sides = timeline.rounds[roundIndex]?.playerSides;
   const [queueOpen, setQueueOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [selectedId, setSelectedId] = useState('');
@@ -115,11 +155,6 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
         if (state.clips.find((c) => c.id === next.id)?.status !== 'done') break;
       }
     });
-  const playerOptions = timeline.players.map((p) => (
-    <option key={p.steamId} value={p.steamId}>
-      {p.name}
-    </option>
-  ));
   const select = (clip: Clip) => {
     setQueueOpen(false);
     setSelectedId(clip.id);
@@ -136,8 +171,11 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
   const problem = error && (
     <div role="alert">
       <details>
-        <summary>{l(queueOpen ? 'retryHint' : 'failedSave')}</summary>
-        {error}
+        <summary>
+          <StudioIcon name="down" size={14} />
+          {l(queueOpen ? 'retryHint' : 'failedSave')}
+        </summary>
+        <span data-details="">{error}</span>
       </details>
       <button onClick={() => setError('')} aria-label={l('close')}>
         <StudioIcon name="close" />
@@ -181,18 +219,14 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
       </button>
       <label data-default-pov="" title={l('defaultPlayer')}>
         <span>{l('defaultPlayer')}</span>
-        <div className="relative flex items-center">
-          <StudioIcon name="person" size={16} />
-          <select
-            aria-label={l('defaultPlayer')}
-            className="pov-field"
-            value={project.player}
-            disabled={busy}
-            onChange={(e) => change({ op: 'player', player: e.target.value })}
-          >
-            {playerOptions}
-          </select>
-        </div>
+        <PlayerPicker
+          players={timeline.players}
+          sides={sides}
+          label={l('defaultPlayer')}
+          value={project.player}
+          disabled={busy}
+          choose={(player) => change({ op: 'player', player })}
+        />
       </label>
       <button data-open-queue="" data-recording={!!active} className="pov-button" onClick={() => setQueueOpen(true)}>
         <StudioIcon name="queue" size={19} />
@@ -211,20 +245,17 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
           timeline={timeline}
           cut={cut}
           setCut={setCut}
+          onRoundChange={setRoundIndex}
         >
           <label data-view="" title={l('focus')}>
             <span>{l('pov')}</span>
-            <div className="relative flex items-center">
-              <StudioIcon name="person" size={16} />
-              <select
-                aria-label={l('pov')}
-                className="pov-field"
-                value={cut.player}
-                onChange={(e) => setCut({ ...cut, player: e.target.value })}
-              >
-                {playerOptions}
-              </select>
-            </div>
+            <PlayerPicker
+              players={timeline.players}
+              sides={sides}
+              label={l('pov')}
+              value={cut.player}
+              choose={(player) => setCut({ ...cut, player })}
+            />
           </label>
           {edit && (
             <button
@@ -456,8 +487,11 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
                       <div role="alert">
                         {l('review')}{' '}
                         <details>
-                          <summary>{l('details')}</summary>
-                          {clip.error}
+                          <summary>
+                            <StudioIcon name="down" size={14} />
+                            {l('details')}
+                          </summary>
+                          <span data-details="">{clip.error}</span>
                         </details>
                       </div>
                     )}

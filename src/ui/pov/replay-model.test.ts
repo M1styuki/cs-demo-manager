@@ -17,6 +17,8 @@ import {
   viewBounds,
   roundIndex,
   roundSections,
+  roundView,
+  roundResult,
   placeNames,
   placeBadges,
   type Item,
@@ -54,7 +56,31 @@ function item(tick: number): Item {
 }
 
 describe('POV replay', () => {
-  it('keeps zoomed playback within the current round', () => {
+  it('previews only the current player’s eliminations and deaths, preserving timestamps and order', () => {
+    const mine = [
+      item(25),
+      { ...item(29), kind: 'plant' as const },
+      { ...item(32), kind: 'explode' as const },
+      { ...item(33), player: '2', assister: '1', victim: '3', flashAssist: true },
+      { ...item(35), side: TeamNumber.CT, victimSide: TeamNumber.CT },
+      { ...item(36), player: '2', victim: '1' },
+      { ...item(37), player: '1', victim: '1' },
+      { ...item(39), roundNumber: 2 },
+    ];
+    const score = roundScores(mine, '1');
+    expect(score.get(1)).toEqual({
+      kills: 1,
+      deaths: 2,
+      events: [
+        { tick: 25, death: false },
+        { tick: 36, death: true },
+        { tick: 37, death: true },
+      ],
+    });
+    expect(score.get(2)?.events).toEqual([{ tick: 39, death: false }]);
+    expect(roundScores(mine, 'other').size).toBe(0);
+  });
+  it('keeps the playhead in the match without clipping the view on a round boundary', () => {
     expect(roundIndex(timeline, 999)).toBe(0);
     expect(roundIndex(timeline, 1000)).toBe(1);
     for (const tick of [0, 1, 65, 998, 999, 1000, 1001, 2000]) {
@@ -65,7 +91,7 @@ describe('POV replay', () => {
       expect(tick).toBeLessThanOrEqual(hi);
     }
   });
-  it('uses a separate icon for each player event, plant and explosion in either scope', () => {
+  it('uses a separate icon for each player event, plant and explosion across the match', () => {
     const entries: Item[] = [
       item(0),
       { ...item(2), player: '3', victim: '1' },
@@ -76,25 +102,20 @@ describe('POV replay', () => {
       item(100),
     ];
     const selected = entries.filter((e) => forPlayer(e, '1'));
-    for (const whole of [true, false]) {
-      const { markers } = laneMarkers(selected, 0, 100, 850, whole, 1);
+    for (const width of [850, 1440]) {
+      const { markers } = laneMarkers(selected, 0, 100, width);
       expect(markers.map((m) => eventKind(m.item, '1'))).toEqual(['kill', 'death', 'plant', 'explode', 'kill']);
       expect(markers.map((m) => m.item.index)).toEqual(['0', '2', '4', 'second', '100']);
-      expect(markers.map((m) => m.anchor)).toEqual([0, 17, 34, 34, 850]);
-      expect(laneMarkers(entries, 2, 6, 850, whole, 4).markers.map((m) => m.item.index)).toEqual([
-        '2',
-        '4',
-        'second',
-        '6',
-      ]);
+      expect(markers.map((m) => m.anchor)).toEqual([0, width * 0.02, width * 0.04, width * 0.04, width]);
+      expect(laneMarkers(entries, 2, 6, width).markers.map((m) => m.item.index)).toEqual(['2', '4', 'second', '6']);
     }
-    expect(roundScores(entries, '1').get(1)).toEqual({ kills: 2, deaths: 1 });
+    expect(roundScores(entries, '1').get(1)).toMatchObject({ kills: 2, deaths: 1 });
   });
   it('keeps individual targets inside the viewport without collisions at match and round scales', () => {
     for (const width of [810, 1182, 1920]) {
       for (const count of [0, 1, 12, 75, 280, 413]) {
         const entries = Array.from({ length: count }, (_, i) => ({ ...item(Math.floor(i / 4) * 8), index: String(i) }));
-        const { markers, gap, rows } = laneMarkers(entries, 0, 1000, width, count > 12, 1);
+        const { markers, gap, rows } = laneMarkers(entries, 0, 1000, width);
         expect(markers.map((m) => m.item)).toEqual(entries);
         for (let i = 0; i < rows; i++) {
           let previous = -gap / 2;
@@ -108,12 +129,13 @@ describe('POV replay', () => {
     }
   });
   it('places a sparse straight leader on the tick while only displacing overlapping icons', () => {
-    const { markers } = laneMarkers([100, 420, 423, 700].map(item), 0, 1000, 1000, false, 1);
-    expect(markers.map((m) => m.anchor)).toEqual([100, 420, 423, 700]);
+    const { markers } = laneMarkers([100, 420, 421, 423, 700].map(item), 0, 1000, 1000);
+    expect(markers.map((m) => m.anchor)).toEqual([100, 420, 421, 423, 700]);
     expect(markers[0].center).toBe(100);
     expect(markers[1].center).toBeLessThan(420);
-    expect(markers[2].center).toBeGreaterThan(423);
-    expect(markers[3].center).toBe(700);
+    expect(markers[2].center).toBe(421);
+    expect(markers[3].center).toBeGreaterThan(423);
+    expect(markers[4].center).toBe(700);
   });
   it('changes pixels per second linearly, including fractional wheel input and direction reversals', () => {
     let scale = 1;
@@ -133,27 +155,27 @@ describe('POV replay', () => {
     expect(selectionView(0, 1000, 250, 250, 64)).toBeUndefined();
     const view = selectionView(0, 2000, 900, 1100, 64)!;
     expect(view.center).toBe(1000);
-    const range = viewBounds(timeline, 0, view.factor, view.center, true, false);
+    const range = viewBounds(timeline, 0, view.factor, view.center, false);
     expect(range.lo).toBeLessThan(900);
     expect(range.hi).toBeGreaterThan(1100);
     expect(selectionView(0, 2000, -100, 3000, 64)?.factor).toBe(1);
   });
   it('keeps the pointer at the same time during zoom and allows browsing away from playback', () => {
-    for (const whole of [false, true]) {
-      const first = viewBounds(timeline, 20, 1, 0, whole);
-      const anchor = first.hi * 0.73;
+    for (const ratio of [0.36, 0.73]) {
+      const first = viewBounds(timeline, 20, 1, 0);
+      const anchor = first.hi * ratio;
       const center = zoomAround(first, 8, anchor);
-      const view = viewBounds(timeline, 20, 8, center, whole, false);
-      expect(Math.abs((anchor - view.lo) / (view.hi - view.lo) - 0.73)).toBeLessThan(0.005);
+      const view = viewBounds(timeline, 20, 8, center, false);
+      expect(Math.abs((anchor - view.lo) / (view.hi - view.lo) - ratio)).toBeLessThan(0.005);
       expect(view.lo).toBeGreaterThan(20);
-      expect(viewBounds(timeline, 21, 8, center, whole).lo).toBeLessThanOrEqual(21);
+      expect(viewBounds(timeline, 21, 8, center).lo).toBeLessThanOrEqual(21);
       expect(zoomAround(view, 1, anchor)).toBe(first.hi / 2);
     }
     expect(maximumZoom(8, 64)).toBe(1);
     expect(maximumZoom(1024, 64)).toBe(32);
     const whole = viewBounds(timeline, 0, 1, 0, true);
     const center = zoomAround(whole, 2 ** 1.25, 1100, 0.375);
-    const { lo, hi } = viewBounds(timeline, 0, 2 ** 1.25, center, true, false);
+    const { lo, hi } = viewBounds(timeline, 0, 2 ** 1.25, center, false);
     expect(Math.abs(lo + (hi - lo) * 0.375 - 1100)).toBeLessThanOrEqual(0.5);
   });
 
@@ -164,18 +186,56 @@ describe('POV replay', () => {
       startTick: i * 1000,
     }));
     const match = { ...timeline, rounds, tickCount: 35000 };
-    const sections = roundSections(match, 0, 35000, 812, 8);
+    const sections = roundSections(match, 0, 35000, 812);
     expect(sections).toHaveLength(35);
-    expect(sections[8].show).toBe(true);
-    const labels = sections.filter((s) => s.show);
-    expect(labels).toHaveLength(35);
-    expect(labels.every((s) => s.short)).toBe(true);
+    const labels = sections;
     for (let i = 1; i < labels.length; i++) expect(labels[i].center - labels[i - 1].center).toBeGreaterThanOrEqual(22);
-    const part = roundSections(match, 19050, 21250, 1180, 20);
+    const part = roundSections(match, 19050, 21250, 1180);
     expect(part.map((s) => s.round.number)).toEqual([20, 21, 22]);
-    expect(part.every((s) => !s.short)).toBe(true);
+
     expect(part[0].start).toBe(0);
     expect(part.at(-1)?.end).toBe(1180);
+  });
+
+  it('frames a round with its neighbours on the same continuous rail', () => {
+    const view = roundView(timeline, 1)!;
+    const { lo, hi } = viewBounds(timeline, 1100, view.factor, view.center);
+    expect(lo).toBeLessThan(1000);
+    expect(hi).toBe(2000);
+    expect(roundSections(timeline, lo, hi, 1030)).toHaveLength(2);
+    const crossing = viewBounds(timeline, 1000, 10, 1000);
+    expect([crossing.lo, crossing.hi]).toEqual([900, 1100]);
+    expect(roundView(timeline, -1)).toBeUndefined();
+  });
+
+  it('keeps all numbers clickable through short rounds and overtime, including a sliver on either edge', () => {
+    for (const count of [18, 35, 48, 72]) {
+      const rounds = Array.from({ length: count }, (_, i) => ({
+        ...timeline.rounds[0],
+        number: i + 1,
+        startTick: Math.floor(i / 3) * 1000 + (i % 3) * 11,
+      }));
+      const match = { ...timeline, rounds, tickCount: Math.ceil(count / 3) * 1000 };
+      for (const width of [710, 813, 1200, 2500]) {
+        const labels = roundSections(match, 0, match.tickCount, width);
+        expect(labels.map((s) => s.round.number)).toEqual(rounds.map((r) => r.number));
+        for (const [i, s] of labels.entries()) {
+          expect(s.labelEnd - s.labelStart).toBeGreaterThanOrEqual(20.99);
+          expect(s.labelStart).toBeGreaterThanOrEqual(-0.001);
+          expect(s.labelEnd).toBeLessThanOrEqual(width + 0.001);
+          expect(labels.slice(0, i).every((o) => o.row !== s.row || o.labelEnd <= s.labelStart + 0.001)).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('scores the same round differently for players on opposite sides, including after a side swap', () => {
+    const first = { ...timeline.rounds[0], playerSides: { a: TeamNumber.CT, b: TeamNumber.T } };
+    expect(roundResult(first, 'a')).toBe('won');
+    expect(roundResult(first, 'b')).toBe('lost');
+    expect(roundResult({ ...first, playerSides: { a: TeamNumber.T } }, 'a')).toBe('lost');
+    expect(roundResult(first, 'c')).toBe('unknown');
+    expect(roundResult({ ...first, winnerSide: TeamNumber.UNASSIGNED }, 'a')).toBe('unknown');
   });
 
   it('uses readable time increments and can see the whole match', () => {

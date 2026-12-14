@@ -1,0 +1,211 @@
+/* All choices stay native for keyboard navigation, focus and dialog stacking. */
+.pov-shell select,
+.pov-shell select::picker(select) {
+  appearance: base-select;
+}
+.pov-shell select {
+  position: relative;
+  align-items: center;
+  gap: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pov-shell select::picker-icon {
+  position: absolute;
+  right: 10px;
+  color: #abb2c4;
+  font-size: 10px;
+  transition: rotate 140ms ease;
+}
+.pov-shell select:open::picker-icon {
+  rotate: 180deg;
+  color: var(--pov-accent);
+}
+.pov-shell :is([data-speed], [data-event-select]) select::picker-icon {
+  display: none;
+}
+.pov-shell select.pov-field:open,
+.pov-shell .transport select:open,
+.pov-shell [data-event-select]:has(select:open) {
+  background-color: #2b2d3b;
+  box-shadow:
+    0 0 0 1px #b6aaff80,
+    var(--pov-shadow);
+}
+.pov-shell select::picker(select) {
+  max-block-size: min(425px, 72vh);
+  min-inline-size: max(114px, anchor-size(width));
+  max-inline-size: min(380px, 90vw);
+  margin-block: 5px;
+  padding: 5px;
+  background: linear-gradient(110deg, #ffffff04, transparent 65%), #1e2029;
+  border: 0;
+  border-radius: 12px;
+  box-shadow:
+    inset 0 0 0 1px #ffffff13,
+    inset 0 1px #ffffff08,
+    0 15px 38px #02040bb3,
+    0 3px 9px #0509144d;
+  color: var(--pov-ink);
+  font:
+    500 13px / 1.42 'Inter var',
+    'Microsoft YaHei UI',
+    sans-serif;
+  scrollbar-width: thin;
+  scrollbar-color: #474b5d transparent;
+  overscroll-behavior: contain;
+  scroll-padding-block: 5px;
+}
+.pov-shell select option {
+  display: flex;
+  align-items: center;
+  min-height: 35px;
+  gap: 10px;
+  padding: 7px 11px;
+  color: #d5d9e4;
+  background-color: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.pov-shell select option:hover,
+.pov-shell select option:focus-visible {
+  background: #ffffff0d;
+  color: white;
+}
+.pov-shell select option:checked {
+  color: #d6cfff;
+  background: #b5a4ff21;
+}
+.pov-shell select option:focus-visible {
+  outline: 1px solid #baacff9e;
+  outline-offset: -1px;
+}
+.pov-shell select option::checkmark {
+  content: '';
+  order: 1;
+  margin-left: auto;
+  width: 12px;
+  height: 12px;
+  flex: none;
+  background: var(--pov-accent);
+  mask: url('../icons/check-icon.svg') center / contain no-repeat;
+}
+.pov-shell select option > :is(img, svg) {
+  flex: none;
+}
+.pov-shell [data-player-picker] select::picker(select) {
+  min-inline-size: max(233px, anchor-size(width));
+}
+.pov-shell [data-player-picker] option[data-team] {
+  color: var(--team, var(--pov-ink));
+  font-weight: 620;
+  min-height: 37px;
+}
+.pov-shell [data-player-picker] option[data-team='ct'] + option[data-team='t'] {
+  margin-top: 7px;
+}
+.pov-shell [data-picker] option[data-result] {
+  color: var(--result);
+}
+.pov-shell [data-event-select] select::picker(select) {
+  min-inline-size: anchor-size(width);
+  max-inline-size: anchor-size(width);
+  max-block-size: min(385px, 47vh);
+}
+.pov-shell [data-event-select] option {
+  min-width: 0;
+  min-height: 39px;
+  gap: 12px;
+}
+.pov-shell [data-event-select] option [data-notice] {
+  min-width: 0;
+  flex: 1;
+  justify-content: flex-start;
+}
+.pov-shell [data-event-select] option time {
+  font-size: 12px;
+  color: var(--pov-dim);
+}
+.pov-shell [data-event-select] option:checked time {
+  color: #d3caff;
+}
+.pov-shell :is([data-speed], [data-event-select]) > svg:last-of-type,
+.pov-shell summary svg {
+  transition: transform 140ms ease;
+}
+.pov-shell :is([data-speed], [data-event-select]):has(select:open) > svg:last-of-type,
+.pov-shell details[open] summary > svg:last-child {
+  transform: rotate(180deg);
+}
+.pov-shell summary,
+.pov-start summary {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  list-style: none;
+}
+.pov-shell summary :is(svg, span),
+.pov-start summary svg {
+  flex: none;
+}
+.pov-shell :is(.pov-output, [data-drawer-sources]) {
+  border-radius: 9px;
+  background: #ffffff06;
+  box-shadow: inset 0 0 0 1px var(--pov-line);
+  overflow: auto;
+}
+.pov-shell :is(.pov-output, [data-drawer-sources]) summary {
+  padding: 9px 12px;
+  color: #b6bbca;
+  cursor: pointer;
+}
+.pov-shell :is(.pov-output, [data-drawer-sources])[open] summary {
+  box-shadow: 0 1px var(--pov-line);
+  color: #dedfec;
+}
+.pov-shell :is(.pov-output, [data-drawer-sources]) summary:hover {
+  background-color: #ffffff06;
+  color: var(--pov-ink);
+}
+.pov-shell :is(.pov-output, [data-drawer-sources]) summary svg:first-child {
+  color: var(--pov-accent);
+}
+.pov-shell :is(.pov-output, [data-drawer-sources]) summary svg:last-child {
+  margin-left: auto;
+}
+.pov-output summary b {
+  font-weight: 540;
+  color: #eeedf6;
+}
+.pov-output > span {
+  display: block;
+  padding: 9px 14px 11px 36px;
+  color: #bbc1cf;
+}
+[data-details] {
+  display: block;
+  background-color: #0c0d136b;
+  border-radius: 7px;
+  padding: 8px 11px;
+  margin-top: 5px;
+  font-size: 12px;
+  color: #d4d8e4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes pov-reveal {
+    from {
+      opacity: 0;
+      translate: 0 -3px;
+    }
+  }
+  .pov-shell select:open::picker(select),
+  .pov-shell details[open]::details-content {
+    animation: pov-reveal 125ms ease-out;
+  }
+}

@@ -2,7 +2,9 @@ import React from 'react';
 import { TeamNumber } from 'csdm/common/types/counter-strike';
 import type { PlayerPosition } from 'csdm/common/types/player-position';
 import type { ReplayEvent } from 'csdm/common/pov';
-import { EliminationIcon, ObjectiveIcon } from './replay-glyphs';
+import { EliminationIcon, ObjectiveIcon, GameGlyph } from './replay-glyphs';
+import type { CombatFrame } from './radar-combat';
+import { HealthToken, Traces, Impact } from './radar-vitals';
 import { RadarUtility, UtilityTargets } from './radar-utility';
 import { radarSize, utilityAt, type ActionIndex, type Projection } from './replay-actions';
 import { isWorldEvent, placeBadges, placeNames } from './replay-model';
@@ -11,12 +13,13 @@ import { usePovLabel } from './use-pov-label';
 type Props = {
   mapName: string;
   positions: PlayerPosition[];
-  roster: { id: string; number: number }[];
+  roster: { id: string; number: number; state: { health: number } }[];
   project: Projection;
   level: (z: number) => number;
   width: number;
   index: ActionIndex;
   pulses: Map<string, number>;
+  combat: CombatFrame;
   events: ReplayEvent[];
   tick: number;
   player: string;
@@ -89,12 +92,14 @@ function Facing({ side, selected, r, pulse }: { side: TeamNumber; selected: bool
 
 function Elimination({
   event: e,
+  hit,
   age,
   project,
   unit,
   player,
 }: {
   event: ReplayEvent;
+  hit: boolean;
   age: number;
   project: Projection;
   unit: number;
@@ -112,7 +117,7 @@ function Elimination({
   const pop = Math.min(1, age / 0.45);
   return (
     <g data-elimination="" transform={'translate(' + x + ' ' + y + ')'} opacity={strength}>
-      {displacement && age < 0.58 && (
+      {displacement && !hit && age < 0.58 && (
         <g
           transform={'rotate(' + (Math.atan2(displacement.dy, displacement.dx) * 180) / Math.PI + ')'}
           opacity={(1 - age / 0.58) * 0.88}
@@ -137,11 +142,15 @@ function Elimination({
             fillOpacity=".12"
           />
         )}
+        {hit && <Impact r={radius} age={age} />}
         <circle r={radius} fill={ink} stroke={color} strokeWidth="1.1" opacity=".92" />
         <g transform={'translate(' + -radius * 0.75 + ' ' + -radius * 0.75 + ')'}>
-          <EliminationIcon size={radius * 1.5} />
+          {e.headshot ? (
+            <GameGlyph name="elimination-headshot" size={radius * 1.5} />
+          ) : (
+            <EliminationIcon size={radius * 1.5} />
+          )}
         </g>
-        {e.headshot && <path d="M-3-10 0-13 3-10" stroke={color} strokeWidth="1.8" fill="none" />}
       </g>
     </g>
   );
@@ -155,6 +164,7 @@ export function RadarField({
   width,
   index,
   pulses,
+  combat,
   events,
   tick,
   player,
@@ -201,6 +211,7 @@ export function RadarField({
       )}
       <svg viewBox="0 0 1000 1000" role="img" aria-label={mapName}>
         <RadarDefs />
+        <Traces lines={combat.lines} project={project} level={level} unit={unit} />
         <UtilityTargets utility={utility} project={project} unit={unit} level={level} />
         {activeSite && (
           <g
@@ -226,6 +237,7 @@ export function RadarField({
           <Elimination
             key={e.tick + '-' + i}
             event={e}
+            hit={combat.fatal.has(e)}
             age={(tick - e.tick) / index.rate}
             project={project}
             unit={unit}
@@ -254,7 +266,8 @@ export function RadarField({
         {positions.map((p, i) => {
           const { x, y, selected } = badges[i];
           const highlight = p.playerSteamId === hovered;
-          const number = roster.find((row) => row.id === p.playerSteamId)?.number;
+          const member = roster.find((row) => row.id === p.playerSteamId);
+          const number = member?.number;
           const color = p.side === TeamNumber.CT ? ct : t;
           const pulse = pulses.get(p.playerSteamId);
           const lastKill = recent.findLast((e) => e.player === p.playerSteamId && e.player !== e.victim);
@@ -269,15 +282,15 @@ export function RadarField({
               opacity={level(p.z)}
               onPointerEnter={() => hover(p.playerSteamId)}
               onPointerLeave={() => hover('')}
+              aria-label={
+                p.playerName +
+                ' · ' +
+                l('health') +
+                ' ' +
+                (member?.state.health ?? p.health) +
+                (pulse !== undefined ? ' · ' + l('shooting') : '')
+              }
             >
-              <title>
-                {p.playerName +
-                  ' · ' +
-                  l('health') +
-                  ' ' +
-                  p.health +
-                  (pulse !== undefined ? ' · ' + l('shooting') : '')}
-              </title>
               {killTime < 0.72 && (
                 <circle
                   r={r + 5 + 10 * killTime}
@@ -293,34 +306,24 @@ export function RadarField({
                   <circle r={r + 2.5} fill="none" stroke={highlight ? 'white' : '#e9e7ff'} strokeWidth="1.4" />
                 </>
               )}
-              <circle data-token="" r={r} fill={color} stroke={ink} strokeWidth="1.45" />
-              <circle r={r - 0.95} fill="none" stroke="#fff" opacity=".46" strokeWidth=".7" />
-              <text
-                textAnchor="middle"
-                y={r * 0.46}
-                fill={ink}
-                fontSize={r * (number && number >= 10 ? 1.05 : 1.28)}
-                fontWeight="790"
-              >
-                {number}
-              </text>
+              <HealthToken
+                color={color}
+                r={r}
+                health={member?.state.health ?? p.health}
+                number={number}
+                loss={combat.loss.get(p.playerSteamId)}
+              />
               {p.hasBomb && (
-                <path
-                  transform={'translate(' + r * 0.82 + ' ' + r * 0.82 + ')'}
-                  d="M0-3.6 3.6 0 0 3.6-3.6 0Z"
-                  fill="#ff705f"
-                  stroke={ink}
-                  strokeWidth="1.2"
-                />
+                <g transform={'translate(' + r * 0.48 + ' ' + r * 0.44 + ')'} color="#ffcf73">
+                  <circle cx="5" cy="5" r="6" fill={ink} />
+                  <GameGlyph name="bomb" size={10} />
+                </g>
               )}
               {p.flashDurationRemaining > 0 && (
-                <path
-                  d="M0-5 1.35-1.35 5 0 1.35 1.35 0 5-1.35 1.35-5 0-1.35-1.35Z"
-                  transform={'translate(' + (-r - 0.8) + ' ' + (-r + 0.3) + ')'}
-                  fill="#fff"
-                  stroke="#564414"
-                  strokeWidth=".8"
-                />
+                <g transform={'translate(' + (-r - 6) + ' ' + (-r - 6) + ')'} color="#fff9c9">
+                  <circle cx="5.5" cy="5.5" r="6.1" fill={ink} />
+                  <GameGlyph name="blind" size={11} />
+                </g>
               )}
             </g>
           );

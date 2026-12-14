@@ -22,6 +22,8 @@ export const RendererClientMessageName = {
   ReplayRound: 'pov-replay-round',
   OpenPov: 'open-pov',
   ChangePov: 'change-pov',
+  PreviewPovLibrary: 'preview-pov-library',
+  ManagePovLibrary: 'manage-pov-library',
   RecoverPov: 'recover-pov',
   InitializeVideo: 'initialize-video',
   ExportMatchChatMessages: 'export-match-chat-messages',

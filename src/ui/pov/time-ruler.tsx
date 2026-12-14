@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef, useEffectEvent } from 'react';
 import { formatTime, type Cut, type Timeline } from 'csdm/common/pov';
 import { usePovLabel } from './use-pov-label';
+import { useTimelineView } from './use-timeline-view';
 import { StudioDialog, StudioIcon } from './studio-controls';
 import { EliminationIcon, ObjectiveIcon } from './replay-glyphs';
 import {
@@ -8,16 +9,14 @@ import {
   eventKind,
   isTimelineEvent,
   laneMarkers,
-  linearZoom,
+  roundResult,
+  roundView,
   selectionView,
-  zoomAround,
-  maximumZoom,
   roundScores,
   roundIndex,
   roundName,
   roundSections,
   timeScale,
-  viewBounds,
   type Item,
 } from './replay-model';
 
@@ -176,53 +175,38 @@ export function TimeRuler({
 }: Props) {
   const l = usePovLabel();
   const { rounds, tickrate: rate, tickCount: total } = timeline;
-  const [whole, setWhole] = useState(false);
-  const [zoom, setZoom] = useState<{ factor: number; center: number; at?: number }>({ factor: 1, center: 0 });
+  const view = useTimelineView(timeline, tick);
+  const { lo, hi, scale, limit } = view;
   const [hover, setHover] = useState<number>();
   const [focusedRound, setFocusedRound] = useState<number>();
   const [chooseRound, setChooseRound] = useState(false);
+  const [pointedRound, pointRound] = useState<number>();
+  const peekId = React.useId();
   const [width, setWidth] = useState(1024);
   const currentRound = useRef<HTMLButtonElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const index = roundIndex(timeline, tick);
   const round = rounds[index];
-  const { start, end } = viewBounds(timeline, tick, 1, 0, whole);
-  const limit = maximumZoom(end - start, rate);
-  const scale = Math.min(zoom.factor, limit);
-  const view = viewBounds(timeline, tick, scale, zoom.center, whole, zoom.at !== tick);
-  const { lo, hi } = view;
   const inView = tick >= lo && tick <= hi;
-  const needsWhole = cut.start < start || cut.end > end;
-  const fit = selectionView(needsWhole ? 0 : start, needsWhole ? timeline.tickCount : end, cut.start, cut.end, rate);
-  const showView = (next: { factor: number; center: number }) => {
-    setZoom({ ...next, at: tick });
+  const fit = selectionView(0, total, cut.start, cut.end, rate);
+  const clearPreview = () => {
+    pointRound(undefined);
     setHover(undefined);
     inspect();
   };
+  const showView = (next: { factor: number; center: number }) => {
+    view.frame(next);
+    clearPreview();
+  };
+  const resetView = () => showView({ factor: 1, center: total / 2 });
   const stepZoom = (steps: number, fraction?: number, markerTick?: number) => {
-    setZoom((previous) => {
-      const previousScale = Math.min(limit, previous.factor);
-      const factor = linearZoom(previousScale, steps, limit);
-      if (factor === previousScale) return previous;
-      const bounds = viewBounds(timeline, tick, previousScale, previous.center, whole, previous.at !== tick);
-      const currentInView = tick >= bounds.lo && tick <= bounds.hi;
-      const center =
-        fraction === undefined
-          ? currentInView
-            ? tick
-            : (bounds.lo + bounds.hi) / 2
-          : zoomAround(bounds, factor, markerTick ?? bounds.lo + fraction * (bounds.hi - bounds.lo), fraction);
-      return { factor, center, at: tick };
-    });
-    setHover(undefined);
-    inspect();
+    view.stepBy(steps, fraction, markerTick);
+    clearPreview();
   };
   const panTo = (center: number) => {
-    const half = (hi - lo) / 2;
-    setZoom({ factor: scale, center: Math.max(start + half, Math.min(end - half, center)), at: tick });
-    setHover(undefined);
-    inspect();
+    view.pan(center);
+    clearPreview();
   };
   const pointer = (x: number) => {
     const box = rail.current!.getBoundingClientRect();
@@ -261,7 +245,8 @@ export function TimeRuler({
       return;
     if (e.key === '+' || e.key === '=') stepZoom(1);
     else if (e.key === '-') stepZoom(-1);
-    else if (e.key === '0') showView({ factor: 1, center: tick });
+    else if (e.key === '0') resetView();
+    else if (e.key === 'Escape' && scale > 1 && !rail.current?.closest('[data-large="true"]')) resetView();
     else return;
     e.preventDefault();
   });
@@ -281,27 +266,34 @@ export function TimeRuler({
   const popupLeft = (value: number, margin: number) =>
     Math.max(margin, Math.min(width - margin, ((value - lo) * width) / (hi - lo)));
   const labels = useMemo(() => timeScale(lo, hi, rate, width), [lo, hi, rate, width]);
-  const source = whole ? items : list;
   const counts = useMemo(() => roundScores(items, cut.player), [items, cut.player]);
-  const layout = useMemo(() => laneMarkers(source, lo, hi, width, whole, scale), [source, lo, hi, width, whole, scale]);
+  const layout = useMemo(() => laneMarkers(items, lo, hi, width), [items, lo, hi, width]);
   const { compact, railY, height } = layout;
-  const sections = useMemo(
-    () => (whole ? roundSections(timeline, lo, hi, width, index) : []),
-    [whole, timeline, lo, hi, width, index],
+  const sections = useMemo(() => roundSections(timeline, lo, hi, width), [timeline, lo, hi, width]);
+  const tracks = Math.max(1, ...sections.map((s) => s.row + 1));
+  const results = useMemo(() => rounds.map((r) => roundResult(r, cut.player)), [rounds, cut.player]);
+  const scores = useMemo(
+    () => ({ won: results.filter((r) => r === 'won').length, lost: results.filter((r) => r === 'lost').length }),
+    [results],
   );
+  const previewRound = hover === undefined ? undefined : roundIndex(timeline, hover);
+  const peek = busy ? undefined : sections.find((s) => s.i === pointedRound);
+  const highlights = peek && counts.get(peek.round.number)?.events;
+  const peekColumns = Math.min(4, highlights?.length || 2);
+  const peekWidth = 16 + 72 * peekColumns;
   const recent = list.findLast((e) => e.tick <= tick && isTimelineEvent(e));
   const focus = highlighted && isTimelineEvent(highlighted) ? highlighted : recent;
   const profile = timeline.players.find((p) => p.steamId === cut.player);
-  const tabRound = sections.find((s) => s.show && s.i === (focusedRound ?? index)) ?? sections.find((s) => s.show);
+  const tabRound = sections.find((s) => s.i === (focusedRound ?? index)) ?? sections[0];
   // Staggered icons can be several seconds away from their true position on a dense timeline.
   const preview = highlighted && isTimelineEvent(highlighted) ? highlighted.tick : hover;
-  const popupMargin = whole ? 92 : 51;
+  const popupMargin = sections.length > 1 ? 92 : 51;
   const popup =
     preview !== undefined && preview >= lo && preview <= hi
       ? {
           left: popupLeft(preview, popupMargin),
           tick: preview,
-          round: whole ? rounds[roundIndex(timeline, preview)] : undefined,
+          round: sections.length > 1 ? rounds[roundIndex(timeline, preview)] : undefined,
         }
       : undefined;
   useLayoutEffect(() => {
@@ -326,20 +318,26 @@ export function TimeRuler({
       row?.focus({ preventScroll: true });
     }
   }, [chooseRound]);
-  const goRound = (i: number) => {
+  const goRound = (i: number, toggle = false) => {
     const r = rounds[i];
-    if (!r) return;
-    seek(r.freezetimeEndTick > r.startTick && r.freezetimeEndTick < r.endTick ? r.freezetimeEndTick : r.startTick);
-    setZoom({ factor: 1, center: r.startTick });
-    setHover(undefined);
-    inspect();
+    const target = roundView(timeline, i);
+    if (!r || !target) return;
+    if (
+      toggle &&
+      i === index &&
+      Math.abs(total / target.factor - (hi - lo)) < 2 &&
+      Math.abs((hi + lo) / 2 - target.center) < 2
+    ) {
+      resetView();
+      return;
+    }
+    const live =
+      r.freezetimeEndTick > r.startTick && r.freezetimeEndTick < r.endTick ? r.freezetimeEndTick : r.startTick;
+    const next = i === index && inView ? tick : live;
+    seek(next);
+    view.frame(target, next);
+    clearPreview();
     setChooseRound(false);
-  };
-  const setMode = (match: boolean) => {
-    setWhole(match);
-    setZoom({ factor: 1, center: tick });
-    setHover(undefined);
-    inspect();
   };
   const move = (e: React.PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
@@ -431,14 +429,18 @@ export function TimeRuler({
         </div>
         {children}
         <div data-scope="" className="flex items-center">
-          <div className="scale-tools" role="group" aria-label={l('scope')}>
-            <button aria-pressed={!whole} onClick={() => setMode(false)}>
-              {l('roundView')}
-            </button>
-            <button aria-pressed={whole} onClick={() => setMode(true)}>
-              {l('matchView')}
-            </button>
-          </div>
+          {scores.won + scores.lost > 0 && (
+            <div data-score="" aria-label={l('roundResult')}>
+              <span data-result="won" aria-label={l('won') + ' ' + scores.won} data-tip={l('won')}>
+                <StudioIcon name="check" size={15} />
+                {scores.won}
+              </span>
+              <span data-result="lost" aria-label={l('lost') + ' ' + scores.lost} data-tip={l('lost')}>
+                <StudioIcon name="close" size={15} />
+                {scores.lost}
+              </span>
+            </div>
+          )}
           <div data-zoom="" role="group" aria-label={l('timelineZoom')}>
             <button
               onClick={() => stepZoom(-1)}
@@ -462,7 +464,6 @@ export function TimeRuler({
               data-fit-cut=""
               onClick={() => {
                 if (fit) {
-                  if (needsWhole) setWhole(true);
                   showView(fit);
                 }
               }}
@@ -475,7 +476,7 @@ export function TimeRuler({
             <button
               data-reset-zoom=""
               disabled={scale === 1}
-              onClick={() => showView({ factor: 1, center: tick })}
+              onClick={resetView}
               data-tip={l('restoreZoom')}
               data-key="0"
               aria-label={l('restoreZoom')}
@@ -488,12 +489,19 @@ export function TimeRuler({
       <div
         className="ruler"
         ref={rail}
-        data-full={whole}
+        data-full={scale === 1}
         data-zoomed={scale > 1}
         data-view-start={lo}
         data-view-end={hi}
         data-compact={compact}
-        style={{ height, '--rail-y': railY + 'px' } as React.CSSProperties}
+        style={
+          {
+            height: height + tracks * 25,
+            '--rail-y': railY + 'px',
+            '--labels-h': tracks * 25 + 'px',
+          } as React.CSSProperties
+        }
+        onPointerDownCapture={view.stop}
         onKeyDown={browseRail}
         onPointerDown={down}
         onPointerMove={move}
@@ -501,7 +509,10 @@ export function TimeRuler({
           drag.current = null;
           setHover(undefined);
         }}
-        onPointerLeave={() => setHover(undefined)}
+        onPointerLeave={() => {
+          setHover(undefined);
+          pointRound(undefined);
+        }}
         role="group"
         aria-label={l('clock')}
       >
@@ -519,17 +530,29 @@ export function TimeRuler({
           })}
         </div>
         {sections.map(({ round: r, start, end, i }) => (
-          <i key={r.number} data-grid="" data-active={index === i} style={{ left: start, width: end - start }} />
+          <i
+            key={r.number}
+            data-grid=""
+            data-active={index === i}
+            data-result={results[i]}
+            data-pointed={(pointedRound ?? previewRound) === i}
+            style={{ left: start, width: end - start }}
+          />
         ))}
         <div data-line="">
           <div data-played="" style={{ width: pct(Math.min(hi, Math.max(lo, tick))) }} />
-
-          {!whole && round && round.freezetimeEndTick > lo && (
-            <div className="freeze" style={{ width: pct(Math.min(hi, round.freezetimeEndTick)) }} />
-          )}
-          {!whole && round && round.endTick < hi && (
-            <div className="post" style={{ left: pct(Math.max(lo, round.endTick)) }} />
-          )}
+          {sections.map(({ round: r, start, end }) => {
+            const frozen = Math.max(start, Math.min(end, ((r.freezetimeEndTick - lo) * width) / (hi - lo)));
+            const post = Math.max(start, Math.min(end, ((r.endTick - lo) * width) / (hi - lo)));
+            return (
+              end - start >= 130 && (
+                <React.Fragment key={r.number}>
+                  {frozen > start && <div className="freeze" style={{ left: start, width: frozen - start }} />}
+                  {post < end && <div className="post" style={{ left: post, width: end - post }} />}
+                </React.Fragment>
+              )
+            );
+          })}
           {visibleEnd > visibleStart && (
             <div className="span" style={{ left: pct(visibleStart), width: pct(lo + visibleEnd - visibleStart) }} />
           )}
@@ -556,28 +579,47 @@ export function TimeRuler({
           inspect={inspect}
           seek={seek}
         />
-        {sections.map(
-          ({ i, round: r, center, show, short }) =>
-            show && (
-              <button
-                data-round-label=""
-                tabIndex={tabRound?.i === i ? 0 : -1}
-                onFocus={() => setFocusedRound(i)}
-                onBlur={() => setFocusedRound(undefined)}
-                data-short={short}
-                key={r.number}
-                aria-current={index === i}
-                style={{ left: center }}
-                aria-label={roundName(r.number, l)}
-                onClick={() => {
-                  setMode(false);
-                  goRound(i);
-                }}
-              >
-                {short ? r.number : roundName(r.number, l)}
-              </button>
-            ),
-        )}
+        {sections.map(({ i, round: r, labelStart, labelEnd, row }) => {
+          const result = results[i];
+          const gap = labelEnd - labelStart > 30 ? 4 : 2;
+          return (
+            <button
+              data-round-label=""
+              data-roomy={labelEnd - labelStart > 115}
+              data-result={result}
+              tabIndex={tabRound?.i === i ? 0 : -1}
+              key={r.number}
+              aria-describedby={peek?.i === i ? peekId : undefined}
+              onFocus={(e) => {
+                setFocusedRound(i);
+                if (e.currentTarget.matches(':focus-visible')) pointRound(i);
+              }}
+              onBlur={() => {
+                setFocusedRound(undefined);
+                pointRound((prev) => (prev === i ? undefined : prev));
+              }}
+              onPointerEnter={() => {
+                setHover(undefined);
+                pointRound(i);
+              }}
+              onPointerLeave={() => pointRound(undefined)}
+              data-pointed={(pointedRound ?? previewRound) === i}
+              aria-current={index === i}
+              style={{
+                left: labelStart + gap / 2,
+                width: Math.max(1, labelEnd - labelStart - gap),
+                top: height + row * 25,
+              }}
+              aria-label={[roundName(r.number, l), result !== 'unknown' && l(result)].filter(Boolean).join(' · ')}
+              onClick={() => goRound(i, true)}
+            >
+              {labelEnd - labelStart > 75 && result !== 'unknown' && (
+                <StudioIcon name={result === 'won' ? 'check' : 'close'} size={14} />
+              )}
+              {r.number}
+            </button>
+          );
+        })}
         {inView && (
           <div
             className="playhead"
@@ -600,7 +642,37 @@ export function TimeRuler({
             }}
           />
         )}
-        {popup && (
+        {peek && (
+          <div
+            role="tooltip"
+            id={peekId}
+            data-round-peek=""
+            style={{
+              width: peekWidth,
+              gridTemplateColumns: 'repeat(' + peekColumns + ', 1fr)',
+              left: Math.min(width - peekWidth, Math.max(0, (peek.labelStart + peek.labelEnd - peekWidth) / 2)),
+              bottom: (tracks - peek.row) * 25 + 5,
+            }}
+          >
+            {highlights?.length
+              ? highlights.map(({ tick: stamp, death }, n) => (
+                  <time
+                    key={n}
+                    data-kind={death ? 'death' : 'kill'}
+                    aria-label={l(death ? 'died' : 'kill') + ' ' + at(stamp)}
+                  >
+                    <EliminationIcon death={death} size={15} />
+                    {at(stamp).slice(0, -4)}
+                  </time>
+                ))
+              : [false, true].map((death) => (
+                  <span key={String(death)} aria-label={'0 ' + l(death ? 'deaths' : 'kills')}>
+                    <EliminationIcon death={death} size={15} />0
+                  </span>
+                ))}
+          </div>
+        )}
+        {!peek && popup && (
           <>
             <i data-guide="" aria-hidden="true" style={{ left: pct(popup.tick) }} />
             <time data-hover-time="" style={{ left: popup.left }}>
@@ -627,6 +699,7 @@ export function TimeRuler({
               return (
                 <button
                   data-multi={kills >= 3}
+                  data-result={results[i]}
                   aria-label={[roundName(r.number, l), kills + ' ' + l('kills'), deaths + ' ' + l('deaths')].join(
                     ' · ',
                   )}
@@ -636,7 +709,12 @@ export function TimeRuler({
                   onClick={() => goRound(i)}
                   title={roundName(r.number, l) + ' · ' + at(r.startTick) + ' – ' + at(r.endTick)}
                 >
-                  <strong>{roundName(r.number, l)}</strong>
+                  <strong>
+                    {results[i] !== 'unknown' && (
+                      <StudioIcon name={results[i] === 'won' ? 'check' : 'close'} size={14} />
+                    )}
+                    {roundName(r.number, l)}
+                  </strong>
                   <time>{at(r.startTick).slice(0, -4)}</time>
                   <span data-kills={kills > 0}>
                     {Array.from({ length: Math.min(kills, 5) }, (_, n) => (

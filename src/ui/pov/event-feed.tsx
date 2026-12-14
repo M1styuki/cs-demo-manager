@@ -1,27 +1,12 @@
-/// <reference types="vite-plus/client" />
 import React, { useEffect, useRef } from 'react';
 import { TeamNumber, WeaponName } from 'csdm/common/types/counter-strike';
 import { formatTime, type ReplayEvent } from 'csdm/common/pov';
-import { ObjectiveIcon, EliminationIcon } from './replay-glyphs';
+import { ObjectiveIcon, EliminationIcon, GameGlyph } from './replay-glyphs';
 import { StudioIcon } from './studio-controls';
 import { describeEvent, eventAction, eventKind, isWorldEvent, type Item } from './replay-model';
 import { usePovLabel } from './use-pov-label';
 
-// Match the Demo's game metadata to the icons already shipped with the viewer.
-// Unknown or missing game ids use the plain elimination glyph.
-const assets = import.meta.glob<string>(
-  ['../icons/weapons/*-icon.svg', '../icons/elimination-icon.svg', '../icons/headshot-icon.svg'],
-  { eager: true, import: 'default', query: '?url' },
-);
-function normalize(value: string) {
-  return value.toLowerCase().replaceAll(/[^a-z0-9]/g, '');
-}
-const symbols = new Map(
-  Object.entries(assets).map(([path, url]) => [normalize(path.split('/').at(-1)!.replace('-icon.svg', '')), url]),
-);
-const icons = new Map(
-  Object.entries(WeaponName).map(([id, value]) => [value, symbols.get(normalize(value)) ?? symbols.get(normalize(id))]),
-);
+import { gameIcon } from './game-icons';
 
 type NoticeProps = { event: ReplayEvent; player: string };
 
@@ -40,30 +25,42 @@ export function EventNotice({ event: e, player }: NoticeProps) {
           </b>
         )}
         {e.kind === 'defuse' ? (
-          <StudioIcon name="check" size={16} />
+          <GameGlyph name={WeaponName.DefuseKit} size={16} />
         ) : (
           <ObjectiveIcon explode={e.kind === 'explode'} size={16} />
         )}
         {e.site && <span>{e.site}</span>}
       </span>
     );
-  const symbol = (e.icon && icons.get(e.icon)) || symbols.get('elimination');
+  const symbol = (e.icon && gameIcon(e.icon)) || gameIcon('elimination');
   return (
     <span data-notice="" data-kind={eventKind(e, player)}>
-      <b data-tip="" data-team={side(e.side)} data-pov={e.player === player}>
-        {isWorldEvent(e) ? l('world') : e.name || '—'}
-      </b>
-      {e.assist && (
-        <span data-assist="">
-          <span aria-hidden="true">{'+'}</span>
-          <b data-tip="" data-helper="" data-team={side(e.assistSide)}>
-            {e.assist}
-          </b>
-        </span>
-      )}
+      <span data-attackers="">
+        <b data-tip="" data-team={side(e.side)} data-pov={e.player === player}>
+          {isWorldEvent(e) ? l('world') : e.name || '—'}
+        </b>
+        {e.assist && (
+          <span data-assist="" data-flash-assist={!!e.flashAssist}>
+            <span aria-hidden="true">{'+'}</span>
+            {e.flashAssist && (
+              <span data-tip={l('flashAssist')} aria-label={l('flashAssist')}>
+                <GameGlyph name="flashbang-assist" size={15} />
+              </span>
+            )}
+            <b
+              data-tip=""
+              data-helper=""
+              data-team={side(e.assistSide) ?? side(e.side)}
+              data-pov={e.assister === player}
+            >
+              {e.assist}
+            </b>
+          </span>
+        )}
+      </span>
       <span data-method="" aria-label={eventAction(e, l)}>
         {symbol ? <img alt="" src={symbol} /> : <EliminationIcon size={16} />}
-        {e.headshot && <img src={symbols.get('headshot')} alt={l('hs')} />}
+        {e.headshot && <img src={gameIcon('headshot')} alt={l('hs')} />}
       </span>
       <b data-tip="" data-team={side(e.victimSide)} data-pov={e.victim === player}>
         {e.victimName || '—'}

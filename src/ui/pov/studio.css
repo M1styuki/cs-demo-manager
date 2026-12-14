@@ -42,6 +42,25 @@
   --gray-900: var(--pov-ink);
 }
 
+/* Only the root canvas exposes the native desktop backdrop. Keep one
+   consistent tint through the title bar, catalog and replay. */
+@media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
+  html[data-material='mica'] {
+    background-color: transparent;
+  }
+  html[data-material='mica'] body {
+    background: #07081261;
+  }
+  html[data-material='mica'] :is(.pov-shell, .pov-bar, .replay) {
+    background: transparent;
+  }
+  html[data-material='mica'] .replay :is([data-roster], .event-panel) {
+    background: linear-gradient(125deg, #222431b0, #191a25b8 80%);
+    box-shadow:
+      inset 0 1px #ffffff08,
+      0 3px 12px #0b0b1212;
+  }
+}
 .pov-bar {
   height: var(--title-bar-height);
   align-items: center;
@@ -207,11 +226,7 @@
 .pov-shell select.pov-field {
   padding-right: 30px;
   text-overflow: ellipsis;
-  appearance: none;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='7' fill='none' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' stroke='%23aeb9cc' stroke-width='1.6'/%3E%3C/svg%3E");
-  background-position: right 11px center;
-  background-repeat: no-repeat;
 }
 .pov-shell :is(.pov-field, .pov-search):hover {
   background-color: #2c2f38;
@@ -550,27 +565,6 @@
   color: var(--pov-ink);
   font-size: 15px;
 }
-.pov-output summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-}
-.pov-output summary :is(span, svg) {
-  flex: none;
-}
-.pov-output summary b {
-  font-weight: 520;
-  color: #d7d8e2;
-}
-.pov-output[open] summary svg:last-child {
-  transform: rotate(180deg);
-}
-.pov-output > span {
-  display: block;
-  margin: 9px 0 0 24px;
-}
 .pov-recorder li {
   padding: 11px 14px;
   background: #20222b;
@@ -739,9 +733,15 @@
   font-size: 13px;
   white-space: nowrap;
 }
-.pov-shell :is([data-default-pov], [data-view]) svg {
+[data-player-picker] {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+[data-player-picker] > :is(svg, img) {
   position: absolute;
-  left: 10px;
+  z-index: 1;
+  left: 9px;
   color: #bab4dd;
   pointer-events: none;
 }
@@ -749,7 +749,7 @@
   width: clamp(138px, 13vw, 234px);
   padding-left: 32px;
   font-weight: 570;
-  color: #e5dfff;
+  color: var(--team, #e5dfff);
 }
 [data-shortcut-list] {
   padding: 6px 22px 18px;
@@ -979,7 +979,6 @@
     width: 65px;
     padding-left: 8px;
     padding-right: 22px;
-    background-position: right 8px center;
   }
   .pov-shell [data-view] select.pov-field {
     width: 124px;

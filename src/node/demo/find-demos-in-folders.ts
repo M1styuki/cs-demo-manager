@@ -109,6 +109,10 @@ export async function findDemosInFolders(folders: Folder[], progressCallbacks: F
     ...progressCallbacks,
   });
 
+  return listDemoFiles(folders);
+}
+
+export async function listDemoFiles(folders: Folder[]) {
   const demoPaths: string[] = [];
   for (const folder of folders) {
     const pattern = folder.includeSubFolders ? '**/*.dem' : '*.dem';

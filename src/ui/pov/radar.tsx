@@ -6,13 +6,14 @@ import { useSelector } from 'csdm/ui/store/use-selector';
 import { getPlayersPositionsAtTick } from 'csdm/ui/match/viewer-2d/players-timelines';
 import { findLastIndexAtOrBeforeTick } from 'csdm/common/array/find-last-index-at-or-before-tick';
 import { assetUrl } from './asset-url';
-import { EliminationIcon } from './replay-glyphs';
+import { PlayerRoster } from './player-roster';
 import { StudioIcon } from './studio-controls';
 import { usePovLabel } from './use-pov-label';
 import { EventNotice } from './event-feed';
 import { roundName, replayPositionTick, deathsAtTick } from './replay-model';
 import { indexActions, shotsAt, mapProjection } from './replay-actions';
 import { RadarField } from './radar-field';
+import { combatIndex, combatAt } from './radar-combat';
 import { UtilitySymbol } from './replay-glyphs';
 
 type Props = {
@@ -68,6 +69,11 @@ export function Radar({
     return () => resizeObserver.disconnect();
   }, []);
   const actionIndex = useMemo(() => indexActions(actions, timeline.tickrate), [actions, timeline.tickrate]);
+  const battle = useMemo(
+    () => combatIndex(actions, tracks, roundEvents, timeline.tickrate),
+    [actions, tracks, roundEvents, timeline.tickrate],
+  );
+  const combat = combatAt(battle, tick);
   const pulses = shotsAt(actionIndex, tick);
   // Keep numbers stable as players move or leave the radar after a death.
   const roster = useMemo(() => {
@@ -87,10 +93,17 @@ export function Radar({
   }, [tracks, timeline.players]);
   const deaths = deathsAtTick(roundEvents, tick);
   const members = roster.map(({ states, ...row }) => {
-    const state = states[findLastIndexAtOrBeforeTick(states, tick)] ?? states[0];
+    const snapshot = states[findLastIndexAtOrBeforeTick(states, tick)] ?? states[0];
+    const damage = combat.loss.get(row.id);
+    const state =
+      damage && damage.tick > snapshot.tick && snapshot.isAlive
+        ? { ...snapshot, health: damage.after, isAlive: damage.after > 0 }
+        : snapshot;
     const killed = deaths.get(row.id);
+    const history = actions?.scores?.[row.id];
     return {
       ...row,
+      score: history?.[findLastIndexAtOrBeforeTick(history, tick)],
       state:
         killed !== undefined && state.isAlive && killed >= state.tick ? { ...state, isAlive: false, health: 0 } : state,
     };
@@ -130,57 +143,14 @@ export function Radar({
     .sort((a, b) => Number(a.playerSteamId === player) - Number(b.playerSteamId === player));
   return (
     <>
-      <div data-roster="" aria-label={l('switchView')}>
-        {([TeamNumber.CT, TeamNumber.T] as const).map((side) => {
-          const team = members.filter((member) => member.state.side === side);
-          const ct = side === TeamNumber.CT;
-          return (
-            <section key={side} data-team={ct ? 'ct' : 't'}>
-              <header>
-                <h2 className="flex items-center gap-8">
-                  <StudioIcon name={ct ? 'defense' : 'attack'} size={17} />
-                  {l(ct ? 'ct' : 't')}
-                </h2>
-                <span title={l('alive')} aria-label={l('alive')}>
-                  <b>{team.filter((p) => p.state.isAlive).length}</b> / {team.length}
-                </span>
-              </header>
-              {team.map(({ state, id, number, selectable }) => (
-                <button
-                  key={number}
-                  disabled={!selectable}
-                  aria-pressed={player === id}
-                  data-alive={state.isAlive}
-                  data-shooting={state.isAlive && pulses.has(id)}
-                  data-low={state.isAlive && state.health <= 25}
-                  data-hover={id === hovered}
-                  title={state.playerName}
-                  onPointerEnter={() => setHovered(id)}
-                  onPointerLeave={() => setHovered('')}
-                  onClick={() => choose(id)}
-                >
-                  <b>{number}</b>
-                  <span data-player-name="" className="truncate">
-                    {state.playerName}
-                  </span>
-                  {state.isAlive ? (
-                    <time title={l('health')}>{state.health}</time>
-                  ) : (
-                    <span data-dead="" aria-label={l('died')}>
-                      <EliminationIcon death={true} size={14} />
-                    </span>
-                  )}
-                  {state.isAlive && (
-                    <span data-hp="" aria-label={l('health')}>
-                      <i style={{ width: Math.min(100, Math.max(0, state.health)) + '%' }} />
-                    </span>
-                  )}
-                </button>
-              ))}
-            </section>
-          );
-        })}
-      </div>
+      <PlayerRoster
+        members={members}
+        pulses={pulses}
+        player={player}
+        hovered={hovered}
+        hover={setHovered}
+        choose={choose}
+      />
       <div className="radar" aria-label={l('replay')}>
         <div data-board="" ref={board}>
           {path && !broken && (
@@ -189,10 +159,11 @@ export function Radar({
           <RadarField
             mapName={timeline.mapName}
             positions={sorted}
-            roster={roster}
+            roster={members}
             tick={tick}
             index={actionIndex}
             pulses={pulses}
+            combat={combat}
             events={roundEvents}
             width={width}
             player={player}

@@ -5,7 +5,7 @@ import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
 import { usePovLabel } from './use-pov-label';
 import { StudioIcon } from './studio-controls';
 import { Radar } from './radar';
-import { isTimelineEvent, roundIndex, type Item } from './replay-model';
+import { forPlayer, isTimelineEvent, roundIndex, type Item } from './replay-model';
 import { EventFeed } from './event-feed';
 import { TimeRuler } from './time-ruler';
 
@@ -20,6 +20,7 @@ type Props = {
   pick: (event: Item | undefined, round: number | undefined) => void;
   jump?: { tick: number };
   busy: boolean;
+  onRoundChange: (index: number) => void;
 };
 
 function useRound(timeline: Timeline, index: number) {
@@ -74,7 +75,19 @@ function useRound(timeline: Timeline, index: number) {
   };
 }
 
-export function Replay({ children, timeline, cut, setCut, items, all, toggle, pick, jump, busy }: Props) {
+export function Replay({
+  children,
+  timeline,
+  cut,
+  setCut,
+  items,
+  all,
+  toggle,
+  pick,
+  jump,
+  busy,
+  onRoundChange,
+}: Props) {
   const l = usePovLabel();
   const { tickrate: rate, tickCount: total, rounds } = timeline;
   const [tick, setTick] = useState(() =>
@@ -90,6 +103,7 @@ export function Replay({ children, timeline, cut, setCut, items, all, toggle, pi
   const [highlight, setHighlight] = useState<Item>();
   const index = roundIndex(timeline, tick);
   const round = rounds[index];
+  useEffect(() => onRoundChange(index), [index, onRoundChange]);
   const { tracks, actions, failed, retry } = useRound(timeline, index);
   const at = (v: number) => formatTime(v, rate);
   const clamp = (v: number) => Math.max(0, Math.min(total, Math.round(v)));
@@ -165,8 +179,11 @@ export function Replay({ children, timeline, cut, setCut, items, all, toggle, pi
   const events = useMemo(() => timeline.events.filter((e) => e.roundNumber === round?.number), [timeline, round]);
   const list = useMemo(() => items.filter((e) => e.roundNumber === round?.number), [items, round]);
   const recent = list.findLastIndex((e) => e.tick <= tick);
-  const prev = items.findLast((e) => isTimelineEvent(e) && e.tick < tick);
-  const next = items.find((e) => isTimelineEvent(e) && e.tick > tick);
+  // The event feed includes assists. The ruler remains limited to personal
+  // kills, deaths and the two global objective markers.
+  const pins = useMemo(() => (all ? items : items.filter((e) => forPlayer(e, cut.player))), [all, items, cut.player]);
+  const prev = pins.findLast((e) => isTimelineEvent(e) && e.tick < tick);
+  const next = pins.find((e) => isTimelineEvent(e) && e.tick > tick);
   const mark = (edge: 'start' | 'end') => {
     setPlaying(false);
     setLimit(undefined);
@@ -264,7 +281,7 @@ export function Replay({ children, timeline, cut, setCut, items, all, toggle, pi
         timeline={timeline}
         tick={tick}
         cut={cut}
-        items={items}
+        items={pins}
         list={list}
         highlighted={highlight && items.includes(highlight) ? highlight : undefined}
         busy={busy}

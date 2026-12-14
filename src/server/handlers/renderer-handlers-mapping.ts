@@ -1,5 +1,21 @@
-import type { Result, Project, RecorderRequest, RecordingSession, ReplayRound } from 'csdm/common/pov';
-import { openProject, changeProject, recoverProjects, replayRound } from 'csdm/server/pov/projects';
+import type {
+  Result,
+  Project,
+  RecorderRequest,
+  RecordingSession,
+  ReplayRound,
+  LibraryRequest,
+  LibraryPreview,
+  LibraryResult,
+} from 'csdm/common/pov';
+import {
+  openProject,
+  changeProject,
+  recoverProjects,
+  replayRound,
+  manageLibrary,
+  previewLibrary,
+} from 'csdm/server/pov/projects';
 import type { Download } from 'csdm/common/download/download-types';
 import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-message-name';
 import type { FaceitAccount } from 'csdm/common/types/faceit-account';
@@ -242,6 +258,8 @@ export interface RendererMessageHandlers {
   [RendererClientMessageName.ReplayRound]: Handler<{ checksum: string; roundNumber: number }, Result<ReplayRound>>;
   [RendererClientMessageName.OpenPov]: Handler<string, Result<RecordingSession>>;
   [RendererClientMessageName.ChangePov]: Handler<RecorderRequest, Result<Project>>;
+  [RendererClientMessageName.PreviewPovLibrary]: Handler<LibraryRequest, Result<LibraryPreview>>;
+  [RendererClientMessageName.ManagePovLibrary]: Handler<string, Result<LibraryResult>>;
   [RendererClientMessageName.RecoverPov]: Handler<void, Result<boolean>>;
   [RendererClientMessageName.InitializeApplication]: Handler<void, InitializeApplicationSuccessPayload>;
   [RendererClientMessageName.IsCs2ConnectedToServer]: Handler<void, boolean>;
@@ -377,6 +395,8 @@ export const rendererHandlers: RendererMessageHandlers = {
   [RendererClientMessageName.ReplayRound]: replayRound,
   [RendererClientMessageName.OpenPov]: openProject,
   [RendererClientMessageName.ChangePov]: changeProject,
+  [RendererClientMessageName.PreviewPovLibrary]: previewLibrary,
+  [RendererClientMessageName.ManagePovLibrary]: manageLibrary,
   [RendererClientMessageName.RecoverPov]: recoverProjects,
   [RendererClientMessageName.InitializeApplication]: initializeApplicationHandler,
   [RendererClientMessageName.IsCs2ConnectedToServer]: isCs2ConnectedToServerHandler,

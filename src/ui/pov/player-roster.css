@@ -1,0 +1,307 @@
+.replay [data-roster] {
+  container-type: size;
+  justify-content: safe center;
+  scrollbar-width: thin;
+  scrollbar-color: #434657 transparent;
+  font-variant-numeric: tabular-nums;
+}
+.replay [data-roster] section {
+  --pad: clamp(4px, 2cqw, 9px);
+  --gap: clamp(3px, 1.22cqw, 6px);
+  --score-width: clamp(69px, 25.6cqw, 106px);
+  --dial: clamp(16px, 5.7cqw, 21px);
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  padding: 0 var(--pad);
+}
+.replay [data-roster] section + section {
+  box-shadow: inset 0 1px var(--pov-line);
+}
+.replay [data-roster] header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--gap);
+  height: clamp(22px, 6.4cqh, 43px);
+  padding: 0 var(--pad);
+  color: var(--team);
+}
+.replay [data-roster] header h2 {
+  font-size: 13px;
+  line-height: 1.15;
+}
+.replay [data-roster] header img {
+  display: block;
+  width: clamp(16px, 4.5cqh, 22px);
+  height: auto;
+  filter: drop-shadow(0 1px 3px #0b0b1299);
+}
+.replay [data-roster] header span {
+  font-size: 12px;
+  color: var(--pov-dim);
+}
+.replay [data-roster] header b {
+  color: #dedfea;
+}
+.replay [data-roster] button {
+  display: grid;
+  grid-template-columns: var(--dial) minmax(0, 1fr) 5cqw minmax(22px, 7.4cqw) minmax(45px, 15.75cqw) var(--score-width);
+  grid-template-rows: auto auto;
+  align-items: center;
+  align-content: center;
+  gap: clamp(1px, 0.5cqh, 4px) var(--gap);
+  width: 100%;
+  height: clamp(25px, 8.65cqh, 62px);
+  min-width: 0;
+  padding: 0 var(--pad);
+  font-size: clamp(12px, 4.1cqw, 14px);
+  line-height: 1.1;
+  color: #dfe5f1;
+  text-align: left;
+  position: relative;
+  flex: none;
+}
+.replay [data-roster] button + button::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: var(--pad);
+  right: var(--pad);
+  height: 1px;
+  background: #aeb3dd0b;
+}
+.replay [data-roster] button[aria-pressed='true'] {
+  background: linear-gradient(
+    97deg,
+    color-mix(in srgb, var(--team) 16%, transparent),
+    color-mix(in srgb, var(--team) 5%, transparent)
+  );
+  box-shadow: inset 2px 0 color-mix(in srgb, var(--team) 85%, transparent);
+}
+.replay [data-roster] button[data-hover='true'] {
+  background-color: #292e3a;
+}
+.replay [data-callout] {
+  grid-column: 1;
+  grid-row: 1/-1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: var(--dial);
+  height: var(--dial);
+  background: color-mix(in srgb, var(--team) 15%, transparent);
+  color: var(--team);
+  font-weight: 680;
+  font-size: clamp(10px, 4cqw, 12px);
+}
+[data-roster] [data-player-name] {
+  color: var(--team);
+  font-weight: 600;
+}
+[data-roster] [aria-pressed='true'] [data-player-name] {
+  font-weight: 690;
+}
+.replay [data-roster] :is([aria-pressed='true'], [data-shooting='true']) [data-callout] {
+  background: var(--team);
+  color: #121523;
+}
+.replay [data-roster] button[data-shooting='true'] [data-callout] {
+  box-shadow: 0 0 9px #ffc67ca0;
+  background: color-mix(in srgb, var(--team) 56%, white);
+}
+.replay [data-roster] time,
+.replay [data-dead] {
+  justify-self: end;
+  font-size: clamp(11px, 3.9cqw, 13px);
+  font-weight: 580;
+}
+.replay [data-roster] [data-low='true'] time {
+  color: var(--pov-red);
+}
+.replay [data-roster] [data-cash] {
+  text-align: right;
+  color: #95dabd;
+  font-size: clamp(11px, 3.6cqw, 13px);
+  font-weight: 560;
+  letter-spacing: -0.13px;
+}
+.replay [data-roster] [data-alive='false'] {
+  grid-template-rows: auto;
+}
+.replay [data-roster] [data-alive='false'] [data-player-name] {
+  color: color-mix(in srgb, var(--team) 32%, #8e94a3);
+}
+.replay [data-roster] [data-alive='false'] :is([data-cash], [data-dead]) {
+  color: #9ba2b6;
+}
+.replay [data-roster] [data-alive='false'] [data-callout] {
+  color: #a7aec1;
+  background: #333543;
+}
+.replay [data-roster] [data-kit] {
+  display: flex;
+  align-items: center;
+  grid-column: 2 / 6;
+  grid-row: 2;
+  gap: var(--gap);
+  height: clamp(11px, 3.5cqh, 19px);
+  min-width: 0;
+}
+[data-roster] img[data-gear] {
+  display: block;
+  object-fit: contain;
+  height: 100%;
+  width: 100%;
+  filter: brightness(0) invert(1);
+  opacity: 0.69;
+}
+[data-roster] img[data-held='true'] {
+  opacity: 1;
+  filter: brightness(0) invert(1) drop-shadow(0 0 2px #edefff40);
+}
+[data-roster] [data-protection] {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+}
+[data-roster] [data-protection] img {
+  filter: none;
+  width: clamp(12px, 3.45cqh, 17px);
+  height: clamp(12px, 3.45cqh, 17px);
+  opacity: 0.88;
+}
+[data-kit] [data-slot] {
+  height: 100%;
+  display: flex;
+  min-width: 0;
+}
+[data-kit] [data-slot='main'] {
+  width: 16.5cqw;
+}
+[data-kit] [data-slot='sidearm'] {
+  width: 8.8cqw;
+}
+[data-kit] [data-slot='other'] {
+  width: 6cqw;
+}
+[data-kit] [data-slot] img {
+  object-position: left center;
+}
+[data-kit] [data-loadout] {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: clamp(1px, 0.72cqw, 4px);
+  height: 100%;
+  flex: none;
+}
+[data-roster] [data-loadout] > [data-gear] {
+  display: block;
+  width: clamp(11px, 4.4cqw, 17px);
+  height: 100%;
+  opacity: 0.86;
+}
+[data-roster] [data-loadout] > [data-held='true'] {
+  opacity: 1;
+  filter: brightness(1.22);
+}
+[data-roster] [data-loadout] [data-object] {
+  height: 100%;
+  display: flex;
+  align-items: center;
+}
+[data-roster] [data-loadout] [data-object] img {
+  width: clamp(12px, 4.8cqw, 19px);
+  margin-right: 1.1cqw;
+  opacity: 1;
+  filter: brightness(0) saturate(100%) invert(84%) sepia(22%) saturate(1499%) hue-rotate(177deg);
+}
+[data-roster] [data-loadout] [data-object='bomb'] img {
+  filter: brightness(0) saturate(100%) invert(79%) sepia(49%) saturate(1309%) hue-rotate(333deg);
+}
+[data-roster] [data-survival] {
+  margin-left: auto;
+  margin-right: 3px;
+}
+[data-roster] [data-stats] {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.42fr;
+  align-items: center;
+  justify-items: center;
+  width: var(--score-width);
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+[data-roster] header [data-stats] span {
+  display: inline-flex;
+  align-items: center;
+  color: #b1b9c9;
+  font-size: clamp(10px, 3.2cqw, 12px);
+  letter-spacing: 0.35px;
+  font-weight: 660;
+}
+[data-roster] header [data-stats] span:first-child {
+  color: #7cd9bf;
+}
+[data-roster] header [data-stats] span:nth-child(2) {
+  color: #ee988d;
+}
+[data-roster] button [data-stats] {
+  grid-row: 1 / -1;
+  grid-column: 6;
+  min-height: 76%;
+  margin: auto 0;
+  color: #dfe4f2;
+  font-size: clamp(11px, 3.7cqw, 14px);
+  border-radius: 6px;
+  background: #ffffff04;
+}
+[data-roster] [data-stats] b {
+  font-weight: 550;
+}
+[data-roster] [data-stats] b:nth-of-type(2) {
+  color: #adb6c7;
+}
+[data-roster] [data-stats] b:last-of-type {
+  font-weight: 655;
+}
+@container (height<458px) {
+  .replay [data-roster] button {
+    --dial: clamp(13px, 4cqh, 17px);
+    font-size: 12px;
+    gap: 0 var(--gap);
+  }
+  .replay [data-roster] header h2 {
+    font-size: 12px;
+  }
+  .replay [data-roster] [data-callout] {
+    font-size: 10px;
+  }
+}
+@container (height<363px) {
+  .replay [data-roster] button {
+    height: clamp(24px, calc(10cqh - 4px), 32px);
+    font-size: 11.5px;
+    line-height: 1;
+  }
+  .replay [data-roster] [data-cash],
+  .replay [data-roster] time {
+    font-size: 11px;
+  }
+  .replay [data-roster] header {
+    height: 19px;
+  }
+  .replay [data-roster] [data-kit] {
+    height: clamp(9px, calc(10cqh - 19px), 13px);
+  }
+  .replay [data-roster] [data-protection] img,
+  .replay [data-roster] [data-dead] svg {
+    height: 12px;
+    width: 12px;
+  }
+  .replay [data-roster] [data-dead] {
+    display: flex;
+  }
+}

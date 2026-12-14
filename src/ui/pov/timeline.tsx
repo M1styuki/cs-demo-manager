@@ -2,20 +2,21 @@ import React, { useMemo, useState } from 'react';
 import { formatTime, parseTime, type Cut, type Timeline } from 'csdm/common/pov';
 import { EventNotice } from './event-feed';
 import { Replay } from './replay';
-import { eventAction, isWorldEvent, forPlayer, type Item } from './replay-model';
+import { roundResult, eventAction, isWorldEvent, forPlayer, type Item } from './replay-model';
 import { usePovLabel } from './use-pov-label';
 
 import { StudioDialog, StudioIcon } from './studio-controls';
 
 type Props = {
   busy: boolean;
+  onRoundChange: (index: number) => void;
   timeline: Timeline;
   cut: Cut;
   setCut: (cut: Cut) => void;
   children: React.ReactNode;
 };
 
-export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) {
+export function EventTimeline({ timeline, cut, setCut, busy, children, onRoundChange }: Props) {
   const [picking, setPicking] = useState(false);
   const l = usePovLabel();
   const { tickrate: rate, tickCount: total, rounds, events } = timeline;
@@ -29,7 +30,10 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
   const [tail, setTail] = useState('');
   const [error, setError] = useState('');
   const items = useMemo(
-    () => events.map((e, index) => ({ ...e, index: String(index) })).filter((e) => all || forPlayer(e, cut.player)),
+    () =>
+      events
+        .map((e, index) => ({ ...e, index: String(index) }))
+        .filter((e) => all || forPlayer(e, cut.player) || e.assister === cut.player),
     [events, all, cut.player],
   );
   const options = items.filter((k) => round === '' || k.roundNumber === Number(round));
@@ -133,6 +137,7 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
     <section className="pov-editor">
       <Replay
         busy={busy || picking}
+        onRoundChange={onRoundChange}
         cut={cut}
         timeline={timeline}
         items={items}
@@ -217,14 +222,20 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
               >
                 <option value="">{l('rounds')}</option>
                 {rounds.map((r) => (
-                  <option key={r.number} value={r.number}>
+                  <option key={r.number} value={r.number} data-result={roundResult(r, cut.player)}>
                     {l('roundPrefix')} {r.number} {l('round')}
                   </option>
                 ))}
               </select>
               <select aria-label={l('actions')} className="pov-field flex-1" value={String(all)} onChange={toggle}>
-                <option value="false">{l('playerOnly')}</option>
-                <option value="true">{l('all')}</option>
+                <option value="false">
+                  <StudioIcon name="person" size={16} />
+                  {l('playerOnly')}
+                </option>
+                <option value="true">
+                  <StudioIcon name="people" size={16} />
+                  {l('all')}
+                </option>
               </select>
               <span>
                 {options.length} {l('eventCount')}
@@ -250,14 +261,18 @@ export function EventTimeline({ timeline, cut, setCut, busy, children }: Props) 
                       className="pov-field flex-1"
                       value={edge === 'first' ? first : last}
                       onChange={(e) => {
-                        if (edge === 'first') setFirst(e.target.value);
-                        setLast(e.target.value);
+                        const value = e.target.value;
+                        if (edge === 'first') {
+                          setFirst(value);
+                          if (!value || !outEvent || Number(value) > Number(last)) setLast(value);
+                        } else setLast(value);
                       }}
                     >
                       <option value="">{l('selectEvent')}</option>
                       {options.map((k) => (
-                        <option key={k.index} value={k.index}>
-                          {describe(k)}
+                        <option key={k.index} value={k.index} aria-label={describe(k)}>
+                          <time>{formatTime(k.tick, rate)}</time>
+                          <EventNotice event={k} player={cut.player} />
                         </option>
                       ))}
                     </select>

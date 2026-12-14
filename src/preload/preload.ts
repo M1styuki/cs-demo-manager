@@ -327,4 +327,14 @@ const api: PreloadApi = {
   },
 };
 
+if (process.argv.includes('--pov-mica')) {
+  document.addEventListener(
+    'readystatechange',
+    () => {
+      document.documentElement.dataset.material = 'mica';
+    },
+    { once: true },
+  );
+}
+
 contextBridge.exposeInMainWorld('csdm', api);

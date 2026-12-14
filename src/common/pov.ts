@@ -7,8 +7,18 @@ import type { Match } from './types/match';
 export type Utility = 'smoke' | 'flash' | 'frag' | 'fire' | 'decoy';
 type Flight = { id: string; kind: Utility; positions: TimelinePosition[] };
 export type Activation = TimelinePosition & { id: string; kind: Utility };
+export type ReplayShot = {
+  tick: number;
+  player: string;
+  origin?: { x: number; y: number; z: number; yaw: number };
+  victims?: string[];
+};
+export type ReplayDamage = { tick: number; victim: string; before: number; after: number };
+export type ReplayScore = { tick: number; kills: number; deaths: number; adr: number };
 export type ReplayActions = {
-  shots: { tick: number; player: string }[];
+  scores?: Record<string, ReplayScore[]>;
+  shots: ReplayShot[];
+  damage?: ReplayDamage[];
   flights: Flight[];
   activations: Activation[];
   fires: Pick<InfernoTimeline, 'z' | 'convexHulls'>[];
@@ -27,6 +37,8 @@ export type ReplayEvent = {
   side?: TeamNumber;
   victimSide?: TeamNumber;
   assist?: string;
+  assister?: string;
+  flashAssist?: boolean;
   assistSide?: TeamNumber;
   icon?: WeaponName;
   site?: string;
@@ -38,10 +50,10 @@ export type ReplayEvent = {
 
 export type Timeline = Pick<Match, 'checksum' | 'mapName' | 'tickCount' | 'tickrate'> & {
   players: Pick<Match['players'][number], 'steamId' | 'name'>[];
-  rounds: Pick<
+  rounds: (Pick<
     Match['rounds'][number],
     'number' | 'startTick' | 'endTick' | 'freezetimeEndTick' | 'endOfficiallyTick' | 'winnerSide'
-  >[];
+  > & { playerSides?: Record<string, TeamNumber> })[];
   events: ReplayEvent[];
 };
 
@@ -64,6 +76,11 @@ export type Change =
   | { op: 'player'; player: string }
   | { op: 'save'; cut: Cut; id?: string }
   | { op: 'remove' | 'retry' | 'record'; id: string };
+
+export type LibraryDemo = { filePath: string; checksum: string };
+export type LibraryRequest = { op: 'clear-all'; demos: LibraryDemo[] } | { op: 'clear' | 'delete'; demo: LibraryDemo };
+export type LibraryResult = { closed: boolean; incomplete?: boolean };
+export type LibraryPreview = { ticket: string; sidecars: number; demos: number };
 
 export type RecorderRequest = { key: string; revision: number; change: Change };
 export type Result<T> = { value: T } | { error: string };

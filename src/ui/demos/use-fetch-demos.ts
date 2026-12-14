@@ -18,6 +18,7 @@ export function useFetchDemos() {
       });
 
       const filter: DemosTableFilter = {
+        readOnlyScan: options?.readOnlyScan,
         sources: options?.sources ?? sources,
         types: options?.types ?? types,
         games: options?.games ?? games,
@@ -31,14 +32,15 @@ export function useFetchDemos() {
         name: RendererClientMessageName.FetchDemosTable,
         payload: filter,
       });
-      await updateSettings({
-        sources: options?.sources ?? sources,
-        types: options?.types ?? types,
-        games: options?.games ?? games,
-        tagIds: options?.tagIds ?? tagIds,
-        startDate: options && 'startDate' in options ? options.startDate : startDate,
-        endDate: options && 'endDate' in options ? options.endDate : endDate,
-      });
+      if (!options?.readOnlyScan)
+        await updateSettings({
+          sources: options?.sources ?? sources,
+          types: options?.types ?? types,
+          games: options?.games ?? games,
+          tagIds: options?.tagIds ?? tagIds,
+          startDate: options && 'startDate' in options ? options.startDate : startDate,
+          endDate: options && 'endDate' in options ? options.endDate : endDate,
+        });
       dispatch(fetchDemosSuccess(result));
     } catch (error) {
       dispatch(fetchDemosError());

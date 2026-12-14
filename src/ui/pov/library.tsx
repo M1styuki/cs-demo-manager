@@ -1,10 +1,18 @@
 import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import { RendererClientMessageName as Message } from 'csdm/server/messages/renderer-client-message-name';
-import { formatTime, type RecordingSession } from 'csdm/common/pov';
+import {
+  formatTime,
+  type LibraryDemo,
+  type LibraryRequest,
+  type LibraryResult,
+  type RecordingSession,
+} from 'csdm/common/pov';
 import type { Demo } from 'csdm/common/types/demo';
 import { Game } from 'csdm/common/types/counter-strike';
 import { Status } from 'csdm/common/types/status';
 import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
+import { deleteDemosSuccess } from 'csdm/ui/demos/demos-actions';
+import { LibraryConfirmation } from './library-actions';
 import { useFetchDemos } from 'csdm/ui/demos/use-fetch-demos';
 import { useDemosState } from 'csdm/ui/demos/use-demos-state';
 import { useFolders } from 'csdm/ui/settings/folders/use-folders';
@@ -29,6 +37,10 @@ import {
   type LibraryOrder,
   type LibraryFilter,
 } from './library-model';
+
+function libraryDemo({ filePath, checksum }: Demo): LibraryDemo {
+  return { filePath, checksum };
+}
 
 const dateFormat = new Intl.DateTimeFormat('zh-CN', {
   year: 'numeric',
@@ -57,6 +69,17 @@ export function Library() {
   const scan = useFetchDemos();
   const { entities, status, progress } = useDemosState();
   const [drawer, setDrawer] = useState(false);
+  const [target, setTarget] = useState<LibraryDemo>();
+  const [request, setRequest] = useState<LibraryRequest>();
+  const [notice, setNotice] = useState('');
+  const [incomplete, setIncomplete] = useState(false);
+  const menuId = React.useId();
+  const actions = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(setNotice, 3200, '');
+    return () => window.clearTimeout(timer);
+  }, [notice]);
   const maps = useSelector((s) => s.maps.entities);
   const [query, setQuery] = useState('');
   const [busy, setBusy] = useState(false);
@@ -67,6 +90,7 @@ export function Library() {
   const [ready, setReady] = useState(false);
   const recovered = useRef(false);
   const scanning = useRef(false);
+  const rescan = useRef(false);
   const list = entities;
   const [filter, setFilter] = useState<LibraryFilter>({});
   const [order, setOrder] = useState<LibraryOrder>('latestFirst');
@@ -82,12 +106,20 @@ export function Library() {
     return [...grouped].sort(([a, n], [b, k]) => k - n || a.localeCompare(b));
   }, [list]);
   const visible = useMemo(() => libraryMatches(list, query, filter, order), [list, query, filter, order]);
-  const locked = busy || !ready || !!loading;
+  const locked = busy || !ready || !!loading || !!request;
   const refresh = async () => {
     if (scanning.current || locked) return;
     scanning.current = true;
     try {
-      await scan({ games: [Game.CS2] });
+      await scan({
+        games: [Game.CS2],
+        readOnlyScan: true,
+        types: [],
+        tagIds: [],
+        sources: [],
+        startDate: undefined,
+        endDate: undefined,
+      });
     } finally {
       scanning.current = false;
     }
@@ -106,7 +138,10 @@ export function Library() {
   }, [client, l]);
   const refreshFromEffect = useEffectEvent(refresh);
   useEffect(() => {
-    if (status === Status.Idle && !locked) void refreshFromEffect();
+    if (!locked && (status === Status.Idle || rescan.current)) {
+      rescan.current = false;
+      void refreshFromEffect();
+    }
   }, [status, locked]);
   useEffect(() => {
     if (locked || status === Status.Loading || !folders.length) return;
@@ -116,7 +151,7 @@ export function Library() {
     return () => window.clearInterval(timer);
   }, [locked, status, folders]);
   useEffect(() => {
-    if (selected && !drawer) return;
+    if (request || (selected && !drawer)) return;
     const find = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && search.current) {
         event.preventDefault();
@@ -126,7 +161,7 @@ export function Library() {
     };
     window.addEventListener('keydown', find);
     return () => window.removeEventListener('keydown', find);
-  }, [selected, drawer]);
+  }, [selected, drawer, request]);
   const remove = async (folder: string) => {
     await update({ folders: folders.filter((f) => f.path !== folder) }, { preserveSourceArray: true });
     dispatch(folderRemoved(folder));
@@ -157,6 +192,61 @@ export function Library() {
   };
   const scanningNow = status === Status.Loading;
   const firstRun = !folders.length;
+  const manage = (action: LibraryRequest) => {
+    if (locked || scanningNow) return;
+    actions.current?.hidePopover();
+    setNotice('');
+    setIncomplete(false);
+    setRequest(action);
+    setTarget(undefined);
+  };
+  const complete = (result: LibraryResult) => {
+    if (!request) return;
+    const deleting = request.op === 'delete';
+    rescan.current = true;
+    if (result.closed || request.op === 'clear-all' || request.demo.filePath === selected?.file) {
+      setSelected(undefined);
+      setDrawer(false);
+    }
+    setRequest(undefined);
+    setError('');
+    if (result.incomplete) {
+      setIncomplete(true);
+      return;
+    }
+    if (deleting) {
+      dispatch(deleteDemosSuccess([request.demo.filePath]));
+      setQuery('');
+    }
+    setNotice(l(deleting ? 'deletedDemo' : 'cacheCleared'));
+  };
+  const feedback = incomplete ? (
+    <div role="alert" data-maintenance-status="">
+      <span>{l('partialCleanup')}</span>
+      <button onClick={() => setIncomplete(false)} aria-label={l('close')}>
+        <StudioIcon name="close" size={16} />
+      </button>
+    </div>
+  ) : (
+    notice && (
+      <div role="status" data-maintenance-status="">
+        <StudioIcon name="check" size={16} />
+        {notice}
+      </div>
+    )
+  );
+  const resetLibrary = (
+    <button
+      className="pov-refresh"
+      data-clear-library=""
+      data-tip={l('wipeAll')}
+      aria-label={l('wipeAll')}
+      disabled={locked || scanningNow}
+      onClick={() => manage({ op: 'clear-all', demos: list.map(libraryDemo) })}
+    >
+      <StudioIcon name="clear" size={17} />
+    </button>
+  );
   const addButton = (
     <button className="pov-primary" onClick={add} disabled={locked || scanningNow}>
       <StudioIcon name="add" />
@@ -167,8 +257,11 @@ export function Library() {
     <div role="alert">
       <p>{l(openingFailed ? 'invalidDemo' : 'recovery')}</p>
       <details>
-        <summary>{l('details')}</summary>
-        {error}
+        <summary>
+          <StudioIcon name="down" size={14} />
+          {l('details')}
+        </summary>
+        <span data-details="">{error}</span>
       </details>
     </div>
   );
@@ -231,6 +324,7 @@ export function Library() {
         >
           <StudioIcon name="refresh" size={17} />
         </button>
+        {resetLibrary}
       </header>
       <div data-scan="">
         {scanningNow && (
@@ -243,6 +337,7 @@ export function Library() {
       </div>
       {status === Status.Error && <p role="alert">{l('failed')}</p>}
       {alert}
+      {feedback}
       <div data-browse-tools="" className="flex items-center gap-12">
         <label className="relative flex min-w-0 items-center" title={l('sortBy')}>
           <StudioIcon name="sort" size={16} />
@@ -318,35 +413,70 @@ export function Library() {
           const duration = demoLength(d);
           const date = new Date(d.date);
           return (
-            <button
-              key={d.filePath}
-              aria-current={current}
-              title={d.filePath}
-              aria-label={filename + ' · ' + l(current ? 'currentDemo' : 'viewDemo')}
-              disabled={locked}
-              onClick={() => open(d)}
-            >
-              <span data-thumbnail="">
-                <Thumbnail key={d.mapName} path={thumbnails.get(d.mapName)} />
-              </span>
-              <strong className="truncate">{filename}</strong>
-              <span data-map-title="" title={d.mapName} className="truncate">
-                {mapTitle(d.mapName)}
-              </span>
-              <time data-date="">{Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date)}</time>
-              <time data-run-time="">{duration > 0 ? formatTime(duration, 1).slice(0, -4) : l('unknownTime')}</time>
-              <span data-open-file="">
-                <StudioIcon name={current ? 'check' : cards ? 'play' : 'right'} size={cards ? 18 : 16} />
-              </span>
-            </button>
+            <div data-demo-entry="" key={d.filePath}>
+              <button
+                data-open-demo=""
+                aria-current={current}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  e.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[data-file-more]')?.click();
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Delete' && !e.repeat) {
+                    e.preventDefault();
+                    manage({ op: 'delete', demo: libraryDemo(d) });
+                  }
+                }}
+                title={d.filePath}
+                aria-label={filename + ' · ' + l(current ? 'currentDemo' : 'viewDemo')}
+                disabled={locked}
+                onClick={() => open(d)}
+              >
+                <span data-thumbnail="">
+                  <Thumbnail key={d.mapName} path={thumbnails.get(d.mapName)} />
+                </span>
+                <strong className="truncate">{filename}</strong>
+                <span data-map-title="" title={d.mapName} className="truncate">
+                  {mapTitle(d.mapName)}
+                </span>
+                <time data-date="">{Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date)}</time>
+                <time data-run-time="">{duration > 0 ? formatTime(duration, 1).slice(0, -4) : l('unknownTime')}</time>
+                <span data-open-file="">
+                  <StudioIcon name={current ? 'check' : cards ? 'play' : 'right'} size={cards ? 18 : 16} />
+                </span>
+              </button>
+              <button
+                type="button"
+                data-file-more=""
+                popoverTarget={menuId}
+                disabled={locked || scanningNow}
+                aria-label={l('demoActions') + ' · ' + filename}
+                data-tip={l('demoActions')}
+                onClick={() => setTarget(libraryDemo(d))}
+              >
+                <StudioIcon name="more" size={18} />
+              </button>
+            </div>
           );
         })}
+      </div>
+      <div popover="auto" ref={actions} id={menuId} data-file-menu="" role="group" aria-label={l('demoActions')}>
+        <button disabled={locked || scanningNow} onClick={() => target && manage({ op: 'clear', demo: target })}>
+          <StudioIcon name="clear" size={16} />
+          {l('wipeOne')}
+        </button>
+        <button disabled={locked || scanningNow} onClick={() => target && manage({ op: 'delete', demo: target })}>
+          <StudioIcon name="trash" size={16} />
+          {l('eraseDemo')}
+        </button>
       </div>
       {selected && (
         <>
           <details data-drawer-sources="">
             <summary>
-              {l('folders')} · {folders.length}
+              <StudioIcon name="folder" size={16} />
+              {l('folders')} <span className="pov-count">{folders.length}</span>
+              <StudioIcon name="down" size={15} />
             </summary>
             {sources}
           </details>
@@ -358,6 +488,7 @@ export function Library() {
   return (
     <div className="pov-shell">
       <StudioHints />
+      {request && <LibraryConfirmation request={request} dismiss={() => setRequest(undefined)} complete={complete} />}
       {selected ? (
         <>
           <Recorder
@@ -382,9 +513,11 @@ export function Library() {
             {loading ? <PovProgress /> : <p>{l('chooseHint')}</p>}
             {alert}
             {firstRun && addButton}
+            {firstRun && feedback}
           </div>
           <footer>
             <span>{l('ready')}</span> {l('format')}
+            {firstRun && resetLibrary}
           </footer>
         </main>
       ) : (

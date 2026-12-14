@@ -4,16 +4,23 @@ import { randomUUID, createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { getAppFolderPath } from 'csdm/node/filesystem/get-app-folder-path';
 import { getSettings } from 'csdm/node/settings/get-settings';
+import { inspectLibraryDemo, removeDemoFiles, resolvePovDemo } from 'csdm/node/demo/resolve-pov-demo';
+import { clearPovCache } from 'csdm/node/database/matches/clear-pov-cache';
+import { clearAnalyzerPaths, planCacheRemoval, removeCacheFiles } from './library-cache';
 import { getDemoFromFilePath } from 'csdm/node/demo/get-demo-from-file-path';
 import { analyzeDemo } from 'csdm/node/demo/analyze-demo';
 import { insertMatch } from 'csdm/node/database/matches/insert-match';
 import { fetchMatchesByChecksums } from 'csdm/node/database/matches/fetch-matches-by-checksums';
 import { fetchPlayersTimelines } from 'csdm/node/database/player-position/fetch-players-timelines';
-import { fetchReplayActions } from './replay-actions';
+import { fetchReplayUtility } from './replay-actions';
+import { indexRounds } from './round-data';
 import { Game } from 'csdm/common/types/counter-strike';
 import {
   validCut,
   type Clip,
+  type LibraryRequest,
+  type LibraryResult,
+  type LibraryPreview,
   type ReplayEvent,
   type ReplayRound,
   type Project,
@@ -30,7 +37,7 @@ import { capture, recover, isBusy } from './recording';
 function folder() {
   return path.join(getAppFolderPath(), 'pov');
 }
-let current: { source: string; timeline: Timeline; project: Project } | undefined;
+let current: { source: string; timeline: Timeline; project: Project; data: ReturnType<typeof indexRounds> } | undefined;
 let busy = false;
 let operation: AbortController | undefined;
 export function interruptRecorder() {
@@ -113,7 +120,13 @@ async function loadTimeline(source: string, key: string) {
     const outputFolderPath = await fs.mkdtemp(path.join(folder(), 'parse-'));
     try {
       server.sendPushMessage({ name: ServerPushMessageName.PovProgress, payload: { stage: 'analyze' } });
-      await analyzeDemo({ demoPath: source, outputFolderPath, source: demo.source, analyzePositions: true });
+      await analyzeDemo({
+        demoPath: source,
+        outputFolderPath,
+        source: demo.source,
+        analyzePositions: true,
+        omitCommandFromLog: true,
+      });
       if ((await fingerprint(source)) !== key) throw new Error('Demo changed while analyzing.');
       server.sendPushMessage({ name: ServerPushMessageName.PovProgress, payload: { stage: 'index' } });
       await atomicWrite(marker, '');
@@ -141,6 +154,8 @@ async function loadTimeline(source: string, key: string) {
       victimSide: k.victimSide,
       assist: k.assisterName || undefined,
       assistSide: k.assisterSide,
+      assister: k.assisterSteamId,
+      flashAssist: k.isAssistedFlash || undefined,
       icon: k.weaponName,
       x: k.victimX,
       y: k.victimY,
@@ -178,6 +193,7 @@ async function loadTimeline(source: string, key: string) {
       y: b.y,
     })),
   ];
+  const data = indexRounds(match);
   const timeline: Timeline = {
     checksum,
     mapName,
@@ -192,17 +208,40 @@ async function loadTimeline(source: string, key: string) {
         freezetimeEndTick,
         endOfficiallyTick,
         winnerSide,
+        playerSides: data.get(number)?.playerSides,
       }))
       .sort((a, b) => a.startTick - b.startTick),
     events: events.sort((a, b) => a.tick - b.tick),
   };
   if (!timeline.players.length || !(tickCount > 0 && tickrate > 0)) throw new Error('Missing player or tick data.');
-  return { timeline, cached };
+  return { timeline, cached, data };
+}
+
+function pendingRecording(clip: Clip) {
+  return clip.needsInspection || clip.status === 'recording' || clip.status === 'checking';
+}
+
+async function ensureInactive(files: string[]) {
+  for (const file of files) {
+    if (!file.endsWith('.json')) continue;
+    const contents = await readOptional(file);
+    if (!contents) continue;
+    let saved: Partial<Project>;
+    try {
+      saved = JSON.parse(contents);
+    } catch {
+      // A corrupt saved project must still be removable.
+      continue;
+    }
+    if (Array.isArray(saved?.clips) && saved.clips.some((c) => c && pendingRecording(c)) && (await isBusy())) {
+      throw new Error('A previous recording may still be running.');
+    }
+  }
 }
 
 async function recoverProject(project: Project) {
   for (const clip of project.clips) {
-    if (!clip.needsInspection && clip.status !== 'recording' && clip.status !== 'checking') continue;
+    if (!pendingRecording(clip)) continue;
     await recover(clip);
     await persist(project);
   }
@@ -214,10 +253,7 @@ export function recoverProjects() {
     for (const name of await fs.readdir(folder())) {
       if (!/^[a-f0-9]{64}\.json$/.test(name)) continue;
       const project: Project = JSON.parse(await fs.readFile(path.join(folder(), name), 'utf8'));
-      if (
-        project.key + '.json' === name &&
-        project.clips.some((c) => c.needsInspection || c.status === 'recording' || c.status === 'checking')
-      ) {
+      if (project.key + '.json' === name && project.clips.some(pendingRecording)) {
         if (await isBusy()) return false;
         await recoverProject(project);
       }
@@ -228,34 +264,124 @@ export function recoverProjects() {
 
 export function openProject(filePath: string) {
   return exclusive<RecordingSession>(async () => {
-    const source = path.resolve(filePath);
-    const settings = await getSettings();
-    const parent = path.dirname(source).toLowerCase();
-    const allowed = settings.folders.some((f) => {
-      const base = path.resolve(f.path).toLowerCase();
-      return parent === base || (f.includeSubFolders && parent.startsWith(base + path.sep));
-    });
-    if (!allowed || path.extname(source).toLowerCase() !== '.dem' || (await fs.lstat(source)).isSymbolicLink())
-      throw new Error('Select a local demo from a configured folder.');
+    review = undefined;
+    const { source } = await resolvePovDemo(filePath);
     await fs.mkdir(folder(), { recursive: true });
     const key = await fingerprint(source, true);
-    const { timeline, cached } = await loadTimeline(source, key);
+    const { timeline, cached, data } = await loadTimeline(source, key);
     const saved = await readOptional(path.join(folder(), key + '.json'));
     const project: Project = saved
       ? JSON.parse(saved)
       : { key, player: timeline.players[0].steamId, clips: [], revision: 0 };
     if (project.key !== key) throw new Error('Invalid saved project.');
-    if (project.clips.some((c) => c.needsInspection || c.status === 'recording' || c.status === 'checking')) {
+    if (project.clips.some(pendingRecording)) {
       if (await isBusy()) throw new Error('A previous recording may still be running.');
       await recoverProject(project);
     }
-    current = { source, timeline, project };
+    current = { source, timeline, project, data };
     return { project, timeline, cached, outputRoot };
+  });
+}
+
+type Review = {
+  ticket: string;
+  request: LibraryRequest;
+  targets: Awaited<ReturnType<typeof inspectLibraryDemo>>[];
+  expires: number;
+};
+let review: Review | undefined;
+
+export function previewLibrary(request: LibraryRequest) {
+  return exclusive<LibraryPreview>(async () => {
+    review = undefined;
+    if (request.op !== 'clear-all' && request.op !== 'clear' && request.op !== 'delete')
+      throw new Error('Unknown library request.');
+    const { folders } = await getSettings();
+    const rows = request.op === 'clear-all' ? request.demos : [request.demo];
+    const targets: Review['targets'] = [];
+    const seen = new Set<string>();
+    let sidecars = 0;
+    for (const row of rows) {
+      const target = await inspectLibraryDemo(row, folders);
+      const key = process.platform === 'win32' ? target.source.toLowerCase() : target.source;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      sidecars += target.companions.length;
+      targets.push(target);
+    }
+    const ticket = randomUUID();
+    review = { ticket, request, targets, expires: Date.now() + 300000 };
+    return { ticket, sidecars, demos: targets.length };
+  });
+}
+
+// A confirmation is single-use. Recheck every path and file identity under
+// the same lock as parsing, saving and recording before changing any data.
+export function manageLibrary(ticket: string) {
+  return exclusive<LibraryResult>(async () => {
+    const checked = review;
+    review = undefined;
+    if (!checked || checked.ticket !== ticket || checked.expires < Date.now())
+      throw new Error('Review the files again.');
+    const { request, targets } = checked;
+    const { folders } = await getSettings();
+    for (const row of targets) {
+      const live = await inspectLibraryDemo({ filePath: row.source, checksum: row.checksum }, folders);
+      if (JSON.stringify(live) !== JSON.stringify(row)) throw new Error('File changed after review.');
+    }
+    const target =
+      request.op === 'clear-all'
+        ? undefined
+        : {
+            checksum: targets[0].checksum,
+            key: await fingerprint(targets[0].source, true),
+          };
+    await fs.mkdir(folder(), { recursive: true });
+    const plan = await planCacheRemoval(folder(), target);
+    await ensureInactive(plan.files);
+    if (target) {
+      // Hashing a large demo can take a while. Check the identity again before deleting any metadata.
+      const live = await inspectLibraryDemo({ filePath: targets[0].source, checksum: target.checksum }, folders);
+      if (JSON.stringify(live) !== JSON.stringify(targets[0])) throw new Error('File changed while hashing.');
+    }
+    await clearPovCache(
+      plan.checksums,
+      targets.map((t) => t.checksum),
+    );
+    const closed =
+      !!current &&
+      (!target ||
+        current.project.key === target.key ||
+        current.source === targets[0].source ||
+        plan.checksums.includes(current.timeline.checksum));
+    if (closed) current = undefined;
+    let incomplete = await removeCacheFiles(plan);
+    try {
+      await clearAnalyzerPaths(logger.getLogFilePath(), target ? targets[0].source : undefined);
+    } catch {
+      logger.warn('Could not remove old recorder paths from the application log.');
+      incomplete = true;
+    }
+    // Keep the source until all other data is gone, so a failed deletion
+    // remains visible and can be retried without losing the original demo.
+    if (!incomplete) {
+      for (const row of targets) {
+        if (!row.companions.length && request.op !== 'delete') continue;
+        try {
+          await removeDemoFiles(row, request.op === 'delete', folders);
+        } catch (error) {
+          logger.error(error);
+          incomplete = true;
+        }
+      }
+    }
+    return { closed, incomplete };
   });
 }
 
 export function changeProject({ key, revision, change }: RecorderRequest) {
   return exclusive<Project>(async () => {
+    review = undefined;
     if (!current || current.project.key !== key || current.project.revision !== revision)
       throw new Error('Reload this demo to get its latest state.');
     const { timeline, source } = current;
@@ -319,13 +445,15 @@ export async function replayRound({
   if (!info || checksum !== info.checksum || !info.rounds.some((round) => round.number === roundNumber))
     return { error: 'Unknown round.' };
   try {
-    const [tracks, actions] = await Promise.all([
+    const round = current?.data.get(roundNumber);
+    const [tracks, utility] = await Promise.all([
       fetchPlayersTimelines(checksum, roundNumber, info.tickrate),
-      fetchReplayActions(checksum, roundNumber).catch((error) => {
+      fetchReplayUtility(checksum, roundNumber).catch((error) => {
         logger.error(error);
-        return undefined;
+        return { flights: [], fires: [], activations: [] };
       }),
     ]);
+    const actions = { ...utility, scores: round?.scores, shots: round?.shots ?? [], damage: round?.damage ?? [] };
     return { value: { tracks, actions } };
   } catch (error) {
     logger.error(error);

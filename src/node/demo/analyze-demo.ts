@@ -7,6 +7,7 @@ type Options = {
   demoPath: string;
   source: DemoSource;
   analyzePositions: boolean;
+  omitCommandFromLog?: boolean;
   onStdout?: (data: string) => void;
   onStderr?: (data: string) => void;
   onMapGeometryDownload?: (mapName: string) => void;
@@ -17,6 +18,7 @@ export async function analyzeDemo({
   demoPath,
   source,
   analyzePositions,
+  omitCommandFromLog = false,
   onStdout,
   onStderr,
   onMapGeometryDownload,
@@ -30,7 +32,8 @@ export async function analyzeDemo({
     analyzePositions,
     onMapGeometryDownload,
     onStart: (command) => {
-      logger.log('starting demo analyzer with command', command);
+      if (omitCommandFromLog) logger.log('starting demo analyzer');
+      else logger.log('starting demo analyzer with command', command);
     },
     onStdout: onStdout ?? logger.log,
     onStderr: onStderr ?? logger.error,
