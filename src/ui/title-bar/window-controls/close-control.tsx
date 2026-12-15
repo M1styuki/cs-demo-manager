@@ -8,7 +8,7 @@ export function CloseControl() {
   };
 
   return (
-    <Control variant="danger" onClick={onClick}>
+    <Control action="close" onClick={onClick}>
       <CloseIcon />
     </Control>
   );

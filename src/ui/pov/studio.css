@@ -1,6 +1,7 @@
 /* Each work surface uses one layer above the window material. */
 :root {
-  --window-row: 38px;
+  --window-row: clamp(38px, 5vh, 50px);
+  --window-radius: 8px;
   --window-button: clamp(32px, 3.7vw, 42px);
   --window-right: calc(3 * var(--window-button));
   --window-left: 0px;
@@ -8,10 +9,8 @@
   --library-gap: clamp(22px, 3vw, 54px);
   --library-nav: clamp(194px, 18vw, 292px);
   --pov-focus: #ffe4b1;
-  --pov-popup: #2b2e36;
-  --menu-surface: var(--pov-popup);
-  --menu-filter: none;
-  --menu-shadow: 0 9px 24px #080b1240;
+  --pov-popup: #303136;
+  --menu-shadow: 0 6px 18px #08091050, 0 1px 3px #08091024;
   --pov-float: 0 5px 18px #080a1052, inset 0 0 0 1px #ffffff0e;
   --pov-bg: #15171b;
   --pov-panel: #1e2025;
@@ -21,6 +20,9 @@
   --pov-field: #292c33;
   --pov-sunken: #14161b;
   --pov-line: #e1ebff0c;
+  --divider: #dbddec24;
+  --row-divider: linear-gradient(90deg, transparent, var(--divider) 35% 65%, transparent);
+  --column-divider: linear-gradient(transparent, var(--divider) 40% 60%, transparent);
   --pov-edge: #e1ebff19;
   --pov-ink: #f0f2f6;
   --pov-dim: #a9b0bf;
@@ -32,7 +34,7 @@
   --pov-gold: #ffca85;
   --pov-red: #ff948e;
   --pov-death: #ff767c;
-  --pov-pad: clamp(14px, 1.34vw, 26px);
+  --pov-pad: clamp(16px, 1.5vw, 28px);
   --pov-control: 34px;
   --pov-radius: 5px;
   --pov-timing: 130ms cubic-bezier(0.25, 0.75, 0.3, 1);
@@ -66,9 +68,6 @@
     --pov-surface: rgba(191, 204, 232, 0.022);
     --pov-canvas: rgba(12, 16, 24, 0.46);
     --pov-field: rgba(226, 232, 255, 0.078);
-    /* The menu stays inside the Mica window. Blur foreground content underneath it. */
-    --menu-surface: rgba(36, 39, 46, 0.72);
-    --menu-filter: blur(24px) saturate(125%);
     --pov-sunken: rgba(9, 11, 16, 0.4);
     background: transparent;
   }
@@ -91,13 +90,17 @@
   align-items: center;
   justify-content: flex-end;
 }
-.pov-bar > .no-drag > div {
+.pov-bar > .no-drag > button {
   width: var(--window-button);
+}
+.pov-bar button:focus-visible {
+  outline: 1px solid var(--pov-focus);
+  outline-offset: -2px;
 }
 :root:has([data-catalog], .pov-recorder) .pov-bar {
   left: auto;
 }
-.pov-shell .drag :is(button, label, select, input) {
+.pov-shell .drag :is(button, label, select, input, [data-tip]) {
   -webkit-app-region: no-drag;
 }
 .pov-shell,
@@ -344,7 +347,7 @@
   color: var(--pov-ink);
   margin: auto;
   padding: 0;
-  border-radius: 8px;
+  border-radius: var(--window-radius);
   border: 1px solid var(--pov-edge);
   box-shadow: 0 22px 72px #02050da6;
 }
@@ -673,17 +676,18 @@
 .pov-shell :is([data-default-pov], [data-view]) select.pov-field {
   width: clamp(138px, 13vw, 234px);
   padding-left: 32px;
-  font-weight: 570;
+  font-weight: 400;
   color: var(--team, var(--pov-ink));
 }
 [data-shortcut-list] {
   padding: 6px 22px 18px;
+  overflow: auto;
 }
 [data-shortcut-list] div {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-block: 12px;
+  padding-block: clamp(7px, 1.2vh, 12px);
 }
 [data-shortcut-list] div + div {
   border-top: 1px solid var(--pov-line);
@@ -725,7 +729,6 @@
   flex: none;
   padding: var(--cut-inset) calc(var(--pov-pad) + var(--queue-size) + 8px) var(--cut-inset) var(--pov-pad);
   background: transparent;
-  box-shadow: inset 0 1px var(--pov-edge);
 }
 .pov-shell :is([data-default-pov], [data-cut]) select.pov-field:not(:hover, :open) {
   background-color: transparent;
@@ -849,10 +852,10 @@
 
 @media (min-width: 1450px) and (min-height: 900px) {
   :root {
-    --pov-control: 38px;
+    --pov-control: 36px;
   }
   .pov-recorder {
-    --cut-inset: 12px;
+    --cut-inset: 10px;
   }
   .pov-shell [data-cut] :is(input, .pov-duration, select, .pov-primary, .pov-button) {
     font-size: 14px;
@@ -922,9 +925,6 @@
   .pov-recorder {
     --cut-inset: 9px;
   }
-  .pov-shell dialog:has([data-shortcut-list]) [data-shortcut-list] div {
-    padding-block: 8px;
-  }
 }
 
 @media (max-height: 655px) {
@@ -933,22 +933,30 @@
   }
 }
 
+.pov-shell :is([data-studio-hint], [data-round-peek], [data-kill-times], [data-hover-time]) {
+  background: var(--pov-popup);
+  color: var(--pov-ink);
+  border: 0;
+  border-radius: 6px;
+  box-shadow: var(--menu-shadow);
+  font-size: 12px;
+  font-weight: 540;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
 .pov-shell [data-studio-hint] {
   position: fixed;
   inset: auto;
   margin: 0;
   pointer-events: none;
-  background: #30313b;
-  border: 0;
-  border-radius: 7px;
-  box-shadow:
-    inset 0 0 0 1px #ffffff0f,
-    0 3px 14px #05071270;
-  color: var(--pov-ink);
-  font-size: 12px;
-  font-weight: 520;
-  padding: 7px 10px;
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(440px, 100vw - 16px);
+  max-height: calc(100vh - 16px);
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding: 6px 10px;
+  text-wrap: balance;
+  font-weight: 480;
 }
 .pov-shell [data-studio-hint] kbd {
   display: none;
@@ -958,7 +966,7 @@
   margin-left: 10px;
   line-height: 18px;
   border-radius: 4px;
-  background: #464857;
+  background: #ffffff15;
   color: var(--pov-ink);
 }
 

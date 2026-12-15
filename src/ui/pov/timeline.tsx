@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { formatTime, parseTime, type Cut, type Timeline } from 'csdm/common/pov';
 import { EventNotice } from './event-feed';
 import { Replay } from './replay';
-import { roundResult, eventAction, isWorldEvent, forPlayer, type Item } from './replay-model';
+import { clearSelection, roundResult, eventAction, isWorldEvent, forPlayer, type Item } from './replay-model';
 import { usePovLabel } from './use-pov-label';
 
 import { StudioDialog, StudioIcon } from './studio-controls';
@@ -13,11 +13,21 @@ type Props = {
   timeline: Timeline;
   defaultPlayer: string;
   cut: Cut;
+  clipJump?: { tick: number };
   setCut: (cut: Cut) => void;
   children: React.ReactNode;
 };
 
-export function EventTimeline({ timeline, defaultPlayer, cut, setCut, busy, children, onRoundChange }: Props) {
+export function EventTimeline({
+  timeline,
+  defaultPlayer,
+  cut,
+  clipJump,
+  setCut,
+  busy,
+  children,
+  onRoundChange,
+}: Props) {
   const [picking, setPicking] = useState(false);
   const l = usePovLabel();
   const { tickrate: rate, tickCount: total, rounds, events } = timeline;
@@ -30,6 +40,12 @@ export function EventTimeline({ timeline, defaultPlayer, cut, setCut, busy, chil
   const [lead, setLead] = useState('');
   const [tail, setTail] = useState('');
   const [error, setError] = useState('');
+  const [previousClipJump, setPreviousClipJump] = useState(clipJump);
+  if (clipJump !== previousClipJump) {
+    setPreviousClipJump(clipJump);
+    setJump(clipJump);
+    setError('');
+  }
   const items = useMemo(
     () =>
       events
@@ -100,7 +116,7 @@ export function EventTimeline({ timeline, defaultPlayer, cut, setCut, busy, chil
           className="pov-field"
           key={String(ticks) + value}
           aria-label={name + ' ' + l(ticks ? 'tick' : 'time')}
-          title={formatTime(value, rate) + ' · ' + value + ' ' + l('tick')}
+          data-tip={formatTime(value, rate) + ' · ' + value + ' ' + l('tick')}
           inputMode={ticks ? 'numeric' : 'text'}
           defaultValue={ticks ? String(value) : formatTime(value, rate)}
           onFocus={(e) => e.target.select()}
@@ -162,7 +178,7 @@ export function EventTimeline({ timeline, defaultPlayer, cut, setCut, busy, chil
           <div data-cut="">
             <select
               className="pov-field"
-              title={l('switchUnits')}
+              data-tip={l('switchUnits')}
               aria-label={l('switchUnits')}
               value={ticks ? 'ticks' : 'time'}
               onChange={(e) => setTicks(e.target.value === 'ticks')}
@@ -172,7 +188,7 @@ export function EventTimeline({ timeline, defaultPlayer, cut, setCut, busy, chil
             </select>
             {boundary('start', () => mark('start'))}
             {boundary('end', () => mark('end'))}
-            <span className="pov-duration" data-empty={!cut.start && !cut.end} title={l('length')}>
+            <span className="pov-duration" data-empty={!cut.start && !cut.end} data-tip={l('length')}>
               <StudioIcon name="clock" size={15} />
               {!cut.start && !cut.end ? (
                 l('noSelection')
@@ -189,7 +205,7 @@ export function EventTimeline({ timeline, defaultPlayer, cut, setCut, busy, chil
               aria-label={l('clearRange')}
               data-reset-cut=""
               onClick={() => {
-                setCut({ ...cut, start: 0, end: 0 });
+                setCut(clearSelection(cut));
                 setError('');
               }}
               data-tip={l('clearRange')}
@@ -308,7 +324,7 @@ export function EventTimeline({ timeline, defaultPlayer, cut, setCut, busy, chil
             </div>
             {issue}
             <div data-picker-apply="" className="flex items-center justify-between gap-12">
-              <span title={l('rangePreview')}>
+              <span data-tip={l('rangePreview')}>
                 {range &&
                   (range.start < 0 || range.end > total || range.start >= range.end ? (
                     <small>{l('invalid')}</small>

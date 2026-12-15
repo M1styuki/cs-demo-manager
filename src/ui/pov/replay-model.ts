@@ -1,11 +1,15 @@
 import { TeamNumber } from 'csdm/common/types/counter-strike';
-import type { Timeline, ReplayEvent } from 'csdm/common/pov';
+import type { Cut, Timeline, ReplayEvent } from 'csdm/common/pov';
 import { formatTime } from 'csdm/common/pov';
 import type { usePovLabel } from './use-pov-label';
 
 type Label = ReturnType<typeof usePovLabel>;
 export type Item = ReplayEvent & { index: string };
 export type Objective = ReplayEvent & { kind: Exclude<ReplayEvent['kind'], 'kill'> };
+
+export function clearSelection(cut: Cut): Cut {
+  return { ...cut, start: 0, end: 0 };
+}
 
 export function roundName(number: number, l: Label) {
   return [l('roundPrefix'), number, l('round')].join(' ');
@@ -261,78 +265,78 @@ type Marker = {
   item: Item;
   members: Item[];
   anchor: number;
-  lane: 'above' | 'below';
-  hitWidth?: number;
-  countAfter?: boolean;
-  nearRail?: boolean;
+  lane: 'kill' | 'death' | 'objective';
+  hitLeft?: number;
+  hitRight?: number;
   kind: ReturnType<typeof eventKind>;
 };
 
-// One row per side of the ruler. A combined marker stays on the first real
-// tick in its group. Neither the icon nor the stem can slide off that tick.
-export function laneMarkers(items: Item[], lo: number, hi: number, width: number, player: string) {
+// A combined marker stays at the first real tick in its group. Distinct
+// event lanes preserve timing when a plant and death share the same pixel.
+export function laneMarkers(
+  items: Item[],
+  lo: number,
+  hi: number,
+  width: number,
+  player: string,
+  viewportHeight = 900,
+) {
   const visible = items.filter((e) => e.tick >= lo && e.tick <= hi);
   const available = Math.max(1, width);
   const px = available / Math.max(1, hi - lo);
   const compact = visible.length * 34 > available;
   const markers: Marker[] = [];
-  const gap = 22;
+  // Tolerate partial overlap. As the lane fills, group tightly packed kills
+  // within one symbol of the first tick, never chaining across the round.
+  const mergeDistance = Math.min(14, 4 + (visible.length * 48) / available);
   let group: Marker | undefined;
-  let lastKill = -Infinity;
   for (const item of visible) {
     const kind = eventKind(item, player);
     const anchor = (item.tick - lo) * px;
     // Keep only player events when there is too little space for objectives.
     if (compact && kind !== 'kill' && kind !== 'death') continue;
     if (kind === 'kill') {
-      // Group adjacent kills, even when a plant or death intervenes. Keeping
-      // the grouping threshold in pixels reveals each kill as space opens up.
-      if (group && group.item.roundNumber === item.roundNumber && anchor - lastKill < gap) {
+      if (group && group.item.roundNumber === item.roundNumber && anchor - group.anchor < mergeDistance) {
         group.members.push(item);
       } else {
-        group = { item, members: [item], anchor, kind, lane: 'above' };
+        group = { item, members: [item], anchor, kind, lane: 'kill' };
         markers.push(group);
       }
-      lastKill = anchor;
     } else {
-      markers.push({ item, members: [item], anchor, kind, lane: 'below' });
+      markers.push({ item, members: [item], anchor, kind, lane: kind === 'death' ? 'death' : 'objective' });
     }
   }
-  // Kills and deaths stay on their respective sides. Give each objective
-  // the clearer side when there isn't room for its icon below the ruler.
-  for (const marker of markers) {
-    if (marker.kind === 'kill' || marker.kind === 'death') continue;
-    let above = gap;
-    let below = gap;
-    for (const other of markers) {
-      if (other === marker) continue;
-      const distance = Math.abs(other.anchor - marker.anchor);
-      if (other.lane === 'above') above = Math.min(above, distance);
-      else below = Math.min(below, distance);
-    }
-    if (above > below) marker.lane = 'above';
-    // If both sides are busy, shorten the kit's stem so its silhouette
-    // stays legible between the rail and the nearby player events.
-    if (marker.kind === 'defuse' && Math.max(above, below) < 14) marker.nearRail = true;
-  }
-  // Narrow both hit areas where adjacent rounds meet. This applies on
-  // either side, including consecutive deaths in very short rounds.
+  // Only the transparent pointer targets meet at the midpoint. The glyphs
+  // and their vertical stems stay fixed, even across a round boundary.
   const previous: Partial<Record<Marker['lane'], Marker>> = {};
   for (const marker of markers) {
     const last = previous[marker.lane];
-    // The count can change sides, but the symbol always points to the actual tick.
-    if (marker.members.length > 1) {
-      const freeLeft = last ? marker.anchor - last.anchor - (last.countAfter ? 9 : 0) : Infinity;
-      marker.countAfter = (marker.anchor < 17 || freeLeft < 25) && available - marker.anchor >= 17;
-    }
-    if (last && marker.anchor - last.anchor < gap) {
-      const room = Math.max(7, Math.floor(marker.anchor - last.anchor));
-      last.hitWidth = Math.min(last.hitWidth ?? gap, room);
-      marker.hitWidth = room;
+    if (last) {
+      const half = (marker.anchor - last.anchor) / 2;
+      if (half < 10.5) {
+        last.hitRight = half;
+        marker.hitLeft = half;
+      }
     }
     previous[marker.lane] = marker;
   }
-  return { markers, compact, railY: 35, height: 92 };
+  // The rail, stems, hit targets and clock share the same reference. Zooming
+  // changes time density without stretching the replay above it.
+  const railY = Math.round(Math.min(60, Math.max(37, 14 + viewportHeight * 0.036)));
+  const labelHeight = Math.round(Math.min(35, 17 + viewportHeight * 0.015));
+  const gap = Math.max(13, Math.round(railY * 0.3));
+  return {
+    markers,
+    compact,
+    railY,
+    labelHeight,
+    laneY: {
+      kill: Math.max(21, railY - Math.round(railY * 0.48)),
+      objective: railY + gap,
+      death: railY + gap * 2,
+    },
+    height: 2 * railY + (railY < 40 ? 22 : 26),
+  };
 }
 
 // A grouped click seeks to its first kill and expands the smallest interval
@@ -401,38 +405,11 @@ export function placeDefuseIcon(site: Point, badges: Point[], radius: number, un
   return site;
 }
 
-// Space out numbered badges in radar units. Keep the POV anchored. The original
-// coordinates are retained for the small leader lines on displaced badges.
-export function placeBadges(points: MapPoint[], radius = 28) {
-  const edge = radius + 3;
-  const badges = points.map((point) => ({ ...point }));
-  for (let pass = 0; pass < 8; pass++) {
-    let moved = false;
-    for (let i = 0; i < badges.length; i++) {
-      const a = badges[i];
-      for (let j = i + 1; j < badges.length; j++) {
-        const b = badges[j];
-        const distance = Math.hypot(b.x - a.x, b.y - a.y);
-        const gap = (a.selected || b.selected ? 2.7 : 2.24) * radius - distance;
-        if (gap < 0.1) continue;
-        const angle = distance ? Math.atan2(b.y - a.y, b.x - a.x) : (i + j) * 2.4;
-        const dx = Math.cos(angle) * gap;
-        const dy = Math.sin(angle) * gap;
-        const share = a.selected ? 0 : b.selected ? 1 : 0.5;
-        if (!a.selected) {
-          a.x = Math.max(edge, Math.min(1000 - edge, a.x - dx * share));
-          a.y = Math.max(edge, Math.min(1000 - edge, a.y - dy * share));
-        }
-        if (!b.selected) {
-          b.x = Math.max(edge, Math.min(1000 - edge, b.x + dx * (1 - share)));
-          b.y = Math.max(edge, Math.min(1000 - edge, b.y + dy * (1 - share)));
-        }
-        moved = true;
-      }
-    }
-    if (!moved) break;
-  }
-  return badges;
+// Preserve the exact projected positions even at spawn or on stacked floors.
+// SVG paints the last player on top. Only the paint order changes on hover.
+export function playerLayers<T extends { playerSteamId: string }>(players: T[], player: string, hovered: string) {
+  const priority = (p: T) => (p.playerSteamId === hovered ? 2 : p.playerSteamId === player ? 1 : 0);
+  return players.toSorted((a, b) => priority(a) - priority(b));
 }
 
 const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });

@@ -39,11 +39,11 @@ export function MaximizeControl() {
   };
 
   return isMaximized ? (
-    <Control onClick={onUnMaximizeClick}>
+    <Control action="restoreWindow" onClick={onUnMaximizeClick}>
       <UnMaximizeIcon />
     </Control>
   ) : (
-    <Control onClick={onMaximizeClick}>
+    <Control action="maximizeWindow" onClick={onMaximizeClick}>
       <MaximizeIcon />
     </Control>
   );

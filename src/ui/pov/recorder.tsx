@@ -84,7 +84,7 @@ export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
   );
   const [queueOpen, setQueueOpen] = useState(false);
   const [notice, setNotice] = useState('');
-  const [selectedId, setSelectedId] = useState('');
+  const [clipJump, setClipJump] = useState<{ tick: number }>();
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(setNotice, 2400, '');
@@ -158,7 +158,8 @@ export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
     });
   const select = (clip: Clip) => {
     setQueueOpen(false);
-    setSelectedId(clip.id);
+    // Seek even when reopening the same clip, without remounting the editor.
+    setClipJump({ tick: clip.start });
     setEdit(clip.status === 'pending' ? clip.id : undefined);
     setCut({ start: clip.start, end: clip.end, player: clip.player });
     setError('');
@@ -199,7 +200,7 @@ export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
       </button>
     ),
     player: (
-      <label data-default-pov="" title={l('defaultPlayer')}>
+      <label data-default-pov="" data-tip={l('defaultPlayer')}>
         <span>{l('defaultPlayer')}</span>
         <PlayerPicker
           players={orderedPlayers}
@@ -213,14 +214,14 @@ export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
     ),
     demo: (
       <div data-demo="" data-tip={filename + ' · ' + details} className="flex min-w-0 items-center">
-        <h1 className="truncate" title={file}>
+        <h1 className="truncate" data-tip={file}>
           {filename}
         </h1>
         <span data-info="" className="truncate">
           {details}
         </span>
         {cached && (
-          <span data-cache="" title={l('cached') + ' · ' + timeline.tickrate + ' ' + l('rate')}>
+          <span data-cache="" data-tip={l('cached') + ' · ' + timeline.tickrate + ' ' + l('rate')}>
             <StudioIcon name="check" size={13} />
           </span>
         )}
@@ -238,14 +239,14 @@ export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
         <fieldset disabled={busy}>
           <EventTimeline
             busy={busy || queueOpen || help}
-            key={edit ?? 'draft' + selectedId}
+            clipJump={clipJump}
             timeline={timeline}
             defaultPlayer={project.player}
             cut={cut}
             setCut={setCut}
             onRoundChange={setRoundIndex}
           >
-            <label data-view="" title={l('focus')}>
+            <label data-view="" data-tip={l('focus')}>
               <span>{l('pov')}</span>
               <PlayerPicker
                 players={orderedPlayers}
@@ -269,7 +270,7 @@ export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
             )}
             <button
               className="pov-primary"
-              title={validCut(cut, timeline) ? l(edit ? 'save' : 'add') : l('selectRange')}
+              data-tip={validCut(cut, timeline) ? l(edit ? 'save' : 'add') : l('selectRange')}
               disabled={!validCut(cut, timeline)}
               onClick={() => change({ op: 'save', cut, id: edit })}
             >
@@ -331,6 +332,12 @@ export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
               <dt>{l('markEnd')}</dt>
               <dd>
                 <kbd>{'O'}</kbd>
+              </dd>
+            </div>
+            <div>
+              <dt>{l('clearRange')}</dt>
+              <dd>
+                <kbd>{l('rightClickRail')}</kbd>
               </dd>
             </div>
             <div>
@@ -409,7 +416,7 @@ export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
               <summary>
                 <StudioIcon size={16} name="folder" />
                 <span>{l('output')}</span>
-                <b title={session.outputRoot} className="truncate">
+                <b data-tip={session.outputRoot} className="truncate">
                   {session.outputRoot}
                 </b>
                 <StudioIcon name="down" size={14} />
@@ -438,12 +445,12 @@ export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
                         data-clip=""
                         disabled={busy}
                         onClick={() => select(clip)}
-                        title={l('viewClip') + ' · ' + name}
+                        data-tip={l('viewClip') + ' · ' + name}
                       >
                         <span>{String(i + 1).padStart(2, '0')}</span>
                         <b className="truncate">{name}</b>
                       </button>
-                      <time title={clip.start + ' — ' + clip.end}>
+                      <time data-tip={clip.start + ' — ' + clip.end}>
                         {at(clip.start)} <span>–</span> {at(clip.end)}
                       </time>
                       <small className="tabular-nums">
@@ -454,7 +461,7 @@ export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
                         {clip.take && (
                           <button
                             className="pov-link"
-                            title={clip.take}
+                            data-tip={clip.take}
                             onClick={() => window.csdm.browseToFile(clip.take!)}
                           >
                             <StudioIcon name="folder" size={15} />

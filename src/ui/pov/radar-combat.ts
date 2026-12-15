@@ -18,6 +18,30 @@ function location(track: PlayerTimeline | undefined, tick: number, rate: number)
   return { x: prev.x + t * (next.x - prev.x), y: prev.y + t * (next.y - prev.y) };
 }
 
+const damageHold = 0.32;
+const damageFade = 0.2;
+
+function remainingLoss(amount: number, age: number) {
+  const t = Math.min(1, Math.max(0, (age - damageHold) / damageFade));
+  return amount * (1 - t) ** 2 * (1 + 2 * t);
+}
+
+// A burst leaves one stationary trailing edge until the last hit. If the next
+// hit interrupts a fade, carry only the portion that was still visible.
+function indexDamage(events: ReplayDamage[], rate: number) {
+  const recent = new Map<string, { tick: number; amount: number }>();
+  return events.map((event) => {
+    const { before, after, tick, victim } = event;
+    const hit = Math.min(100, before) - Math.max(0, after);
+    if (hit <= 0) return { ...event, amount: 0 };
+    const previous = recent.get(victim);
+    const carry = previous ? remainingLoss(previous.amount, (tick - previous.tick) / rate) : 0;
+    const amount = Math.min(100 - Math.max(0, after), hit + carry);
+    recent.set(victim, { tick, amount });
+    return { ...event, amount };
+  });
+}
+
 // The shot and its targets stay at their positions at the instant of the event.
 // A missing sample may omit an endpoint but never fabricates one.
 export function combatIndex(
@@ -45,14 +69,11 @@ export function combatIndex(
       traces.push({ tick, player, origin, hit: true, end });
     }
   }
-  return { traces, fatal, rate, damage: actions?.damage ?? [] };
+  return { traces, fatal, rate, damage: indexDamage(actions?.damage ?? [], rate) };
 }
 
 type Index = ReturnType<typeof combatIndex>;
 export type Loss = Pick<ReplayDamage, 'before' | 'after' | 'tick'> & { age: number };
-
-const damageHold = 0.09;
-const damageFade = 0.43;
 
 export function combatAt(index: Index, tick: number) {
   const { rate, traces, damage } = index;
@@ -77,13 +98,8 @@ export function combatAt(index: Index, tick: number) {
     const age = (tick - event.tick) / rate;
     if (age >= damageHold + damageFade) break;
     const { victim, before, after } = event;
-    // Each hit holds its own lost portion briefly, then shrinks on demo time.
-    // Summing the remaining widths keeps successive hits continuous on seek or pause.
-    if (after < before) {
-      const amount = Math.max(0, Math.min(100, before) - Math.max(0, after));
-      const t = Math.max(0, (age - damageHold) / damageFade);
-      const remaining = amount * (1 - t) ** 2 * (1 + 2 * t);
-      fadingHealth.set(victim, (fadingHealth.get(victim) ?? 0) + remaining);
+    if (event.amount > 0 && !fadingHealth.has(victim)) {
+      fadingHealth.set(victim, remainingLoss(event.amount, age));
     }
     const latest = loss.get(victim);
     if (!latest) loss.set(victim, { before, after, tick: event.tick, age });

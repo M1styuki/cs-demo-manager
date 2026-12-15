@@ -5,6 +5,7 @@ import { useTimelineView } from './use-timeline-view';
 import { StudioDialog, StudioIcon } from './studio-controls';
 import { EliminationIcon, ObjectiveIcon } from './replay-glyphs';
 import {
+  clearSelection,
   clusterView,
   describeEvent,
   laneMarkers,
@@ -95,16 +96,14 @@ const TimelinePins = React.memo(function TimelinePins({
   expand,
 }: PinsProps) {
   const l = usePovLabel();
-  const { markers, railY, height } = layout;
+  const { markers, railY, height, laneY } = layout;
   const [focusedPin, setFocusedPin] = useState<Item>();
   const tabPin = markers.find(({ members }) => members.some((m) => m === (focusedPin ?? focus))) ?? markers[0];
-  const direction = (lane: 'above' | 'below') => (lane === 'above' ? -1 : 1);
-  const distance = (nearRail?: boolean) => (nearRail ? 10 : 20);
   const own = (members: Item[]) => members.every((m) => m.player === player || m.victim === player);
   return (
     <>
       <svg data-stems="" width={width} height={height} aria-hidden="true">
-        {markers.map(({ item, anchor, members, kind, lane, nearRail }) => (
+        {markers.map(({ item, anchor, members, kind, lane }) => (
           <line
             key={item.index}
             data-kind={kind}
@@ -113,14 +112,14 @@ const TimelinePins = React.memo(function TimelinePins({
             x1={anchor}
             x2={anchor}
             y1={railY}
-            y2={railY + direction(lane) * (distance(nearRail) - eventIconSize / 2)}
+            y2={laneY[lane] + (lane === 'kill' ? 1 : -1) * (eventIconSize / 2)}
           />
         ))}
       </svg>
-      {markers.map(({ item, members, kind, anchor, hitWidth, lane, nearRail, countAfter }) => {
+      {markers.map(({ item, members, kind, anchor, hitLeft, hitRight, lane }) => {
         const current = members.some((m) => m === focus);
         const grouped = members.length > 1;
-        const y = railY + direction(lane) * distance(nearRail);
+        const y = laneY[lane];
         const columns = Math.min(4, members.length);
         const menuWidth = 12 + 88 * columns;
         const menuLeft = Math.max(0, Math.min(width - menuWidth, anchor - menuWidth / 2));
@@ -154,16 +153,18 @@ const TimelinePins = React.memo(function TimelinePins({
                 tabIndex={tabPin?.item === item ? 0 : -1}
                 data-own={own(members)}
                 data-kind={kind}
-                data-lane={lane}
+                data-lane={lane === 'kill' ? 'above' : 'below'}
                 data-current={current}
                 data-event-tick={item.tick}
                 data-count={members.length}
-                style={{
-                  left: anchor,
-                  top: y,
-                  maxWidth: nearRail ? eventIconSize : hitWidth,
-                  maxHeight: nearRail ? eventIconSize : undefined,
-                }}
+                style={
+                  {
+                    left: anchor,
+                    top: y,
+                    '--hit-left': hitLeft === undefined ? undefined : hitLeft + 'px',
+                    '--hit-right': hitRight === undefined ? undefined : hitRight + 'px',
+                  } as React.CSSProperties
+                }
                 aria-label={
                   grouped
                     ? [roundName(item.roundNumber, l), members.length + ' ' + l('kills'), l('expandKills')].join(' · ')
@@ -176,11 +177,7 @@ const TimelinePins = React.memo(function TimelinePins({
                 onPointerEnter={() => inspect(item)}
                 onClick={() => (grouped ? expand(members) : seek(item.tick))}
               >
-                {grouped && (
-                  <span data-after={countAfter} data-crowded={!!hitWidth}>
-                    {members.length}
-                  </span>
-                )}
+                {grouped && <span>{members.length}</span>}
                 {kind !== 'kill' && kind !== 'death' ? (
                   <ObjectiveIcon kind={kind} size={eventIconSize} />
                 ) : (
@@ -195,7 +192,7 @@ const TimelinePins = React.memo(function TimelinePins({
                       width: menuWidth,
                       left: menuLeft,
                       '--pin-x': anchor - menuLeft + 'px',
-                      top: y - 8,
+                      top: y - eventIconSize / 2 - 13,
                       gridTemplateColumns: 'repeat(' + columns + ',1fr)',
                     } as React.CSSProperties
                   }
@@ -243,13 +240,14 @@ export function TimeRuler({
   const view = useTimelineView(timeline, tick);
   const { lo, hi, scale, limit } = view;
   // Only zoom scales the symbols. Grouping and local crowding change hit areas independently.
-  const eventIconSize = Math.min(17, 15 + (scale - 1) / 4);
+  const eventIconSize = Math.min(17, 14 + (scale - 1) / 3);
   const [hover, setHover] = useState<number>();
   const [focusedRound, setFocusedRound] = useState<number>();
   const [chooseRound, setChooseRound] = useState(false);
   const [pointedRound, pointRound] = useState<number>();
   const peekId = React.useId();
   const [width, setWidth] = useState(1024);
+  const [viewportHeight, setViewportHeight] = useState(window.innerHeight);
   const currentRound = useRef<HTMLButtonElement>(null);
   const rail = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
@@ -335,10 +333,11 @@ export function TimeRuler({
     Math.max(margin, Math.min(width - margin, ((value - lo) * width) / (hi - lo)));
   const labels = useMemo(() => timeScale(lo, hi, rate, width), [lo, hi, rate, width]);
   const counts = useMemo(() => roundScores(items, cut.player), [items, cut.player]);
-  const layout = useMemo(() => laneMarkers(items, lo, hi, width, cut.player), [items, lo, hi, width, cut.player]);
-  // Reserve the preview row even when no player has a multi-kill.
-  const labelHeight = 41;
-  const { compact, railY, height } = layout;
+  const layout = useMemo(
+    () => laneMarkers(items, lo, hi, width, cut.player, viewportHeight),
+    [items, lo, hi, width, cut.player, viewportHeight],
+  );
+  const { compact, railY, height, labelHeight } = layout;
   const sections = useMemo(() => roundSections(timeline, lo, hi, width), [timeline, lo, hi, width]);
   const tracks = Math.max(1, ...sections.map((s) => s.row + 1));
   const results = useMemo(() => rounds.map((r) => roundResult(r, defaultPlayer)), [rounds, defaultPlayer]);
@@ -384,7 +383,10 @@ export function TimeRuler({
     const element = rail.current;
     if (!element) return;
     const measure = () => {
-      if (element.clientWidth) setWidth(element.clientWidth);
+      // Use the same fractional CSS width as pointer seeking at high DPI.
+      const measured = element.getBoundingClientRect().width;
+      if (measured) setWidth(measured);
+      setViewportHeight(window.innerHeight);
     };
     measure();
     const observer = new ResizeObserver(measure);
@@ -511,9 +513,9 @@ export function TimeRuler({
             data-tip={l('roundPicker')}
             disabled={!round}
             aria-haspopup="dialog"
+            aria-expanded={chooseRound}
           >
             {round ? roundName(round.number, l) : l('rounds')}
-            <StudioIcon name="down" size={15} />
           </button>
           <button
             disabled={index >= rounds.length - 1}
@@ -604,11 +606,22 @@ export function TimeRuler({
         style={
           {
             '--rail-y': railY + 'px',
+            '--lane-gap': layout.laneY.death - layout.laneY.objective + 'px',
             '--symbol-size': eventIconSize + 'px',
             '--label-height': labelHeight + 'px',
           } as React.CSSProperties
         }
-        onPointerDownCapture={view.stop}
+        onPointerDownCapture={(event) => {
+          if (event.button !== 2) view.stop();
+        }}
+        onContextMenu={(event) => {
+          event.preventDefault();
+          if (busy || drag.current?.pan || drag.current?.scrub) return;
+          drag.current = null;
+          if (!cut.start && !cut.end) return;
+          clearPreview();
+          setCut(clearSelection(cut));
+        }}
         onKeyDown={browseRail}
         onPointerDown={down}
         onPointerMove={move}
@@ -624,9 +637,8 @@ export function TimeRuler({
         aria-label={l('clock')}
       >
         <div data-round-header="" style={{ height: tracks * labelHeight }}>
-          {sections.map(({ i, round: r, center, labelStart, labelEnd, row }) => {
+          {sections.map(({ i, round: r, labelStart, labelEnd, row }) => {
             const result = results[i];
-            const kills = counts.get(r.number)?.kills ?? 0;
             return (
               <button
                 key={r.number}
@@ -656,20 +668,10 @@ export function TimeRuler({
                   width: labelEnd - labelStart,
                   top: row * labelHeight,
                 }}
-                aria-label={[describeRound(i), kills >= 3 && kills + ' ' + l('kills')].filter(Boolean).join(' · ')}
+                aria-label={describeRound(i)}
                 onClick={() => goRound(i, true)}
               >
                 {r.number}
-                {kills >= 3 && (
-                  <span
-                    data-multikill={kills}
-                    aria-hidden="true"
-                    hidden={peek?.row === row && center >= peekLeft - 12 && center <= peekLeft + peekWidth + 12}
-                  >
-                    {kills}
-                    <EliminationIcon size={eventIconSize} />
-                  </span>
-                )}
               </button>
             );
           })}
@@ -682,7 +684,6 @@ export function TimeRuler({
                 width: peekWidth,
                 gridTemplateColumns: 'repeat(' + peekColumns + ', 1fr)',
                 left: peekLeft,
-                top: peek.row * labelHeight,
               }}
             >
               {highlights?.length
@@ -759,7 +760,7 @@ export function TimeRuler({
                   key={edge}
                   data-edge={edge}
                   style={{ left: pct(cut[edge]) }}
-                  title={l(edge === 'start' ? 'in' : 'out') + ' · ' + at(cut[edge])}
+                  data-tip={l(edge === 'start' ? 'in' : 'out') + ' · ' + at(cut[edge])}
                 />
               ),
           )}
@@ -823,7 +824,6 @@ export function TimeRuler({
               const { kills, deaths } = counts.get(r.number) ?? { kills: 0, deaths: 0 };
               return (
                 <button
-                  data-multi={kills >= 3}
                   data-winner={winners[i]}
                   data-result={results[i]}
                   aria-label={[describeRound(i), kills + ' ' + l('kills'), deaths + ' ' + l('deaths')].join(' · ')}
@@ -831,7 +831,7 @@ export function TimeRuler({
                   ref={i === index ? currentRound : undefined}
                   aria-current={i === index}
                   onClick={() => goRound(i)}
-                  title={describeRound(i) + ' · ' + at(r.startTick) + ' – ' + at(r.endTick)}
+                  data-tip={describeRound(i) + ' · ' + at(r.startTick) + ' – ' + at(r.endTick)}
                 >
                   <strong>
                     {results[i] !== 'unknown' && (
@@ -841,14 +841,9 @@ export function TimeRuler({
                   </strong>
                   <time>{at(r.startTick).slice(0, -4)}</time>
                   <span data-kills={kills > 0}>
-                    {kills >= 3 ? (
-                      <>
-                        {kills}
-                        <EliminationIcon size={eventIconSize} />
-                      </>
-                    ) : (
-                      Array.from({ length: kills }, (_, n) => <EliminationIcon key={n} size={eventIconSize} />)
-                    )}
+                    {Array.from({ length: kills }, (_, n) => (
+                      <EliminationIcon key={n} size={eventIconSize} />
+                    ))}
                   </span>
                   <span data-deaths="">{deaths > 0 && <EliminationIcon death={true} size={eventIconSize} />}</span>
                 </button>

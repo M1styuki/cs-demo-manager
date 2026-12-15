@@ -854,6 +854,14 @@ msgid "滚轮"
 msgstr "滚轮"
 
 #: src/ui/pov/use-pov-label.ts
+msgid "Right-click timeline"
+msgstr "Right-click timeline"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "右键时间轴"
+msgstr "右键时间轴"
+
+#: src/ui/pov/use-pov-label.ts
 msgid "Timeline zoom"
 msgstr "Timeline zoom"
 
@@ -980,6 +988,30 @@ msgstr "Set a later out point"
 #: src/ui/pov/use-pov-label.ts
 msgid "请设置结束"
 msgstr "请设置结束"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Minimize"
+msgstr "Minimize"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "最小化"
+msgstr "最小化"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Maximize"
+msgstr "Maximize"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "最大化"
+msgstr "最大化"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Restore window"
+msgstr "Restore window"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "还原窗口"
+msgstr "还原窗口"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Close"

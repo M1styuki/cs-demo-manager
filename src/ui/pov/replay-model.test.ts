@@ -9,6 +9,7 @@ import {
   deathsAtTick,
   isWorldEvent,
   eventKind,
+  clearSelection,
   clusterView,
   laneMarkers,
   zoomAround,
@@ -25,7 +26,7 @@ import {
   roundWinner,
   teamOrder,
   placeNames,
-  placeBadges,
+  playerLayers,
   type Item,
 } from './replay-model';
 
@@ -61,6 +62,19 @@ function item(tick: number): Item {
 }
 
 describe('POV replay', () => {
+  it('clears either or both marks without replacing the chosen POV or mutating the draft', () => {
+    for (const [start, end] of [
+      [525, 855],
+      [0, 900],
+      [300, 0],
+      [840, 590],
+      [0, 0],
+    ]) {
+      const draft = { player: '4', start, end };
+      expect(clearSelection(draft)).toEqual({ player: '4', start: 0, end: 0 });
+      expect(draft).toEqual({ player: '4', start, end });
+    }
+  });
   it('previews only the current player’s eliminations and deaths, preserving timestamps and order', () => {
     const mine = [
       item(25),
@@ -139,8 +153,8 @@ describe('POV replay', () => {
   });
   it('anchors a whole cluster to its first actual tick and separates it as pixels become available', () => {
     const entries = [100, 420, 425, 430, 700].map(item);
-    const coarse = laneMarkers(entries, 0, 1000, 1000, '1');
-    expect(coarse.markers.map((m) => m.anchor)).toEqual([100, 420, 700]);
+    const coarse = laneMarkers(entries, 0, 1000, 150, '1');
+    expect(coarse.markers.map((m) => m.anchor)).toEqual([15, 63, 105]);
     const bundle = coarse.markers[1].members;
     expect(bundle.map((e) => e.tick)).toEqual([420, 425, 430]);
     const close = clusterView(timeline, bundle, 1000);
@@ -149,6 +163,24 @@ describe('POV replay', () => {
     expect(detail.markers.map((m) => m.item.tick)).toEqual([420, 425, 430]);
     expect(detail.markers.every((m) => m.members.length === 1)).toBe(true);
     expect(laneMarkers(entries, 424, 460, 1000, '1').markers.map((m) => m.item.tick)).toEqual([425, 430]);
+  });
+  it('lets icons overlap instead of chaining a series of nearby kills into one marker', () => {
+    const entries = [100, 140, 180, 220].map(item);
+    const dense = laneMarkers(entries, 0, 1000, 100, '1');
+    expect(dense.markers.map((m) => [m.anchor, m.members.length])).toEqual([
+      [10, 2],
+      [18, 2],
+    ]);
+    const detail = laneMarkers(entries, 0, 1000, 200, '1');
+    expect(detail.markers.map((m) => [m.anchor, m.members.length])).toEqual([
+      [20, 1],
+      [28, 1],
+      [36, 1],
+      [44, 1],
+    ]);
+    expect(detail.markers[1]).toMatchObject({ hitLeft: 4, hitRight: 4 });
+    const tight = laneMarkers([item(301), item(306)], 0, 1000, 1000, '1');
+    expect(tight.markers.map((m) => m.anchor)).toEqual([301, 306]);
   });
   it('never merges across rounds or swallows a death interleaved with kills', () => {
     const a = item(999);
@@ -162,17 +194,42 @@ describe('POV replay', () => {
       ['death', ['death']],
     ]);
     expect(markers.map((m) => m.anchor)).toEqual([999 * 0.45, 450, 450]);
-    expect(markers.filter((m) => m.hitWidth).map((m) => m.item)).toEqual([a, b]);
-    expect(laneMarkers([a, b, c, d], 990, 1010, 900, '1').markers.some((m) => m.hitWidth)).toBe(false);
+    expect(markers[0].hitRight).toBeCloseTo(0.225);
+    expect(markers[1].hitLeft).toBeCloseTo(0.225);
+    expect(
+      laneMarkers([a, b, c, d], 990, 1010, 900, '1').markers.every(
+        (m) => m.hitLeft === undefined && m.hitRight === undefined,
+      ),
+    ).toBe(true);
   });
-  it('gives a count room on the other side of a previous round without moving either crosshair', () => {
-    const entries = [item(200), { ...item(213), roundNumber: 2 }, { ...item(215), roundNumber: 2 }];
+  it('keeps adjacent rounds anchored and only splits the overlapping hit targets', () => {
+    const entries = [item(200), { ...item(213), roundNumber: 2 }, { ...item(213), roundNumber: 2, index: 'second' }];
     const { markers } = laneMarkers(entries, 0, 1000, 1000, '1');
     expect(markers.map((m) => m.anchor)).toEqual([200, 213]);
-    expect(markers[1]).toMatchObject({ hitWidth: 13, countAfter: true });
-    expect(laneMarkers(entries, 0, 1000, 3000, '1').markers[1].countAfter).toBe(false);
-    expect(laneMarkers(entries, 212, 800, 1000, '1').markers[0].countAfter).toBe(true);
-    expect(laneMarkers(entries, 0, 216, 300, '1').markers[1].countAfter).toBe(false);
+    expect(markers[1]).toMatchObject({ hitLeft: 6.5 });
+    expect(markers[1].members).toHaveLength(2);
+    const detail = laneMarkers(entries, 0, 1000, 3000, '1');
+    expect(detail.markers[1].hitLeft).toBeUndefined();
+    expect(detail.markers[1].members).toHaveLength(2);
+  });
+
+  it('keeps icons and counts inside their lanes, with deeper lanes on taller screens', () => {
+    const entries = [item(0), item(1)];
+    for (const height of [580, 640, 768, 829, 900, 1080, 1440]) {
+      const full = laneMarkers(entries, 0, 1000, 1588, '1', height);
+      const close = laneMarkers(entries, 0, 10, 1588, '1', height);
+      expect(full.railY).toBe(close.railY);
+      expect(full.height).toBe(close.height);
+      expect(full.laneY.kill).toBeGreaterThanOrEqual(21);
+      expect(full.laneY.kill).toBeLessThan(full.railY);
+      expect(full.laneY.objective).toBeGreaterThan(full.railY);
+      expect(full.laneY.death - full.laneY.objective).toBeGreaterThanOrEqual(13);
+      expect(full.laneY.death + 9).toBeLessThan(full.railY * 2);
+      expect(full.height - full.railY * 2).toBeGreaterThanOrEqual(22);
+    }
+    const compact = laneMarkers(entries, 0, 1000, 900, '1', 580);
+    const tall = laneMarkers(entries, 0, 1000, 900, '1', 1080);
+    expect(tall.railY).toBeGreaterThan(compact.railY);
   });
   it('keeps nearby explosives and deaths individually clickable without moving their timestamps', () => {
     const frag = item(100);
@@ -180,21 +237,33 @@ describe('POV replay', () => {
     const death: Item = { ...item(307), player: '4', victim: '1' };
     const { markers } = laneMarkers([frag, explosion, death], 0, 1000, 1000, '1');
     expect(markers.map((m) => [m.lane, m.anchor])).toEqual([
-      ['above', 100],
-      ['above', 300],
-      ['below', 307],
+      ['kill', 100],
+      ['objective', 300],
+      ['death', 307],
     ]);
     const nextDeath = { ...death, tick: 319, roundNumber: 2, index: 'second-death' };
     const consecutive = laneMarkers([death, nextDeath], 0, 1000, 1000, '1');
-    expect(consecutive.markers.map((m) => [m.item.index, m.hitWidth, m.lane])).toEqual([
-      [death.index, 12, 'below'],
-      [nextDeath.index, 12, 'below'],
+    expect(consecutive.markers.map((m) => [m.item.index, m.lane])).toEqual([
+      [death.index, 'death'],
+      [nextDeath.index, 'death'],
     ]);
+    expect(consecutive.markers[0].hitRight).toBe(6);
+    expect(consecutive.markers[1].hitLeft).toBe(6);
     const plant: Item = { ...item(308), kind: 'plant' };
     const adjacent = laneMarkers([death, plant], 0, 1000, 1000, '1');
-    expect(adjacent.markers.map((m) => m.lane)).toEqual(['below', 'above']);
+    expect(adjacent.markers.map((m) => m.lane)).toEqual(['death', 'objective']);
     const detailed = laneMarkers([death, plant], 300, 320, 1000, '1');
-    expect(detailed.markers.map((m) => m.lane)).toEqual(['below', 'below']);
+    expect(detailed.markers.map((m) => m.lane)).toEqual(['death', 'objective']);
+  });
+  it('keeps both targets reachable when a plant and death land in less than one pixel', () => {
+    const plant: Item = { ...item(21502), kind: 'plant', player: '3' };
+    const death: Item = { ...item(21545), player: '4', victim: '1' };
+    const { markers, laneY } = laneMarkers([plant, death], 0, 215424, 2245, '1');
+    expect(markers[1].anchor - markers[0].anchor).toBeLessThan(1);
+    expect(markers.map((m) => m.item)).toEqual([plant, death]);
+    expect(markers[0].hitRight).toBeUndefined();
+    expect(markers[1].hitLeft).toBeUndefined();
+    expect(laneY[markers[0].lane]).toBeLessThan(laneY[markers[1].lane]);
   });
   it('hides all objective symbols together and restores their exact ticks on zoom', () => {
     const death: Item = { ...item(300), player: '4', victim: '1' };
@@ -205,8 +274,8 @@ describe('POV replay', () => {
     const dense = laneMarkers(entries, 0, 1000, 100, '1');
     expect(dense.compact).toBe(true);
     expect(dense.markers.map((m) => [m.kind, m.lane, m.anchor])).toEqual([
-      ['kill', 'above', 17],
-      ['death', 'below', 30],
+      ['kill', 'kill', 17],
+      ['death', 'death', 30],
     ]);
     const wide = laneMarkers(entries, 0, 1000, 1000, '1');
     expect(wide.markers.filter((m) => m.kind !== 'kill' && m.kind !== 'death').map((m) => m.item)).toEqual([
@@ -215,12 +284,11 @@ describe('POV replay', () => {
       explode,
     ]);
     const crowded = laneMarkers([item(299), death, defuse], 0, 1000, 300, '1');
-    expect(crowded.markers.filter((m) => m.nearRail).map((m) => m.item)).toEqual([defuse]);
+    expect(crowded.markers[2]).toMatchObject({ item: defuse, lane: 'objective', anchor: 93 });
     const detail = laneMarkers(entries, 290, 330, 100, '1');
-    expect(detail.markers.some((m) => m.nearRail)).toBe(false);
     expect(detail.markers.map((m) => [m.kind, m.lane, m.anchor])).toEqual([
-      ['death', 'below', 25],
-      ['defuse', 'below', 50],
+      ['death', 'death', 25],
+      ['defuse', 'objective', 50],
     ]);
   });
   it('replaces the planted bomb with a brief defuse, including on rewind', () => {
@@ -497,17 +565,20 @@ describe('POV replay', () => {
     expect(forPlayer(item(1), '3')).toBe(false);
     expect(forPlayer({ ...item(1), kind: 'plant' }, '3')).toBe(true);
   });
-  it('separates nearby numbers while preserving the POV and original map coordinates', () => {
-    const pov = { x: 500, y: 500, name: 'POV', selected: true };
-    const nearby = { x: 502, y: 504, name: 'two', selected: false };
-    const distant = { x: 80, y: 60, name: 'three', selected: false };
-    const [first, second, third] = placeBadges([pov, nearby, distant]);
-    expect(first).toEqual(pov);
-    expect(third).toEqual(distant);
-    expect(Math.hypot(first.x - second.x, first.y - second.y)).toBeGreaterThan(70);
-    expect(nearby.x).toBe(502);
-    const [a, b] = placeBadges([nearby, nearby]);
-    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(60);
+  it('paints hovered and POV players last without shifting overlapping positions or reordering the replay', () => {
+    const pov = { playerSteamId: '1', x: 500, y: 500 };
+    const nearby = { playerSteamId: '2', x: 502, y: 504 };
+    const stacked = { playerSteamId: '3', x: 500, y: 500 };
+    const original = [pov, nearby, stacked];
+    expect(playerLayers(original, '1', '')).toEqual([nearby, stacked, pov]);
+    expect(playerLayers(original, '1', '2')).toEqual([stacked, pov, nearby]);
+    expect(playerLayers(original, '1', '3')).toEqual([nearby, pov, stacked]);
+    expect(original).toEqual([pov, nearby, stacked]);
+    expect(original.map(({ x, y }) => [x, y])).toEqual([
+      [500, 500],
+      [502, 504],
+      [500, 500],
+    ]);
   });
 
   it('keeps labels clear of nearby effects and strips invisible padding', () => {

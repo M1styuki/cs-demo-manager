@@ -113,7 +113,7 @@ export function Library() {
     if (sourcesPanel.current) sourcesPanel.current.scrollTop = restore.nav;
     const entries = files.current.querySelectorAll<HTMLButtonElement>('[data-open-demo]');
     for (const entry of entries) {
-      if (entry.title === restore.path) {
+      if (entry.dataset.openDemo === restore.path) {
         entry.focus({ preventScroll: true });
         break;
       }
@@ -320,14 +320,14 @@ export function Library() {
           <button
             aria-pressed={filter.folder === path}
             onClick={() => setFilter(filter.folder === path ? {} : { folder: path })}
-            title={path}
+            data-tip={path}
           >
             <StudioIcon name="folder" size={17} />
             <span className="truncate">{folderName(path)}</span>
           </button>
           <button
             disabled={locked || scanningNow}
-            title={l('removeFolder')}
+            data-tip={l('removeFolder')}
             aria-label={l('removeFolder') + ' · ' + path}
             onClick={() => remove(path)}
           >
@@ -340,13 +340,13 @@ export function Library() {
   const toolbar = (
     <header data-library-tools="" className="drag">
       <h1 className="flex min-w-0 items-center gap-12">
-        <span className="truncate" title={filter.folder ?? filter.map}>
+        <span className="truncate" data-tip={filter.folder ?? filter.map}>
           {heading}
         </span>
         <span className="pov-count">{visible.length}</span>
       </h1>
       <div data-browse-tools="" className="flex items-center gap-12">
-        <label className="relative flex min-w-0 items-center" title={l('sortBy')}>
+        <label className="relative flex min-w-0 items-center" data-tip={l('sortBy')}>
           <StudioIcon name="sort" size={16} />
           <select
             className="pov-field"
@@ -449,7 +449,7 @@ export function Library() {
           return (
             <div data-demo-entry="" key={d.filePath}>
               <button
-                data-open-demo=""
+                data-open-demo={d.filePath}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   e.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[data-file-more]')?.click();
@@ -460,7 +460,7 @@ export function Library() {
                     manage({ op: 'delete', demo: libraryDemo(d) });
                   }
                 }}
-                title={d.filePath}
+                data-tip={d.filePath}
                 aria-label={title + ' · ' + l('viewDemo')}
                 disabled={locked}
                 onClick={() => open(d)}
@@ -470,7 +470,7 @@ export function Library() {
                 </span>
                 <strong className="truncate">{filename}</strong>
                 <span data-demo-meta="">
-                  <span data-map-title="" title={d.mapName} className="truncate">
+                  <span data-map-title="" data-tip={d.mapName} className="truncate">
                     {map}
                   </span>
                   <time data-date="" dateTime={date ? d.date : undefined}>
@@ -556,7 +556,7 @@ export function Library() {
                   {counts.map(([name, count]) => (
                     <button
                       key={name}
-                      title={name}
+                      data-tip={name}
                       onClick={() => setFilter(filter.map === name ? {} : { map: name })}
                       aria-pressed={filter.map === name}
                     >

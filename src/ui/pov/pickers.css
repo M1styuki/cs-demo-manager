@@ -37,8 +37,7 @@
   max-inline-size: min(380px, 90vw);
   margin-block: 5px;
   padding: 5px;
-  background: var(--menu-surface);
-  backdrop-filter: var(--menu-filter);
+  background: var(--pov-popup);
   outline: none;
   border: 0;
   border-radius: var(--pov-radius);
@@ -103,7 +102,7 @@
 }
 .pov-shell [data-player-picker] option[data-team] {
   color: var(--team, var(--pov-ink));
-  font-weight: 620;
+  font-weight: 400;
   min-height: 37px;
 }
 .pov-shell [data-player-picker] option[data-team='ct'] + option[data-team='t'],
@@ -157,8 +156,6 @@
 }
 .pov-shell .pov-output {
   overflow: auto;
-}
-.pov-shell .pov-output {
   box-shadow:
     inset 0 1px var(--pov-line),
     inset 0 -1px var(--pov-line);
@@ -193,7 +190,7 @@
 }
 [data-details] {
   display: block;
-  background-color: #0c0d136b;
+  background-color: #1b1c20;
   border-radius: 2px;
   padding: 8px 11px;
   margin-top: 5px;
@@ -206,9 +203,11 @@
 @media (prefers-reduced-motion: no-preference) {
   @keyframes pov-reveal {
     from {
-      opacity: 0;
+      transform: translateY(-2px);
     }
   }
+  .pov-shell [data-file-menu]:popover-open,
+  .pov-shell [data-map-key],
   .pov-shell select:open::picker(select),
   .pov-shell details[open]::details-content {
     animation: pov-reveal 125ms ease-out;

@@ -12,7 +12,7 @@ import {
   eventAction,
   isWorldEvent,
   objectiveDuration,
-  placeBadges,
+  playerLayers,
   placeDefuseIcon,
   placeNames,
 } from './replay-model';
@@ -171,12 +171,12 @@ export function RadarField({
   const l = usePovLabel();
   const { unit, radius, fontSize } = radarSize(width);
   const r = radius / unit;
-  const places = positions.map((p) => ({
+  const players = playerLayers(positions, player, hovered);
+  const badges = players.map((p) => ({
     ...project.point(p),
     selected: p.playerSteamId === player,
     name: showNames || p.playerSteamId === hovered ? p.playerName : '',
   }));
-  const badges = placeBadges(places, radius);
   const recent = events.filter((e) => e.kind === 'kill' && e.tick <= tick && tick - e.tick < index.rate * 2.6);
   const utility = utilityAt(index, tick);
   const activeSite = activeObjective(events, tick, index.rate);
@@ -190,7 +190,7 @@ export function RadarField({
     ...recent.map(project.point),
     ...(icon ? [icon] : []),
   ];
-  for (const [i, p] of positions.entries()) {
+  for (const [i, p] of players.entries()) {
     if (!badges[i].name) continue;
     const angle = (-p.yaw * Math.PI) / 180;
     for (const d of pulses.has(p.playerSteamId) ? [7, 18, 27] : [5]) {
@@ -211,10 +211,11 @@ export function RadarField({
         {activeSite && site && icon && (
           <g
             data-objective={activeSite.kind}
+            aria-label={eventAction(activeSite, l)}
+            data-tip={eventAction(activeSite, l)}
             color={defused ? ct : activeSite.kind === 'explode' ? '#ffa261' : '#ffdb88'}
             transform={'translate(' + icon.x + ' ' + icon.y + ') scale(' + unit + ')'}
           >
-            <title>{eventAction(activeSite, l)}</title>
             {icon !== site && (
               <line x2={(site.x - icon.x) / unit} y2={(site.y - icon.y) / unit} stroke="currentColor" opacity=".8" />
             )}
@@ -243,26 +244,17 @@ export function RadarField({
             player={player}
           />
         ))}
-        {positions.map((p, i) => {
+        {players.map((p, i) => {
           const { x, y, selected } = badges[i];
-          const dx = places[i].x - x;
-          const dy = places[i].y - y;
-          const color = p.side === TeamNumber.CT ? ct : t;
           return (
-            <g key={i} opacity={level(p.z)} transform={'translate(' + x + ' ' + y + ')'}>
-              {Math.hypot(dx, dy) > radius && (
-                <>
-                  <line x2={dx} y2={dy} stroke={color} strokeWidth={unit} opacity=".88" />
-                  <circle cx={dx} cy={dy} r={unit * 1.5} fill={color} />
-                </>
-              )}
+            <g key={p.playerSteamId} opacity={level(p.z)} transform={'translate(' + x + ' ' + y + ')'}>
               <g transform={'rotate(' + -p.yaw + ') scale(' + unit + ')'}>
                 <Facing side={p.side} r={r} selected={selected} pulse={pulses.get(p.playerSteamId)} />
               </g>
             </g>
           );
         })}
-        {positions.map((p, i) => {
+        {players.map((p, i) => {
           const { x, y, selected } = badges[i];
           const highlight = p.playerSteamId === hovered;
           const member = roster.find((row) => row.id === p.playerSteamId);
@@ -272,7 +264,7 @@ export function RadarField({
           const active = selected || highlight;
           return (
             <g
-              key={i}
+              key={p.playerSteamId}
               data-pawn=""
               data-selected={selected}
               transform={'translate(' + x + ' ' + y + ') scale(' + unit + ')'}
@@ -311,14 +303,19 @@ export function RadarField({
             </g>
           );
         })}
-        {positions.map((p, i) => {
+        {players.map((p, i) => {
           const { x, y, selected } = badges[i];
           const name = names.get(i);
           if (!name) return null;
           const color = p.side === TeamNumber.CT ? ct : t;
           const height = fontSize * 1.42;
           return (
-            <g key={i} data-name-plate="" transform={'translate(' + x + ' ' + y + ')'} opacity={level(p.z)}>
+            <g
+              key={p.playerSteamId}
+              data-name-plate=""
+              transform={'translate(' + x + ' ' + y + ')'}
+              opacity={level(p.z)}
+            >
               {Math.hypot(name.x, name.y) > radius + fontSize * 1.4 && (
                 <line x2={name.x} y2={name.y} stroke={color} strokeWidth={unit * 0.85} opacity=".75" />
               )}
@@ -327,19 +324,15 @@ export function RadarField({
                 y={name.y - height / 2}
                 width={name.half * 2}
                 height={height}
-                rx={unit * 3.4}
-                fill="#0b101d"
-                fillOpacity=".90"
-                stroke={color}
-                strokeOpacity={selected ? 0.4 : 0.18}
-                strokeWidth={unit * 0.7}
+                rx={unit * 4.5}
+                fill="var(--pov-popup)"
               />
               <text
                 x={name.x}
                 y={name.y + fontSize * 0.34}
                 fill={color}
                 fontSize={fontSize * (selected ? 1.04 : 1)}
-                fontWeight={selected ? 700 : 580}
+                fontWeight={selected ? 600 : 510}
                 textAnchor="middle"
               >
                 {name.caption}

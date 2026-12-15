@@ -142,9 +142,9 @@ export function Radar({
   const project = useMemo(() => mapProjection(bounds), [bounds]);
   const level = (z: number) => (map?.lowerRadarFilePath && !!low !== z < map.thresholdZ ? 0.25 : 1);
   const notices = large ? events.filter((e) => e.tick <= tick && tick - e.tick < timeline.tickrate * 5).slice(-4) : [];
-  const sorted = positions
-    .filter((p) => p.isAlive && members.some(({ id, state }) => id === p.playerSteamId && state.isAlive))
-    .sort((a, b) => Number(a.playerSteamId === player) - Number(b.playerSteamId === player));
+  const alive = positions.filter(
+    (p) => p.isAlive && members.some(({ id, state }) => id === p.playerSteamId && state.isAlive),
+  );
   return (
     <>
       <PlayerRoster
@@ -156,6 +156,49 @@ export function Radar({
         hover={setHovered}
         choose={choose}
       />
+      <div className="legend drag">
+        {tools.shortcuts}
+        <button
+          aria-label={l('mapKey')}
+          data-map-key-toggle=""
+          aria-expanded={legend}
+          data-tip={legend ? undefined : l('mapKey')}
+          onClick={() => setLegend(!legend)}
+        >
+          <StudioIcon name="key" size={17} />
+        </button>
+        {legend && (
+          <div data-map-key="" className="no-drag">
+            <span>
+              <StudioIcon name="burst" size={17} />
+              {l('shooting')}
+            </span>
+            {(['smoke', 'flash', 'frag', 'fire', 'decoy'] as const).map((kind) => (
+              <span key={kind}>
+                <svg viewBox="-9 -9 18 18" width="18" height="18" aria-hidden="true">
+                  <UtilitySymbol kind={kind} />
+                </svg>
+                {l(kind)}
+              </span>
+            ))}
+          </div>
+        )}
+        <button
+          aria-label={l(showNames ? 'hideNames' : 'showNames')}
+          aria-pressed={showNames}
+          onClick={() => setShowNames(!showNames)}
+          data-tip={l(showNames ? 'hideNames' : 'showNames')}
+        >
+          <StudioIcon name="names" size={18} />
+        </button>
+        <button
+          onClick={resize}
+          data-tip={l(large ? 'resetMap' : 'zoomMap')}
+          aria-label={l(large ? 'resetMap' : 'zoomMap')}
+        >
+          <StudioIcon name={large ? 'shrink' : 'expand'} size={17} />
+        </button>
+      </div>
       <div className="radar" aria-label={l('replay')}>
         <div data-board="" ref={board}>
           {path && !broken && (
@@ -163,7 +206,7 @@ export function Radar({
           )}
           <RadarField
             mapName={timeline.mapName}
-            positions={sorted}
+            positions={alive}
             roster={members}
             tick={tick}
             index={actionIndex}
@@ -185,41 +228,15 @@ export function Radar({
             <span>{l(phase)}</span>
           </div>
           {tools.demo}
-          <div className="legend">
-            {tools.shortcuts}
-            {actions === undefined && tracks?.length ? <span data-limited="">{l('limitedReplay')}</span> : null}
-            <button
-              aria-label={l('mapKey')}
-              aria-pressed={legend}
-              data-tip={l('mapKey')}
-              onClick={() => setLegend(!legend)}
-            >
-              <StudioIcon name="key" size={17} />
-            </button>
-            <button
-              aria-label={l(showNames ? 'hideNames' : 'showNames')}
-              aria-pressed={showNames}
-              onClick={() => setShowNames(!showNames)}
-              data-tip={l(showNames ? 'hideNames' : 'showNames')}
-            >
-              <StudioIcon name="names" size={18} />
-            </button>
-            <button
-              onClick={resize}
-              data-tip={l(large ? 'resetMap' : 'zoomMap')}
-              aria-label={l(large ? 'resetMap' : 'zoomMap')}
-            >
-              <StudioIcon name={large ? 'shrink' : 'expand'} size={17} />
-            </button>
-          </div>
+          {actions === undefined && tracks?.length ? <span data-limited="">{l('limitedReplay')}</span> : null}
         </div>
         {(!path || broken) && <small>{l('noMap')}</small>}
         {nobodyAlive ? (
           <div data-sample-info="">{l('noSurvivors')}</div>
         ) : (
-          sampleTick !== tick && sorted.length > 0 && <div data-sample-info="">{l('lastPosition')}</div>
+          sampleTick !== tick && alive.length > 0 && <div data-sample-info="">{l('lastPosition')}</div>
         )}
-        {!sorted.length && !nobodyAlive && (
+        {!alive.length && !nobodyAlive && (
           <div className="map-status">
             {failed ? (
               <button onClick={retry}>{l('loadFailed')}</button>
@@ -232,31 +249,11 @@ export function Radar({
             )}
           </div>
         )}
-        {(legend || notices.length > 0) && (
-          <div data-map-overlays="">
-            {legend && (
-              <div data-map-key="">
-                <span>
-                  <StudioIcon name="burst" size={17} />
-                  {l('shooting')}
-                </span>
-                {(['smoke', 'flash', 'frag', 'fire', 'decoy'] as const).map((kind) => (
-                  <span key={kind}>
-                    <svg viewBox="-9 -9 18 18" width="18" height="18" aria-hidden="true">
-                      <UtilitySymbol kind={kind} />
-                    </svg>
-                    {l(kind)}
-                  </span>
-                ))}
-              </div>
-            )}
-            {notices.length > 0 && (
-              <div className="event-flash">
-                {notices.map((event, i) => (
-                  <EventNotice event={event} player={player} key={event.tick + '-' + i} />
-                ))}
-              </div>
-            )}
+        {notices.length > 0 && (
+          <div className="event-flash">
+            {notices.map((event, i) => (
+              <EventNotice event={event} player={player} key={event.tick + '-' + i} />
+            ))}
           </div>
         )}
       </div>

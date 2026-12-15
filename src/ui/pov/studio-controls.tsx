@@ -155,7 +155,7 @@ export function StudioDialog({ title, icon, close, children, pending = false }: 
             {icon && <StudioIcon name={icon} size={20} />}
             {title}
           </h2>
-          <button type="button" disabled={pending} aria-label={l('close')} title={l('close')} onClick={close}>
+          <button type="button" disabled={pending} aria-label={l('close')} data-tip={l('close')} onClick={close}>
             <StudioIcon name="close" size={21} />
           </button>
         </header>
@@ -173,7 +173,7 @@ export function StudioHints() {
     const hint = ref.current!;
     const controller = new AbortController();
     const options = { signal: controller.signal, capture: true };
-    let owner: HTMLElement | undefined;
+    let owner: HTMLElement | SVGElement | undefined;
     let timer = 0;
     const close = () => {
       owner = undefined;
@@ -181,13 +181,13 @@ export function StudioHints() {
       if (hint.matches(':popover-open')) hint.hidePopover();
     };
     const enter = (e: Event) => {
-      const el = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-tip]') : null;
+      const el = e.target instanceof Element ? e.target.closest<HTMLElement | SVGElement>('[data-tip]') : null;
       if (!el || el === owner || (e.type === 'focusin' && !el.matches(':focus-visible'))) return;
       close();
       owner = el;
       timer = window.setTimeout(
         () => {
-          if (!el.isConnected || !el.getClientRects().length) return;
+          if (!el.isConnected || !el.getClientRects().length || document.querySelector('select:open')) return;
           const text = el.dataset.tip || (el.scrollWidth > el.clientWidth + 1 ? el.textContent : '');
           if (!text) return;
           const rect = el.getBoundingClientRect();
@@ -195,9 +195,12 @@ export function StudioHints() {
           hint.querySelector('kbd')!.textContent = el.dataset.key ?? '';
           hint.showPopover();
           const x = rect.left + (rect.width - hint.offsetWidth) / 2;
-          hint.style.left = Math.min(window.innerWidth - 8 - hint.offsetWidth, Math.max(8, x)) + 'px';
           const above = rect.top - 8 - hint.offsetHeight;
-          hint.style.top = (above >= 8 ? above : rect.bottom + 8) + 'px';
+          const below = rect.bottom + 8;
+          const fitsBelow = below + hint.offsetHeight <= window.innerHeight - 8;
+          const y = above < 8 || (el.hasAttribute('data-open-demo') && fitsBelow) ? below : above;
+          hint.style.left = Math.max(8, Math.min(x, window.innerWidth - 8 - hint.offsetWidth)) + 'px';
+          hint.style.top = Math.max(8, Math.min(y, window.innerHeight - 8 - hint.offsetHeight)) + 'px';
         },
         e.type === 'focusin' ? 140 : 340,
       );

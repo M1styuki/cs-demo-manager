@@ -181,14 +181,16 @@ export function PlayerRoster({ teams, members, player, hovered, pulses, hover, c
   const tools = React.useContext(ReplayTools);
   return (
     <div data-roster="" aria-label={l('switchView')}>
-      {/* The top group owns navigation and the default picker across side changes. */}
+      <div data-player-navigation="" className="drag">
+        {tools.home}
+        {tools.player}
+      </div>
       {teams.map((side, index) => {
         const team = members.filter((p) => p.state.side === side),
           ct = side === TeamNumber.CT;
         return (
           <section key={index === 0 ? 'home' : 'away'} data-team={ct ? 'ct' : 't'}>
-            <header className={index === 0 ? 'drag' : undefined}>
-              {index === 0 && tools.home}
+            <header>
               <h2 className="flex items-center gap-8">
                 <StudioIcon name={ct ? 'defense' : 'attack'} size={21} />
                 <span>{l(ct ? 'ct' : 't')}</span>
@@ -196,7 +198,6 @@ export function PlayerRoster({ teams, members, player, hovered, pulses, hover, c
               <span data-survival="" data-tip={l('alive')} aria-label={l('alive')}>
                 <b>{team.filter((p) => p.state.isAlive).length}</b> / {team.length}
               </span>
-              {index === 0 && tools.player}
             </header>
             {team.map((member) => (
               <PlayerRow

@@ -8,7 +8,7 @@ export function MinimizeControl() {
   };
 
   return (
-    <Control onClick={onClick}>
+    <Control action="minimizeWindow" onClick={onClick}>
       <MinimizeIcon />
     </Control>
   );

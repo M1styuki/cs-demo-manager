@@ -27,7 +27,7 @@ export function RadarUtility({ utility, project, unit, level }: Props) {
 }
 
 // Keep compact, sharp vector glyphs on moving objects. A stationary effect has
-// its own silhouette; its transparent hit area still exposes a localised title.
+// its own silhouette; its transparent hit area still exposes a localised hint.
 export function UtilityTargets({ utility, project, unit, level }: Props) {
   const l = usePovLabel();
   const place = (p: { x: number; y: number }) =>
@@ -35,24 +35,36 @@ export function UtilityTargets({ utility, project, unit, level }: Props) {
   return (
     <>
       {utility.fires.map((fire, i) => (
-        <circle key={i} data-effect="fire" transform={place(fire.center)} fill="transparent" r={10}>
-          <title>{l('fire')}</title>
-        </circle>
+        <circle
+          key={i}
+          data-effect="fire"
+          transform={place(fire.center)}
+          fill="transparent"
+          r={10}
+          data-tip={l('fire')}
+          aria-label={l('fire')}
+        />
       ))}
       {utility.effects.map((e) => (
         <circle
           key={[e.kind, e.id, e.tick].join('-')}
           transform={place(e)}
           data-effect={e.kind}
+          data-tip={l(e.kind)}
+          aria-label={l(e.kind)}
           fill="transparent"
           r={10}
-        >
-          <title>{l(e.kind)}</title>
-        </circle>
+        />
       ))}
       {utility.flights.map(({ id, head, kind }) => (
-        <g key={kind + '-' + id} data-flight={kind} transform={place(head)} opacity={level(head.z)}>
-          <title>{l(kind)}</title>
+        <g
+          key={kind + '-' + id}
+          data-flight={kind}
+          transform={place(head)}
+          opacity={level(head.z)}
+          data-tip={l(kind)}
+          aria-label={l(kind)}
+        >
           <circle r="7.35" fill="#0e121f" stroke={utilityColor[kind]} strokeWidth="1.1" />
           <UtilitySymbol kind={kind} />
         </g>

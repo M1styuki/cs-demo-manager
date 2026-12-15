@@ -114,7 +114,7 @@ export function EventFeed({
 
   return (
     <section className="event-panel" aria-label={l('actions')}>
-      <header className="drag">
+      <header>
         <h2>
           {l('actions')}
           <small>{list.length}</small>

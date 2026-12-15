@@ -323,7 +323,7 @@ export function Replay({
                 <StudioIcon name="next" size={17} />
               </button>
             </div>
-            <div data-timecode="" title={l('clock')}>
+            <div data-timecode="" data-tip={l('clock')}>
               <time>
                 {at(tick).slice(0, -4)}
                 <small>{at(tick).slice(-4)}</small>

@@ -1,3 +1,6 @@
+:root:has([data-catalog]) {
+  --window-row: clamp(56px, 7vh, 72px);
+}
 .pov-shell [data-catalog] {
   display: grid;
   grid-template-columns: var(--library-nav) minmax(0, 1fr);
@@ -12,10 +15,11 @@
   flex-direction: column;
 }
 [data-catalog] nav {
-  gap: 6px;
+  gap: 4px;
   padding: 0 0 12px;
-  background: var(--pov-surface);
-  box-shadow: inset -1px 0 var(--pov-line);
+  background:
+    var(--column-divider) right / 1px 100% no-repeat,
+    var(--pov-surface);
 }
 .pov-shell :is([data-sources], .pov-files) {
   scrollbar-width: thin;
@@ -146,23 +150,25 @@
   align-items: center;
   gap: clamp(4px, 0.72vw, 12px);
   flex: none;
-  --pov-control: 28px;
+  --pov-control: 32px;
   height: var(--window-row);
   margin-right: calc(var(--window-right) - var(--library-gap));
-  padding-right: 12px;
+  padding-right: clamp(10px, 1.2vw, 24px);
   min-width: 0;
 }
 .pov-shell [data-library-tools] h1 {
-  font-size: clamp(14px, 1.3vw, 17px);
+  font-size: clamp(16px, 1.36vw, 19px);
   letter-spacing: 0.1px;
   margin-right: auto;
   font-weight: 610;
-  min-width: 76px;
+  min-width: calc(4.1em + 44px);
+  line-height: 1.35;
+  gap: 8px;
 }
 .pov-shell [data-library-tools] .pov-count {
   font-size: 13px;
   line-height: 23px;
-  padding-inline: 6px;
+  padding-inline: 2px;
 }
 .pov-shell [data-library-tools] .pov-search {
   min-width: 155px;
@@ -212,9 +218,10 @@
 }
 [data-scan] {
   height: 2px;
-  margin-block: 5px;
+  margin-block: 0 8px;
   display: flex;
   align-items: center;
+  flex: none;
 }
 .pov-shell [data-scan] progress {
   height: 2px;
@@ -338,14 +345,16 @@
   grid-template-rows: auto auto auto;
   padding-bottom: 12px;
   gap: 0;
-  border-radius: 0;
+  border-radius: var(--window-radius);
   background: transparent;
+  overflow: hidden;
 }
 .pov-files[data-grid-view='true'] [data-thumbnail] {
   grid-area: 1 / 1 / 2 / -1;
   position: relative;
   width: 100%;
   aspect-ratio: 2.12;
+  border-radius: inherit;
 }
 .pov-files[data-grid-view='true'] [data-thumbnail] img {
   position: absolute;
@@ -457,6 +466,7 @@
     --library-gap: 20px;
   }
   .pov-shell [data-library-tools] .pov-search {
+    min-width: 124px;
     gap: 5px;
     font-size: 12px;
   }
@@ -526,8 +536,7 @@
   margin: 5px 0;
   padding: 5px;
   border: none;
-  background: var(--menu-surface);
-  backdrop-filter: var(--menu-filter);
+  background: var(--pov-popup);
   color: var(--pov-ink);
   min-width: 201px;
   border-radius: var(--pov-radius);
