@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { TeamNumber, WeaponName } from 'csdm/common/types/counter-strike';
+import { TeamNumber } from 'csdm/common/types/counter-strike';
 import { formatTime, type ReplayEvent } from 'csdm/common/pov';
 import { ObjectiveIcon, EliminationIcon, GameGlyph } from './replay-glyphs';
 import { StudioIcon } from './studio-controls';
@@ -24,11 +24,7 @@ export function EventNotice({ event: e, player }: NoticeProps) {
             {e.name}
           </b>
         )}
-        {e.kind === 'defuse' ? (
-          <GameGlyph name={WeaponName.DefuseKit} size={16} />
-        ) : (
-          <ObjectiveIcon explode={e.kind === 'explode'} size={16} />
-        )}
+        <ObjectiveIcon kind={e.kind} size={16} />
         {e.site && <span>{e.site}</span>}
       </span>
     );

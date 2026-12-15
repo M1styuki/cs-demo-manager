@@ -5,6 +5,7 @@ import type { usePovLabel } from './use-pov-label';
 
 type Label = ReturnType<typeof usePovLabel>;
 export type Item = ReplayEvent & { index: string };
+export type Objective = ReplayEvent & { kind: Exclude<ReplayEvent['kind'], 'kill'> };
 
 export function roundName(number: number, l: Label) {
   return [l('roundPrefix'), number, l('round')].join(' ');
@@ -49,11 +50,6 @@ export function roundIndex(timeline: Timeline, tick: number) {
     0,
     timeline.rounds.findLastIndex((round) => round.startTick <= tick),
   );
-}
-
-// Objectives on the ruler are global, even with the player filter enabled.
-export function isTimelineEvent(event: ReplayEvent) {
-  return event.kind === 'kill' || event.kind === 'plant' || event.kind === 'explode';
 }
 
 // One time coordinate system, including freeze time, pauses and overtime.
@@ -239,13 +235,14 @@ type Marker = {
   anchor: number;
   lane: 'above' | 'below';
   hitWidth?: number;
+  nearRail?: boolean;
   kind: ReturnType<typeof eventKind>;
 };
 
 // One row per side of the ruler. A combined marker stays on the first real
 // tick in its group. Neither the icon nor the stem can slide off that tick.
 export function laneMarkers(items: Item[], lo: number, hi: number, width: number, player: string) {
-  const visible = items.filter((e) => isTimelineEvent(e) && e.tick >= lo && e.tick <= hi);
+  const visible = items.filter((e) => e.tick >= lo && e.tick <= hi);
   const available = Math.max(1, width);
   const px = available / Math.max(1, hi - lo);
   const compact = visible.length * 34 > available;
@@ -257,6 +254,7 @@ export function laneMarkers(items: Item[], lo: number, hi: number, width: number
   for (const item of visible) {
     const kind = eventKind(item, player);
     const anchor = (item.tick - lo) * px;
+    // Keep completed defuses individually reachable even at match scale.
     if (compact && (kind === 'plant' || kind === 'explode')) continue;
     if (kind === 'kill') {
       // Group adjacent kills, even when a plant or death intervenes. Keeping
@@ -272,14 +270,22 @@ export function laneMarkers(items: Item[], lo: number, hi: number, width: number
       markers.push({ item, members: [item], anchor, kind, lane: 'below' });
     }
   }
-  // A detonation and the resulting death may be just a few ticks apart.
-  // Only objectives may use the other side, and only if it is free.
+  // Kills and deaths stay on their respective sides. Give each objective
+  // the clearer side when there isn't room for its icon below the ruler.
   for (const marker of markers) {
-    if (marker.kind !== 'plant' && marker.kind !== 'explode') continue;
-    const near = (m: Marker) => Math.abs(m.anchor - marker.anchor) < gap;
-    if (markers.some((m) => m.kind === 'death' && near(m)) && !markers.some((m) => m.lane === 'above' && near(m))) {
-      marker.lane = 'above';
+    if (marker.kind === 'kill' || marker.kind === 'death') continue;
+    let above = gap;
+    let below = gap;
+    for (const other of markers) {
+      if (other === marker) continue;
+      const distance = Math.abs(other.anchor - marker.anchor);
+      if (other.lane === 'above') above = Math.min(above, distance);
+      else below = Math.min(below, distance);
     }
+    if (above > below) marker.lane = 'above';
+    // If both sides are busy, shorten the kit's stem so its silhouette
+    // stays legible between the rail and the nearby player events.
+    if (marker.kind === 'defuse' && Math.max(above, below) < 14) marker.nearRail = true;
   }
   // Narrow both hit areas where adjacent rounds meet. This applies on
   // either side, including consecutive deaths in very short rounds.
@@ -324,6 +330,13 @@ export function replayPositionTick(tick: number, end: number, last: number | und
     : tick;
 }
 
+export const objectiveDuration = 1.6;
+
+export function activeObjective(events: ReplayEvent[], tick: number, rate: number) {
+  const latest = events.findLast((e): e is Objective => e.kind !== 'kill' && e.tick <= tick);
+  if (latest && (latest.kind === 'plant' || tick - latest.tick < rate * objectiveDuration)) return latest;
+}
+
 export function deathsAtTick(events: ReplayEvent[], tick: number) {
   const deaths = new Map<string, number>();
   for (const event of events) {
@@ -333,7 +346,27 @@ export function deathsAtTick(events: ReplayEvent[], tick: number) {
   return deaths;
 }
 
-type MapPoint = { x: number; y: number; name: string; selected: boolean };
+type Point = { x: number; y: number };
+type MapPoint = Point & { name: string; selected: boolean };
+
+// The defuse event is normally at the player's feet. Keep the kit clear
+// of the player badges without moving any of the player positions.
+export function placeDefuseIcon(site: Point, badges: Point[], radius: number, unit: number) {
+  const edge = 11 * unit;
+  const gap = radius + edge;
+  const clear = (p: Point) => badges.every((b) => Math.hypot(b.x - p.x, b.y - p.y) >= gap);
+  if (clear(site)) return site;
+  for (const distance of [gap + 3 * unit, 2 * gap]) {
+    for (let i = 0; i < 8; i++) {
+      const angle = (i * Math.PI) / 4;
+      const x = site.x + Math.sin(angle) * distance;
+      const y = site.y - Math.cos(angle) * distance;
+      if (x < edge || y < edge || x > 1000 - edge || y > 1000 - edge) continue;
+      if (clear({ x, y })) return { x, y };
+    }
+  }
+  return site;
+}
 
 // Space out numbered badges in radar units. Keep the POV anchored. The original
 // coordinates are retained for the small leader lines on displaced badges.

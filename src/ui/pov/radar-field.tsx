@@ -7,7 +7,15 @@ import type { CombatFrame } from './radar-combat';
 import { HealthToken, Traces, Impact } from './radar-vitals';
 import { RadarUtility, UtilityTargets } from './radar-utility';
 import { radarSize, utilityAt, type ActionIndex, type Projection } from './replay-actions';
-import { isWorldEvent, placeBadges, placeNames } from './replay-model';
+import {
+  activeObjective,
+  eventAction,
+  isWorldEvent,
+  objectiveDuration,
+  placeBadges,
+  placeDefuseIcon,
+  placeNames,
+} from './replay-model';
 import { usePovLabel } from './use-pov-label';
 
 type Props = {
@@ -181,19 +189,18 @@ export function RadarField({
     name: showNames || p.playerSteamId === hovered ? p.playerName : '',
   }));
   const badges = placeBadges(places, radius);
-  const placed = events.findLast((e) => e.kind !== 'kill' && e.tick <= tick);
   const recent = events.filter((e) => e.kind === 'kill' && e.tick <= tick && tick - e.tick < index.rate * 2.6);
   const utility = utilityAt(index, tick);
-  const activeSite =
-    placed && (placed.kind === 'plant' || (placed.kind === 'explode' && tick - placed.tick < index.rate * 1.6))
-      ? placed
-      : undefined;
+  const activeSite = activeObjective(events, tick, index.rate);
+  const site = activeSite && project.point(activeSite);
+  const defused = activeSite?.kind === 'defuse';
+  const icon = defused && site ? placeDefuseIcon(site, badges, radius, unit) : site;
   const blocked = [
     ...utility.flights.map((f) => project.point(f.head)),
     ...utility.effects.map(project.point),
     ...utility.fires.map((f) => project.point(f.center)),
     ...recent.map(project.point),
-    ...(activeSite ? [project.point(activeSite)] : []),
+    ...(icon ? [icon] : []),
   ];
   for (const [i, p] of positions.entries()) {
     if (!badges[i].name) continue;
@@ -213,23 +220,26 @@ export function RadarField({
         <RadarDefs />
         <Traces lines={combat.lines} project={project} level={level} unit={unit} />
         <UtilityTargets utility={utility} project={project} unit={unit} level={level} />
-        {activeSite && (
+        {activeSite && site && icon && (
           <g
             data-objective={activeSite.kind}
-            color={activeSite.kind === 'explode' ? '#ffa261' : '#ffdb88'}
-            transform={'translate(' + project.x(activeSite.x) + ' ' + project.y(activeSite.y) + ') scale(' + unit + ')'}
+            color={defused ? ct : activeSite.kind === 'explode' ? '#ffa261' : '#ffdb88'}
+            transform={'translate(' + icon.x + ' ' + icon.y + ') scale(' + unit + ')'}
           >
-            <title>{l(activeSite.kind === 'plant' ? 'placed' : 'exploded')}</title>
+            <title>{eventAction(activeSite, l)}</title>
+            {icon !== site && (
+              <line x2={(site.x - icon.x) / unit} y2={(site.y - icon.y) / unit} stroke="currentColor" opacity=".8" />
+            )}
             {activeSite.kind === 'explode' && (
               <circle
                 r={12 + ((tick - activeSite.tick) / index.rate) * 25}
                 fill="url(#shot-light)"
-                opacity={1 - (tick - activeSite.tick) / (index.rate * 1.6)}
+                opacity={1 - (tick - activeSite.tick) / (index.rate * objectiveDuration)}
               />
             )}
-            <circle r="9.7" fill="#261d19" opacity=".9" />
+            <circle r="9.7" fill={defused ? ink : '#261d19'} opacity=".9" />
             <g transform="translate(-8 -8)">
-              <ObjectiveIcon size={16} explode={activeSite.kind === 'explode'} />
+              <ObjectiveIcon size={16} kind={activeSite.kind} />
             </g>
           </g>
         )}

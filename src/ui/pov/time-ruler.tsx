@@ -7,7 +7,6 @@ import { EliminationIcon, ObjectiveIcon } from './replay-glyphs';
 import {
   clusterView,
   describeEvent,
-  isTimelineEvent,
   laneMarkers,
   roundResult,
   roundView,
@@ -96,12 +95,12 @@ const TimelinePins = React.memo(function TimelinePins({
   const [focusedPin, setFocusedPin] = useState<Item>();
   const tabPin = markers.find(({ members }) => members.some((m) => m === (focusedPin ?? focus))) ?? markers[0];
   const direction = (lane: 'above' | 'below') => (lane === 'above' ? -1 : 1);
-  const distance = 19;
+  const distance = (nearRail?: boolean) => (nearRail ? 10 : 19);
   const own = (members: Item[]) => members.every((m) => m.player === player || m.victim === player);
   return (
     <>
       <svg data-stems="" width={width} height={height} aria-hidden="true">
-        {markers.map(({ item, anchor, members, kind, lane }) => (
+        {markers.map(({ item, anchor, members, kind, lane, nearRail }) => (
           <line
             key={item.index}
             data-kind={kind}
@@ -110,15 +109,15 @@ const TimelinePins = React.memo(function TimelinePins({
             x1={anchor}
             x2={anchor}
             y1={railY}
-            y2={railY + direction(lane) * (distance - size / 2)}
+            y2={railY + direction(lane) * (distance(nearRail) - (nearRail ? 14 : size) / 2)}
           />
         ))}
       </svg>
-      {markers.map(({ item, members, kind, anchor, hitWidth, lane }) => {
+      {markers.map(({ item, members, kind, anchor, hitWidth, lane, nearRail }) => {
         const tight = hitWidth !== undefined;
         const current = members.some((m) => m === focus);
         const grouped = members.length > 1;
-        const y = railY + direction(lane) * distance;
+        const y = railY + direction(lane) * distance(nearRail);
         const columns = Math.min(4, members.length);
         const menuWidth = 12 + 88 * columns;
         const menuLeft = Math.max(0, Math.min(width - menuWidth, anchor - menuWidth / 2));
@@ -158,7 +157,12 @@ const TimelinePins = React.memo(function TimelinePins({
                 data-current={current}
                 data-event-tick={item.tick}
                 data-count={members.length}
-                style={{ left: anchor, top: y, maxWidth: hitWidth }}
+                style={{
+                  left: anchor,
+                  top: y,
+                  maxWidth: nearRail ? 15 : hitWidth,
+                  maxHeight: nearRail ? 15 : undefined,
+                }}
                 aria-label={
                   grouped
                     ? [roundName(item.roundNumber, l), members.length + ' ' + l('kills'), l('expandKills')].join(' · ')
@@ -172,8 +176,8 @@ const TimelinePins = React.memo(function TimelinePins({
                 onClick={() => (grouped ? expand(members) : seek(item.tick))}
               >
                 {grouped && <span>{members.length}</span>}
-                {kind === 'plant' || kind === 'explode' ? (
-                  <ObjectiveIcon explode={kind === 'explode'} size={size} />
+                {kind !== 'kill' && kind !== 'death' ? (
+                  <ObjectiveIcon kind={kind} size={nearRail ? 14 : size} />
                 ) : (
                   <EliminationIcon death={kind === 'death'} size={tight ? 12 : grouped ? 13 : size} />
                 )}
@@ -338,13 +342,13 @@ export function TimeRuler({
   const highlights = peek && counts.get(peek.round.number)?.events;
   const peekColumns = Math.min(4, highlights?.length || 2);
   const peekWidth = 16 + 72 * peekColumns;
-  const recent = list.findLast((e) => e.tick <= tick && isTimelineEvent(e));
-  const focus = highlighted && isTimelineEvent(highlighted) ? highlighted : recent;
+  const recent = list.findLast((e) => e.tick <= tick);
+  const focus = highlighted ?? recent;
   const profile = timeline.players.find((p) => p.steamId === cut.player);
   const tabRound = sections.find((s) => s.i === (focusedRound ?? index)) ?? sections[0];
   const groupPreview =
     highlighted && layout.markers.some((m) => m.members.length > 1 && m.members.includes(highlighted));
-  const preview = highlighted && isTimelineEvent(highlighted) ? highlighted.tick : hover;
+  const preview = highlighted?.tick ?? hover;
   const popupMargin = sections.length > 1 ? 92 : 51;
   const popup =
     !groupPreview && preview !== undefined && preview >= lo && preview <= hi

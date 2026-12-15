@@ -2,6 +2,7 @@ import React from 'react';
 import type { Utility } from 'csdm/common/pov';
 import { WeaponName } from 'csdm/common/types/counter-strike';
 import { gameIcon } from './game-icons';
+import type { Objective } from './replay-model';
 
 // The same silhouettes are used on the map, in the feed, and on the ruler.
 export function GameGlyph({ name, size = 18 }: { name: string; size?: number }) {
@@ -24,8 +25,14 @@ export function EliminationIcon({ death = false, size = 18 }: { death?: boolean;
   return <GameGlyph name={death ? 'times-circle' : 'elimination'} size={size} />;
 }
 
-export function ObjectiveIcon({ explode = false, size = 18 }: { explode?: boolean; size?: number }) {
-  return <GameGlyph name={explode ? 'explosion' : WeaponName.Bomb} size={size} />;
+const objectiveIcon: Record<Objective['kind'], string> = {
+  plant: WeaponName.Bomb,
+  defuse: WeaponName.DefuseKit,
+  explode: 'explosion',
+};
+
+export function ObjectiveIcon({ kind, size = 18 }: { kind: Objective['kind']; size?: number }) {
+  return <GameGlyph name={objectiveIcon[kind]} size={size} />;
 }
 
 export const utilityColor: Record<Utility, string> = {

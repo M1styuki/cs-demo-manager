@@ -5,7 +5,7 @@ import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
 import { usePovLabel } from './use-pov-label';
 import { StudioIcon } from './studio-controls';
 import { Radar } from './radar';
-import { forPlayer, isTimelineEvent, roundIndex, type Item } from './replay-model';
+import { forPlayer, roundIndex, type Item } from './replay-model';
 import { EventFeed } from './event-feed';
 import { TimeRuler } from './time-ruler';
 
@@ -180,10 +180,10 @@ export function Replay({
   const list = useMemo(() => items.filter((e) => e.roundNumber === round?.number), [items, round]);
   const recent = list.findLastIndex((e) => e.tick <= tick);
   // The event feed includes assists. The ruler remains limited to personal
-  // kills, deaths and the two global objective markers.
+  // kills, deaths and global bomb events.
   const pins = useMemo(() => (all ? items : items.filter((e) => forPlayer(e, cut.player))), [all, items, cut.player]);
-  const prev = pins.findLast((e) => isTimelineEvent(e) && e.tick < tick);
-  const next = pins.find((e) => isTimelineEvent(e) && e.tick > tick);
+  const prev = pins.findLast((e) => e.tick < tick);
+  const next = pins.find((e) => e.tick > tick);
   const mark = (edge: 'start' | 'end') => {
     setPlaying(false);
     setLimit(undefined);

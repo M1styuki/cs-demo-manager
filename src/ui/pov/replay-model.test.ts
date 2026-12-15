@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vite-plus/test';
 import { TeamNumber } from 'csdm/common/types/counter-strike';
 import type { Timeline } from 'csdm/common/pov';
 import {
+  activeObjective,
   forPlayer,
+  placeDefuseIcon,
   replayPositionTick,
   deathsAtTick,
   isWorldEvent,
@@ -61,6 +63,7 @@ describe('POV replay', () => {
     const mine = [
       item(25),
       { ...item(29), kind: 'plant' as const },
+      { ...item(30), kind: 'defuse' as const },
       { ...item(32), kind: 'explode' as const },
       { ...item(33), player: '2', assister: '1', victim: '3', flashAssist: true },
       { ...item(35), side: TeamNumber.CT, victimSide: TeamNumber.CT },
@@ -92,26 +95,34 @@ describe('POV replay', () => {
       expect(tick).toBeLessThanOrEqual(hi);
     }
   });
-  it('uses a separate icon for each player event, plant and explosion across the match', () => {
+  it('keeps every bomb outcome visible even when another player completes the defuse', () => {
     const entries: Item[] = [
       item(0),
       { ...item(2), player: '3', victim: '1' },
       { ...item(4), kind: 'plant', player: '4' },
       { ...item(4), index: 'second', kind: 'explode', player: '0' },
-      { ...item(5), kind: 'defuse' },
+      { ...item(5), kind: 'defuse', player: '4' },
       { ...item(6), player: '3' },
       item(100),
     ];
     const selected = entries.filter((e) => forPlayer(e, '1'));
     for (const width of [850, 1440]) {
       const { markers } = laneMarkers(selected, 0, 100, width, '1');
-      expect(markers.map((m) => eventKind(m.item, '1'))).toEqual(['kill', 'death', 'plant', 'explode', 'kill']);
-      expect(markers.map((m) => m.item.index)).toEqual(['0', '2', '4', 'second', '100']);
-      expect(markers.map((m) => m.anchor)).toEqual([0, width * 0.02, width * 0.04, width * 0.04, width]);
+      expect(markers.map((m) => eventKind(m.item, '1'))).toEqual([
+        'kill',
+        'death',
+        'plant',
+        'explode',
+        'defuse',
+        'kill',
+      ]);
+      expect(markers.map((m) => m.item.index)).toEqual(['0', '2', '4', 'second', '5', '100']);
+      expect(markers.map((m) => m.anchor)).toEqual([0, width * 0.02, width * 0.04, width * 0.04, width * 0.05, width]);
       expect(laneMarkers(entries, 2, 6, width, '1').markers.map((m) => m.item.index)).toEqual([
         '2',
         '4',
         'second',
+        '5',
         '6',
       ]);
     }
@@ -167,7 +178,50 @@ describe('POV replay', () => {
     const detailed = laneMarkers([death, plant], 300, 320, 1000, '1');
     expect(detailed.markers.map((m) => m.lane)).toEqual(['below', 'below']);
   });
-  it('suppresses objectives when crowded but restores them when zooming in', () => {
+  it('keeps the defuse at its exact tick and off the death marker even on a dense ruler', () => {
+    const death: Item = { ...item(300), player: '4', victim: '1' };
+    const defuse: Item = { ...item(310), kind: 'defuse', player: '3' };
+    const entries = [item(170), item(175), death, defuse];
+    const dense = laneMarkers(entries, 0, 1000, 100, '1');
+    expect(dense.compact).toBe(true);
+    expect(dense.markers.map((m) => [m.kind, m.lane, m.anchor])).toEqual([
+      ['kill', 'above', 17],
+      ['death', 'below', 30],
+      ['defuse', 'above', 31],
+    ]);
+    expect(dense.markers.at(-1)?.members).toEqual([defuse]);
+    const crowded = laneMarkers(entries, 0, 1000, 80, '1');
+    expect(crowded.markers.filter((m) => m.nearRail).map((m) => m.item)).toEqual([defuse]);
+    const detail = laneMarkers(entries, 290, 330, 100, '1');
+    expect(detail.markers.some((m) => m.nearRail)).toBe(false);
+    expect(detail.markers.map((m) => [m.kind, m.lane, m.anchor])).toEqual([
+      ['death', 'below', 25],
+      ['defuse', 'below', 50],
+    ]);
+  });
+  it('replaces the planted bomb with a brief defuse, including on rewind', () => {
+    const plant: Item = { ...item(20), kind: 'plant' };
+    const defuse: Item = { ...item(900), kind: 'defuse' };
+    const events = [plant, item(60), defuse, item(910)];
+    expect(activeObjective(events, 19, 64)).toBeUndefined();
+    expect(activeObjective(events, 900, 64)).toBe(defuse);
+    expect(activeObjective(events, 1002, 64)).toBe(defuse);
+    expect(activeObjective(events, 1003, 64)).toBeUndefined();
+    expect(activeObjective(events, 899, 64)).toBe(plant);
+    const blast: Item = { ...defuse, kind: 'explode' };
+    expect(activeObjective([plant, blast], 910, 128)).toBe(blast);
+    expect(activeObjective([plant, blast], 1105, 128)).toBeUndefined();
+  });
+  it('clears player badges and the map edges when the kit is at the defuser’s feet', () => {
+    const site = { x: 20, y: 40 };
+    expect(placeDefuseIcon(site, [], 16, 2)).toBe(site);
+    const badges = [site, { x: 64, y: 40 }];
+    const icon = placeDefuseIcon(site, badges, 16, 2);
+    expect(icon.x).toBeGreaterThanOrEqual(22);
+    expect(icon.y).toBeGreaterThanOrEqual(22);
+    for (const b of badges) expect(Math.hypot(icon.x - b.x, icon.y - b.y)).toBeGreaterThanOrEqual(38);
+  });
+  it('suppresses plants and explosions when crowded but restores them when zooming in', () => {
     const entries: Item[] = Array.from({ length: 60 }, (_, i) => ({
       ...item(i * 32),
       roundNumber: 1 + Math.floor(i / 3),
