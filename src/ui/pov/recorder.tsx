@@ -19,6 +19,7 @@ import {
 } from 'csdm/common/pov';
 import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
 import { EventTimeline } from './timeline';
+import { teamOrder } from './replay-model';
 import { usePovLabel } from './use-pov-label';
 
 type Props = {
@@ -39,9 +40,6 @@ type PlayerPickerProps = {
 };
 
 function PlayerPicker({ players, sides, value, label, disabled, choose }: PlayerPickerProps) {
-  const sorted = players.toSorted(
-    (a, b) => (sides?.[b.steamId] ?? 0) - (sides?.[a.steamId] ?? 0) || a.steamId.localeCompare(b.steamId),
-  );
   const team = (id: string) => (sides?.[id] === TeamNumber.CT ? 'ct' : sides?.[id] === TeamNumber.T ? 't' : undefined);
   const icon = (id: string) => (
     <StudioIcon name={team(id) === 'ct' ? 'defense' : team(id) === 't' ? 'attack' : 'person'} size={18} />
@@ -56,7 +54,7 @@ function PlayerPicker({ players, sides, value, label, disabled, choose }: Player
         disabled={disabled}
         onChange={(e) => choose(e.target.value)}
       >
-        {sorted.map((p) => (
+        {players.map((p) => (
           <option key={p.steamId} value={p.steamId} data-team={team(p.steamId)} aria-label={p.name}>
             {icon(p.steamId)}
             <span className="truncate">{p.name}</span>
@@ -81,6 +79,11 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
   const [busy, setBusy] = useState(false);
   const [roundIndex, setRoundIndex] = useState(0);
   const sides = timeline.rounds[roundIndex]?.playerSides;
+  const teams = teamOrder(sides?.[project.player]);
+  const rank = (id: string) => (sides?.[id] === teams[0] ? 0 : sides?.[id] === teams[1] ? 1 : 2);
+  const orderedPlayers = timeline.players.toSorted(
+    (a, b) => rank(a.steamId) - rank(b.steamId) || a.steamId.localeCompare(b.steamId),
+  );
   const [queueOpen, setQueueOpen] = useState(false);
   const [notice, setNotice] = useState('');
   const [selectedId, setSelectedId] = useState('');
@@ -220,7 +223,7 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
       <label data-default-pov="" title={l('defaultPlayer')}>
         <span>{l('defaultPlayer')}</span>
         <PlayerPicker
-          players={timeline.players}
+          players={orderedPlayers}
           sides={sides}
           label={l('defaultPlayer')}
           value={project.player}
@@ -243,6 +246,7 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
           busy={busy || browsing || queueOpen || help}
           key={edit ?? 'draft' + selectedId}
           timeline={timeline}
+          defaultPlayer={project.player}
           cut={cut}
           setCut={setCut}
           onRoundChange={setRoundIndex}
@@ -250,7 +254,7 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
           <label data-view="" title={l('focus')}>
             <span>{l('pov')}</span>
             <PlayerPicker
-              players={timeline.players}
+              players={orderedPlayers}
               sides={sides}
               label={l('pov')}
               value={cut.player}

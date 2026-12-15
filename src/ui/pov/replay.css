@@ -808,13 +808,14 @@
 .time-labels time[data-align='end'] {
   transform: translateX(-100%);
 }
+/* These cells follow real demo-time boundaries, not the fitted number buttons. */
 .ruler [data-grid] {
+  --half-height: calc(var(--rail-y) - 23px);
   pointer-events: none;
   position: absolute;
   top: 23px;
-  bottom: calc(var(--labels-h) + 3px);
+  height: calc(2 * var(--half-height));
   z-index: -2;
-  background: color-mix(in srgb, var(--round-fill) 10%, transparent);
 }
 .ruler [data-grid] + [data-grid]::before {
   content: '';
@@ -825,11 +826,28 @@
   width: 1px;
   background: #d0d8ea1f;
 }
-.ruler [data-grid][data-active='true'] {
-  background-color: color-mix(in srgb, var(--round-fill) 17%, transparent);
+.ruler [data-grid][data-winner]::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: calc(var(--half-height) - 1px);
+  /* Keep the crest near the rail and the clickable events near the outer edge. */
+  background: color-mix(in srgb, var(--round-fill) 25%, transparent) var(--winner-icon) center bottom 1px /
+    min(92%, clamp(19px, 16%, 32px)) auto no-repeat;
+  opacity: 0.62;
 }
-.ruler [data-grid][data-pointed='true'] {
-  background-color: color-mix(in srgb, var(--round-fill) 22%, transparent);
+.ruler [data-grid][data-winner='ct']::after {
+  /* The CT crest is darker. Brighten it without brightening its team's tint. */
+  background-color: color-mix(in srgb, var(--round-fill) 17%, transparent);
+  filter: brightness(1.5);
+}
+.ruler [data-grid][data-result='lost']::after {
+  top: calc(var(--half-height) + 1px);
+  background-position: center top 1px;
+}
+.ruler [data-grid]:is([data-active='true'], [data-pointed='true'])::after {
+  opacity: 0.8;
 }
 .ruler [data-line] {
   position: absolute;
@@ -985,6 +1003,7 @@
 .ruler button[data-caption] > * {
   pointer-events: none;
   flex: none;
+  filter: drop-shadow(0 1px 1px #0c101b);
 }
 .ruler [data-grouped='true'] button[data-caption] {
   width: 23px;
@@ -1054,11 +1073,10 @@
 .ruler [data-kill-times] button[data-own='true'] svg {
   color: #79e9bf;
 }
-/* Keep the winning team's artwork clear of both the digits and the event stems. */
 .pov-shell .ruler button[data-round-label] {
   position: absolute;
   height: var(--round-height);
-  padding: calc(var(--round-height) / 2) 0 0;
+  padding: 0;
   min-width: 0;
   gap: 4px;
   line-height: 1;
@@ -1068,14 +1086,6 @@
   font-weight: 640;
   color: var(--round-ink);
   background-color: var(--round-fill);
-  background-image: var(--winner-icon, none), linear-gradient(#14182187 50%, transparent 50%);
-  background-size:
-    16px 16px,
-    100% 100%;
-  background-position:
-    center 1px,
-    center;
-  background-repeat: no-repeat;
 }
 .pov-shell .ruler button[data-round-label]:is(:hover, [data-pointed='true'], :focus-visible):not(:disabled) {
   color: var(--round-ink);

@@ -7,6 +7,7 @@ import { EliminationIcon, ObjectiveIcon } from './replay-glyphs';
 import {
   clusterView,
   describeEvent,
+  hasMultiKillRound,
   laneMarkers,
   roundResult,
   roundWinner,
@@ -23,6 +24,7 @@ import {
 type Props = {
   children: React.ReactNode;
   timeline: Timeline;
+  defaultPlayer: string;
   tick: number;
   cut: Cut;
   items: Item[];
@@ -96,7 +98,7 @@ const TimelinePins = React.memo(function TimelinePins({
   const [focusedPin, setFocusedPin] = useState<Item>();
   const tabPin = markers.find(({ members }) => members.some((m) => m === (focusedPin ?? focus))) ?? markers[0];
   const direction = (lane: 'above' | 'below') => (lane === 'above' ? -1 : 1);
-  const distance = (nearRail?: boolean) => (nearRail ? 10 : 19);
+  const distance = (nearRail?: boolean) => (nearRail ? 10 : 26);
   const own = (members: Item[]) => members.every((m) => m.player === player || m.victim === player);
   return (
     <>
@@ -223,6 +225,7 @@ const TimelinePins = React.memo(function TimelinePins({
 export function TimeRuler({
   children,
   timeline,
+  defaultPlayer,
   tick,
   cut,
   items,
@@ -329,13 +332,13 @@ export function TimeRuler({
   const labels = useMemo(() => timeScale(lo, hi, rate, width), [lo, hi, rate, width]);
   const counts = useMemo(() => roundScores(items, cut.player), [items, cut.player]);
   const layout = useMemo(() => laneMarkers(items, lo, hi, width, cut.player), [items, lo, hi, width, cut.player]);
-  const hasMultiKill = useMemo(() => [...counts.values()].some(({ kills }) => kills >= 3), [counts]);
-  const roundHeight = 36;
+  const hasMultiKill = useMemo(() => hasMultiKillRound(timeline), [timeline]);
+  const roundHeight = 22;
   const labelHeight = roundHeight + (hasMultiKill ? 19 : 2);
   const { compact, railY, height } = layout;
   const sections = useMemo(() => roundSections(timeline, lo, hi, width), [timeline, lo, hi, width]);
   const tracks = Math.max(1, ...sections.map((s) => s.row + 1));
-  const results = useMemo(() => rounds.map((r) => roundResult(r, cut.player)), [rounds, cut.player]);
+  const results = useMemo(() => rounds.map((r) => roundResult(r, defaultPlayer)), [rounds, defaultPlayer]);
   const winners = useMemo(() => rounds.map(roundWinner), [rounds]);
   const describeRound = (i: number) => {
     const result = results[i];
@@ -343,7 +346,7 @@ export function TimeRuler({
     return [
       roundName(rounds[i].number, l),
       winner && l(winner === 'ct' ? 'ctWin' : 'tWin'),
-      result !== 'unknown' && l(result === 'won' ? 'povWon' : 'povLost'),
+      result !== 'unknown' && l(result === 'won' ? 'teamWon' : 'teamLost'),
     ]
       .filter(Boolean)
       .join(' · ');
@@ -530,12 +533,12 @@ export function TimeRuler({
         {children}
         <div data-scope="" className="flex items-center">
           {scores.won + scores.lost > 0 && (
-            <div data-score="" aria-label={l('roundResult')}>
-              <span data-result="won" aria-label={l('won') + ' ' + scores.won} data-tip={l('won')}>
+            <div data-score="" role="group" aria-label={l('roundResult')}>
+              <span data-result="won" aria-label={l('won') + ' ' + scores.won} data-tip={l('teamWon')}>
                 <StudioIcon name="check" size={15} />
                 {scores.won}
               </span>
-              <span data-result="lost" aria-label={l('lost') + ' ' + scores.lost} data-tip={l('lost')}>
+              <span data-result="lost" aria-label={l('lost') + ' ' + scores.lost} data-tip={l('teamLost')}>
                 <StudioIcon name="close" size={15} />
                 {scores.lost}
               </span>
@@ -598,7 +601,6 @@ export function TimeRuler({
           {
             height: height + tracks * labelHeight,
             '--rail-y': railY + 'px',
-            '--labels-h': tracks * labelHeight + 'px',
             '--round-height': roundHeight + 'px',
           } as React.CSSProperties
         }
@@ -634,6 +636,7 @@ export function TimeRuler({
           <i
             key={r.number}
             data-grid=""
+            data-winner={results[i] === 'unknown' ? undefined : winners[i]}
             aria-hidden="true"
             data-active={index === i}
             data-result={results[i]}
@@ -689,7 +692,6 @@ export function TimeRuler({
           return (
             <button
               data-round-label=""
-              data-winner={winners[i]}
               data-roomy={labelEnd - labelStart > 115}
               data-result={result}
               tabIndex={tabRound?.i === i ? 0 : -1}

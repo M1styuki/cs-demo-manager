@@ -19,6 +19,29 @@ const excluded = new Set<string>([
   WeaponName.Bomb,
 ]);
 
+// A disconnected player can lack an economy snapshot at a side swap. Only
+// fill that gap when the player's recorded rounds agree on one team.
+function fillMissingSides(rounds: Match['rounds'], get: (number: number) => RoundData) {
+  const teams = new Map<string, 'teamASide' | 'teamBSide' | null>();
+  const known = rounds.filter(
+    ({ teamASide: a, teamBSide: b }) =>
+      (a === TeamNumber.CT && b === TeamNumber.T) || (a === TeamNumber.T && b === TeamNumber.CT),
+  );
+  for (const round of known) {
+    for (const [id, side] of Object.entries(get(round.number).playerSides)) {
+      const team = side === round.teamASide ? 'teamASide' : 'teamBSide';
+      if (!teams.has(id)) teams.set(id, team);
+      else if (teams.get(id) !== team) teams.set(id, null);
+    }
+  }
+  for (const round of known) {
+    const sides = get(round.number).playerSides;
+    for (const [id, team] of teams) {
+      if (team) sides[id] ??= round[team];
+    }
+  }
+}
+
 // These rows are already loaded on opening the match. Keep only the small
 // per-round records the replay uses. No additional requests when scrubbing.
 export function indexRounds(
@@ -37,6 +60,7 @@ export function indexRounds(
     if ((playerSide === TeamNumber.CT || playerSide === TeamNumber.T) && /^[1-9]\d+$/.test(playerSteamId))
       get(roundNumber).playerSides[playerSteamId] = playerSide;
   }
+  fillMissingSides(match.rounds, get);
   for (const [number, scores] of scoreRounds(match)) get(number).scores = scores;
   const pending = new Map<string, { id: string; shot: ReplayShot }[]>();
   const key = (n: number, tick: number, id: string, name: string) => [n, tick, id, name].join('/');

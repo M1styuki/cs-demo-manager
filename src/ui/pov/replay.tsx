@@ -12,6 +12,7 @@ import { TimeRuler } from './time-ruler';
 type Props = {
   children: (mark: (edge: 'start' | 'end') => void, previewButton: React.ReactNode) => React.ReactNode;
   timeline: Timeline;
+  defaultPlayer: string;
   cut: Cut;
   setCut: (cut: Cut) => void;
   items: Item[];
@@ -78,6 +79,7 @@ function useRound(timeline: Timeline, index: number) {
 export function Replay({
   children,
   timeline,
+  defaultPlayer,
   cut,
   setCut,
   items,
@@ -246,6 +248,7 @@ export function Replay({
       <div className="scene">
         <Radar
           timeline={timeline}
+          defaultPlayer={defaultPlayer}
           tracks={tracks}
           actions={actions}
           tick={tick}
@@ -280,6 +283,7 @@ export function Replay({
       <div data-edit-deck="">
         <TimeRuler
           timeline={timeline}
+          defaultPlayer={defaultPlayer}
           tick={tick}
           cut={cut}
           items={pins}

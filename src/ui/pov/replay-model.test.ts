@@ -16,6 +16,7 @@ import {
   linearZoom,
   selectionView,
   roundScores,
+  hasMultiKillRound,
   timeScale,
   viewBounds,
   roundIndex,
@@ -23,6 +24,7 @@ import {
   roundView,
   roundResult,
   roundWinner,
+  teamOrder,
   placeNames,
   placeBadges,
   type Item,
@@ -84,6 +86,15 @@ describe('POV replay', () => {
     });
     expect(score.get(2)?.events).toEqual([{ tick: 39, death: false }]);
     expect(roundScores(mine, 'other').size).toBe(0);
+  });
+  it('reserves space for any selectable player’s triple kill, including when watching an opponent', () => {
+    const players = ['1', '2'].map((steamId) => ({ steamId, name: steamId }));
+    const events = [item(1), item(2), { ...item(3), roundNumber: 2 }, { ...item(4), player: '2', victim: '1' }];
+    expect(hasMultiKillRound({ events, players })).toBe(false);
+    events.push(item(5));
+    expect(hasMultiKillRound({ events, players })).toBe(true);
+    expect(roundScores(events, '2').get(1)?.kills).toBe(1);
+    expect(hasMultiKillRound({ events, players: [players[1]] })).toBe(false);
   });
   it('keeps the playhead in the match without clipping the view on a round boundary', () => {
     expect(roundIndex(timeline, 999)).toBe(0);
@@ -383,6 +394,24 @@ describe('POV replay', () => {
     expect([first, swapped, overtime].map((r) => roundResult(r, 'a'))).toEqual(['won', 'lost', 'won']);
     expect(roundWinner({ ...overtime, playerSides: undefined })).toBe('t');
     expect(roundWinner({ ...first, winnerSide: TeamNumber.UNASSIGNED })).toBeUndefined();
+  });
+
+  it('keeps teammates on top through side changes, regardless of the clip POV', () => {
+    const { CT, T } = TeamNumber;
+    const rosters = [
+      { home: CT, ally: CT, opponent: T },
+      { home: T, ally: T, opponent: CT },
+      { home: CT, ally: CT, opponent: T },
+    ];
+    for (const playerSides of rosters) {
+      const order = teamOrder(playerSides.home);
+      expect(order).toEqual([playerSides.ally, playerSides.opponent]);
+      for (const winnerSide of [CT, T]) {
+        const round = { ...timeline.rounds[0], winnerSide, playerSides };
+        expect(order[roundResult(round, 'home') === 'won' ? 0 : 1]).toBe(winnerSide);
+      }
+    }
+    expect(teamOrder()).toEqual([CT, T]);
   });
 
   it('uses readable time increments and can see the whole match', () => {

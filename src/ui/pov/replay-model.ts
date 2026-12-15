@@ -82,6 +82,15 @@ export function roundView(timeline: Timeline, index: number) {
   };
 }
 
+const ctFirst: readonly TeamNumber[] = [TeamNumber.CT, TeamNumber.T];
+const tFirst: readonly TeamNumber[] = [TeamNumber.T, TeamNumber.CT];
+
+// Follow the default player's team through every side change. Never use
+// the temporary clip POV or assume a fixed half length.
+export function teamOrder(defaultSide?: TeamNumber) {
+  return defaultSide === TeamNumber.T ? tFirst : ctFirst;
+}
+
 // The winning side belongs to the round. Its emblem stays the same when
 // the viewer switches POV, even when that player's side is unavailable.
 export function roundWinner(round: Timeline['rounds'][number]) {
@@ -89,8 +98,8 @@ export function roundWinner(round: Timeline['rounds'][number]) {
   if (round.winnerSide === TeamNumber.T) return 't';
 }
 
-export function roundResult(round: Timeline['rounds'][number], player: string) {
-  const side = round.playerSides?.[player];
+export function roundResult(round: Timeline['rounds'][number], defaultPlayer: string) {
+  const side = round.playerSides?.[defaultPlayer];
   if ((side !== TeamNumber.CT && side !== TeamNumber.T) || !roundWinner(round)) return 'unknown';
   return side === round.winnerSide ? 'won' : 'lost';
 }
@@ -197,7 +206,13 @@ function isPlayerKill(item: ReplayEvent, player: string) {
   );
 }
 
-export function roundScores(items: Item[], player: string) {
+// Reserve the badge row once for the whole match so changing the clip POV
+// never moves the rail, even if that player has no multi-kills.
+export function hasMultiKillRound({ events, players }: Pick<Timeline, 'events' | 'players'>) {
+  return players.some(({ steamId }) => [...roundScores(events, steamId).values()].some(({ kills }) => kills >= 3));
+}
+
+export function roundScores(items: ReplayEvent[], player: string) {
   const counts = new Map<number, { kills: number; deaths: number; events: { tick: number; death: boolean }[] }>();
   for (const e of items) {
     if (e.kind !== 'kill') continue;
@@ -302,7 +317,7 @@ export function laneMarkers(items: Item[], lo: number, hi: number, width: number
     }
     previous[marker.lane] = marker;
   }
-  return { markers, size, compact, railY: 53, height: 85 };
+  return { markers, size, compact, railY: 60, height: 99 };
 }
 
 // A grouped click seeks to its first kill and expands the smallest interval

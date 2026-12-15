@@ -10,7 +10,7 @@ import { PlayerRoster } from './player-roster';
 import { StudioIcon } from './studio-controls';
 import { usePovLabel } from './use-pov-label';
 import { EventNotice } from './event-feed';
-import { roundName, replayPositionTick, deathsAtTick } from './replay-model';
+import { roundName, replayPositionTick, deathsAtTick, teamOrder } from './replay-model';
 import { indexActions, shotsAt, mapProjection } from './replay-actions';
 import { RadarField } from './radar-field';
 import { combatIndex, combatAt } from './radar-combat';
@@ -18,6 +18,7 @@ import { UtilitySymbol } from './replay-glyphs';
 
 type Props = {
   timeline: Timeline;
+  defaultPlayer: string;
   tracks: PlayerTimeline[] | undefined;
   actions?: ReplayActions;
   tick: number;
@@ -35,6 +36,7 @@ type Props = {
 
 export function Radar({
   timeline,
+  defaultPlayer,
   tracks,
   actions,
   tick,
@@ -75,22 +77,22 @@ export function Radar({
   );
   const combat = combatAt(battle, tick);
   const pulses = shotsAt(actionIndex, tick);
-  // Keep numbers stable as players move or leave the radar after a death.
-  const roster = useMemo(() => {
-    const rows = (tracks ?? []).filter(({ states }) =>
-      states.some((s) => s.side === TeamNumber.CT || s.side === TeamNumber.T),
-    );
-    rows.sort(
-      (a, b) =>
-        b.states[0].side - a.states[0].side || a.states[0].playerSteamId.localeCompare(b.states[0].playerSteamId),
-    );
-    return rows.map(({ states }, i) => ({
+  // Number players in the same order as the roster, including after a side swap.
+  const { roster, teams } = useMemo(() => {
+    const rows = (tracks ?? []).flatMap(({ states }) => {
+      const first = states.find((s) => s.side === TeamNumber.CT || s.side === TeamNumber.T);
+      return first ? [{ id: first.playerSteamId, side: first.side, states }] : [];
+    });
+    const teams = teamOrder(round?.playerSides?.[defaultPlayer] ?? rows.find((r) => r.id === defaultPlayer)?.side);
+    rows.sort((a, b) => teams.indexOf(a.side) - teams.indexOf(b.side) || a.id.localeCompare(b.id));
+    const roster = rows.map(({ states, id }, i) => ({
       states,
       number: i + 1,
-      id: states[0].playerSteamId,
-      selectable: timeline.players.some((p) => p.steamId === states[0].playerSteamId),
+      id,
+      selectable: timeline.players.some((p) => p.steamId === id),
     }));
-  }, [tracks, timeline.players]);
+    return { roster, teams };
+  }, [tracks, timeline.players, defaultPlayer, round]);
   const deaths = deathsAtTick(roundEvents, tick);
   const members = roster.map(({ states, ...row }) => {
     const snapshot = states[findLastIndexAtOrBeforeTick(states, tick)] ?? states[0];
@@ -144,6 +146,7 @@ export function Radar({
   return (
     <>
       <PlayerRoster
+        teams={teams}
         members={members}
         pulses={pulses}
         player={player}

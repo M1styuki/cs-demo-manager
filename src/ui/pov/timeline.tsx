@@ -11,12 +11,13 @@ type Props = {
   busy: boolean;
   onRoundChange: (index: number) => void;
   timeline: Timeline;
+  defaultPlayer: string;
   cut: Cut;
   setCut: (cut: Cut) => void;
   children: React.ReactNode;
 };
 
-export function EventTimeline({ timeline, cut, setCut, busy, children, onRoundChange }: Props) {
+export function EventTimeline({ timeline, defaultPlayer, cut, setCut, busy, children, onRoundChange }: Props) {
   const [picking, setPicking] = useState(false);
   const l = usePovLabel();
   const { tickrate: rate, tickCount: total, rounds, events } = timeline;
@@ -140,6 +141,7 @@ export function EventTimeline({ timeline, cut, setCut, busy, children, onRoundCh
         onRoundChange={onRoundChange}
         cut={cut}
         timeline={timeline}
+        defaultPlayer={defaultPlayer}
         items={items}
         all={all}
         toggle={toggle}
@@ -222,7 +224,7 @@ export function EventTimeline({ timeline, cut, setCut, busy, children, onRoundCh
               >
                 <option value="">{l('rounds')}</option>
                 {rounds.map((r) => (
-                  <option key={r.number} value={r.number} data-result={roundResult(r, cut.player)}>
+                  <option key={r.number} value={r.number} data-result={roundResult(r, defaultPlayer)}>
                     {l('roundPrefix')} {r.number} {l('round')}
                   </option>
                 ))}

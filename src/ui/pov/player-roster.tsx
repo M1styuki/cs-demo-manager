@@ -134,6 +134,7 @@ const PlayerRow = React.memo(function PlayerRow({
   );
 });
 type RosterProps = {
+  teams: readonly TeamNumber[];
   members: Member[];
   player: string;
   hovered: string;
@@ -141,11 +142,11 @@ type RosterProps = {
   hover: (id: string) => void;
   choose: (id: string) => void;
 };
-export function PlayerRoster({ members, player, hovered, pulses, hover, choose }: RosterProps) {
+export function PlayerRoster({ teams, members, player, hovered, pulses, hover, choose }: RosterProps) {
   const l = usePovLabel();
   return (
     <div data-roster="" aria-label={l('switchView')}>
-      {([TeamNumber.CT, TeamNumber.T] as const).map((side) => {
+      {teams.map((side) => {
         const team = members.filter((p) => p.state.side === side),
           ct = side === TeamNumber.CT;
         return (

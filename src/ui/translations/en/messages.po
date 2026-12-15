@@ -678,12 +678,12 @@ msgid "落败"
 msgstr "落败"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Selected player’s round results"
-msgstr "Selected player’s round results"
+msgid "Default player’s team record"
+msgstr "Default player’s team record"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "本段视角的回合胜负"
-msgstr "本段视角的回合胜负"
+msgid "默认玩家所在队的回合胜负"
+msgstr "默认玩家所在队的回合胜负"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "CT victory"
@@ -702,20 +702,20 @@ msgid "进攻方获胜"
 msgstr "进攻方获胜"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Selected player won"
-msgstr "Selected player won"
+msgid "Our team won"
+msgstr "Our team won"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "当前玩家获胜"
-msgstr "当前玩家获胜"
+msgid "我方获胜"
+msgstr "我方获胜"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Selected player lost"
-msgstr "Selected player lost"
+msgid "Our team lost"
+msgstr "Our team lost"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "当前玩家落败"
-msgstr "当前玩家落败"
+msgid "我方落败"
+msgstr "我方落败"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Timeline range"

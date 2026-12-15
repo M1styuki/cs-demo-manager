@@ -58,6 +58,36 @@ function match() {
 }
 
 describe('round action index', () => {
+  it('keeps the same team during a missing snapshot across a side swap', () => {
+    const data = match();
+    const [second, first] = data.rounds;
+    data.rounds = [
+      { ...second, teamASide: t, teamBSide: ct },
+      { ...first, teamASide: ct, teamBSide: t },
+      { ...second, number: 3, teamASide: ct, teamBSide: t },
+    ];
+    const rounds = indexRounds(data);
+    expect(rounds.get(2)?.playerSides['76561198000000002']).toBe(ct);
+    expect(rounds.get(3)?.playerSides['76561198000000001']).toBe(ct);
+    expect(rounds.get(3)?.playerSides['76561198000000003']).toBe(t);
+  });
+
+  it('preserves actual observations and leaves conflicting or unassigned teams unresolved', () => {
+    const data = match();
+    const [second, first] = data.rounds;
+    data.rounds = [
+      { ...first, teamASide: ct, teamBSide: t },
+      { ...second, teamASide: ct, teamBSide: t },
+      { ...second, number: 3, teamASide: t, teamBSide: ct },
+      { ...second, number: 4, teamASide: t, teamBSide: t },
+    ];
+    const rounds = indexRounds(data);
+    expect(rounds.get(1)?.playerSides['76561198000000001']).toBe(ct);
+    expect(rounds.get(2)?.playerSides['76561198000000001']).toBe(t);
+    expect(rounds.get(3)?.playerSides['76561198000000001']).toBeUndefined();
+    expect(rounds.get(4)?.playerSides['76561198000000002']).toBeUndefined();
+  });
+
   it('includes only exact shot matches and keeps multiple confirmed targets together', () => {
     const data = match();
     data.damages = [
