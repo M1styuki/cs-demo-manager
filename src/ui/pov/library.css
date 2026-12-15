@@ -1,4 +1,3 @@
-/* The same browser is used on the start page and in the replay drawer. */
 .pov-shell [data-catalog] {
   display: grid;
   grid-template-columns: var(--library-nav) minmax(0, 1fr);
@@ -13,12 +12,12 @@
   flex-direction: column;
 }
 [data-catalog] nav {
-  gap: 12px;
-  padding: 4px 0 12px;
+  gap: 6px;
+  padding: 0 0 12px;
   background: var(--pov-surface);
   box-shadow: inset -1px 0 var(--pov-line);
 }
-.pov-shell :is([data-sources], .pov-files, [data-drawer-sources]) {
+.pov-shell :is([data-sources], .pov-files) {
   scrollbar-width: thin;
   scrollbar-color: #434552 transparent;
   overflow: auto;
@@ -50,12 +49,12 @@
   color: var(--pov-dim);
   font-variant-numeric: tabular-nums;
 }
-.pov-shell :is([data-sources], [data-drawer-sources]) [aria-pressed='true'] {
+.pov-shell [data-sources] [aria-pressed='true'] {
   position: relative;
   color: var(--pov-highlight);
   background-color: var(--pov-tint);
 }
-.pov-shell :is([data-sources], [data-drawer-sources]) [aria-pressed='true']::before {
+.pov-shell [data-sources] [aria-pressed='true']::before {
   content: '';
   position: absolute;
   left: 0;
@@ -104,7 +103,7 @@
   color: var(--pov-red);
   background-color: #ff907b12;
 }
-.pov-shell :is([data-catalog] nav, dialog [data-browser]) > .pov-primary {
+.pov-shell [data-catalog] nav > .pov-primary {
   justify-content: flex-start;
   border-radius: 0;
   padding: 0 3px;
@@ -117,53 +116,48 @@
   padding: 8px 0 0;
   box-shadow: inset 0 1px var(--pov-edge);
 }
-.pov-shell :is([data-catalog] nav, dialog [data-browser]) > .pov-primary:hover:not(:disabled) {
+.pov-shell [data-catalog] nav > .pov-primary:hover:not(:disabled) {
   background: transparent;
   color: white;
 }
-.pov-shell :is([data-catalog] nav, dialog [data-browser]) > .pov-primary:disabled {
+.pov-shell [data-catalog] nav > .pov-primary:disabled {
   color: var(--pov-dim);
   opacity: 0.65;
 }
 [data-catalog] [data-browser] {
   padding: 0 var(--library-gap);
-}
-:root:has([data-tools-slot] [data-brand]) {
-  --title-bar-height: 64px;
-}
-[data-tools-slot] [data-library-tools] {
-  width: 100%;
-  height: 100%;
   min-width: 0;
 }
 .pov-shell [data-brand] {
-  width: var(--library-nav);
-  padding: 0 var(--pov-pad);
-  margin-right: calc(var(--library-gap) - 10px);
-  background: var(--pov-surface);
-  box-shadow: inset -1px 0 var(--pov-line);
-  height: 100%;
+  padding: 0 var(--pov-pad) 0 calc(var(--window-left) + var(--pov-pad));
+  height: var(--window-row);
   display: flex;
   flex: none;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .pov-shell [data-brand] strong {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 780;
   letter-spacing: 2px;
 }
 .pov-shell [data-library-tools] {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: clamp(4px, 0.72vw, 12px);
   flex: none;
+  --pov-control: 28px;
+  height: var(--window-row);
+  margin-right: calc(var(--window-right) - var(--library-gap));
+  padding-right: 12px;
+  min-width: 0;
 }
 .pov-shell [data-library-tools] h1 {
-  font-size: clamp(20px, 1.62vw, 25px);
-  letter-spacing: 0.2px;
+  font-size: clamp(14px, 1.3vw, 17px);
+  letter-spacing: 0.1px;
   margin-right: auto;
   font-weight: 610;
+  min-width: 76px;
 }
 .pov-shell [data-library-tools] .pov-count {
   font-size: 13px;
@@ -171,13 +165,13 @@
   padding-inline: 6px;
 }
 .pov-shell [data-library-tools] .pov-search {
-  min-width: 0;
+  min-width: 155px;
   display: flex;
   align-items: center;
   gap: 9px;
   color: var(--pov-dim);
   padding: 0 4px;
-  width: clamp(220px, 23vw, 410px);
+  width: clamp(176px, 20vw, 374px);
   background: transparent;
   border-radius: 0;
   box-shadow: inset 0 -1px var(--pov-edge);
@@ -227,8 +221,9 @@
   width: 100%;
 }
 .pov-shell [data-browse-tools] {
-  margin: 5px 0 16px;
-  min-height: 32px;
+  flex: none;
+  gap: clamp(4px, 0.75vw, 12px);
+  margin-right: clamp(0px, 1vw, 24px);
 }
 [data-browse-tools] label svg {
   position: absolute;
@@ -238,7 +233,7 @@
 }
 .pov-shell [data-browse-tools] select.pov-field {
   background-color: transparent;
-  height: 32px;
+  height: var(--pov-control);
   font-size: 13px;
   color: #c0c5d2;
   padding-left: 29px;
@@ -254,8 +249,8 @@
   gap: 4px;
 }
 .pov-shell [data-views] button {
-  width: 32px;
-  height: 31px;
+  width: var(--pov-control);
+  height: var(--pov-control);
   color: var(--pov-dim);
   border-radius: 0;
 }
@@ -338,8 +333,10 @@
 }
 .pov-shell .pov-files[data-grid-view='true'] [data-open-demo] {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto 32px 23px;
+  --inset: 15px;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  grid-template-rows: auto auto auto;
+  padding-bottom: 12px;
   gap: 0;
   border-radius: 0;
   background: transparent;
@@ -362,43 +359,60 @@
   background:
     linear-gradient(transparent 48%, #070b13bc), radial-gradient(ellipse 46% 52% at top right, #101421ad, transparent);
 }
-.pov-files[data-grid-view='true'] :is([data-map-title], [data-run-time]) {
+.pov-files[data-grid-view='true'] [data-run-time] {
   position: relative;
-  padding: 12px 14px;
+  grid-area: 1 / 1 / 2 / -1;
   align-self: end;
+  justify-self: end;
   color: white;
   font-weight: 600;
+  margin: 9px var(--inset);
   text-shadow: 0 1px 4px #03061099;
 }
-.pov-files[data-grid-view='true'] [data-map-title] {
-  grid-area: 1 / 1;
-  font-size: 15px;
+.pov-files [data-demo-meta] {
+  display: contents;
 }
-.pov-files[data-grid-view='true'] [data-run-time] {
-  grid-area: 1 / 2;
-  font-size: 13px;
-  line-height: 22px;
-}
-.pov-shell .pov-files[data-grid-view='true'] strong {
+.pov-files[data-grid-view='true'] [data-demo-meta] {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  gap: 10px;
   grid-area: 2 / 1;
-  align-self: end;
+  margin: 10px 0 2px var(--inset);
+}
+.pov-files[data-grid-view='true'] [data-map-title] {
   font-size: 15px;
+  font-weight: 650;
+  color: var(--pov-ink);
+}
+.pov-files [data-demo-meta] [data-date] {
+  flex: none;
+  font-variant-numeric: tabular-nums;
 }
 .pov-files[data-grid-view='true'] [data-date] {
-  grid-area: 3 / 1;
+  color: #c5ccda;
   font-size: 12px;
+  font-weight: 490;
+}
+.pov-shell .pov-files[data-grid-view='true'] strong {
+  grid-area: 3 / 1;
+  margin-left: var(--inset);
+  color: var(--pov-dim);
+  font-size: 12.5px;
+  font-weight: 460;
 }
 .pov-shell .pov-files[data-grid-view='true'] [data-open-file] {
   grid-area: 2 / 2 / 4;
   justify-self: end;
-  width: 26px;
+  margin: 10px var(--inset) 0 0;
+  width: 21px;
   color: var(--pov-dim);
   transition: color var(--pov-timing);
 }
 .pov-shell
   .pov-files[data-grid-view='true']
   [data-open-demo]:is(:hover:not(:disabled), :focus-visible)
-  :is([data-open-file], strong) {
+  [data-open-file] {
   color: var(--pov-accent);
 }
 .pov-files[data-grid-view='true'] [data-open-demo]:is(:hover:not(:disabled), :focus-visible) img {
@@ -432,15 +446,6 @@
   font-size: 13px;
   color: #c7c9d5;
 }
-.pov-files[data-grid-view='false'] [data-open-file] {
-  color: var(--pov-dim);
-}
-.pov-shell .pov-files[data-grid-view='false'] [data-open-demo][aria-current='true'] {
-  background: var(--pov-tint);
-}
-.pov-files[data-grid-view='false'] [data-open-demo][aria-current='true'] [data-open-file] {
-  color: var(--pov-accent);
-}
 @media (max-width: 970px) {
   .pov-files {
     --file-columns: 61px minmax(80px, 1fr) minmax(76px, 0.6fr) 131px 51px 17px;
@@ -451,76 +456,35 @@
   :root {
     --library-gap: 20px;
   }
-  [data-tools-slot] .pov-search kbd {
+  .pov-shell [data-library-tools] .pov-search {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .pov-shell [data-library-tools] .pov-search kbd {
     display: none;
   }
-  [data-tools-slot] [data-library-tools] .pov-search {
-    width: 170px;
+  .pov-shell [data-library-tools] {
+    gap: 4px;
+    padding-right: 6px;
+  }
+  .pov-shell [data-library-tools] h1 {
+    gap: 3px;
+  }
+  .pov-shell [data-browse-tools] {
+    margin-right: 0;
+  }
+  .pov-shell [data-browse-tools] select.pov-field {
+    padding-left: 24px;
+    padding-right: 21px;
+    font-size: 12px;
+  }
+  [data-browse-tools] label svg {
+    left: 4px;
+  }
+  .pov-shell [data-views] {
+    gap: 0;
   }
 }
-.pov-shell dialog [data-browser] {
-  --pov-pad: 19px;
-  padding: 16px var(--pov-pad) 18px;
-  flex: 1;
-}
-dialog [data-browser] :is(.pov-files, [data-drawer-sources]) {
-  margin-inline: calc(-1 * var(--pov-pad));
-}
-.pov-shell dialog [data-drawer-sources] summary {
-  padding-inline: var(--pov-pad);
-}
-.pov-shell dialog [data-browser] .pov-search {
-  flex: 1;
-}
-.pov-shell dialog [data-browser] [data-browse-tools] {
-  margin-block: 0 6px;
-}
-.pov-shell dialog [data-browser] [data-browse-tools] button {
-  max-width: 54%;
-  min-width: 0;
-}
-.pov-shell dialog .pov-files[data-grid-view='false'] [data-open-demo] {
-  display: grid;
-  grid-template-columns: 70px minmax(0, 1fr) auto 16px;
-  grid-template-rows: auto auto;
-  column-gap: 10px;
-  row-gap: 2px;
-  padding: 9px var(--pov-pad);
-}
-dialog .pov-files [data-thumbnail] {
-  grid-row: 1/3;
-}
-dialog .pov-files strong {
-  grid-column: 2/4;
-  grid-row: 1;
-}
-.pov-shell dialog .pov-files [data-map-title] {
-  font-size: 12px;
-  color: var(--pov-dim);
-}
-dialog .pov-files [data-date] {
-  display: none;
-}
-dialog .pov-files [data-run-time] {
-  grid-column: 3;
-  grid-row: 2;
-  font-size: 12px;
-  color: var(--pov-dim);
-}
-dialog .pov-files [data-map-title] {
-  grid-row: 2;
-  grid-column: 2;
-}
-[data-drawer-sources] {
-  margin-block: 10px 5px;
-  max-height: 32%;
-  color: var(--pov-dim);
-  font-size: 13px;
-}
-[data-drawer-sources] h2 {
-  display: none;
-}
-
 [data-demo-entry] {
   position: relative;
   min-width: 0;
@@ -549,18 +513,6 @@ dialog .pov-files [data-map-title] {
   background: #383b49;
   color: white;
 }
-.pov-shell .pov-files[data-grid-view='false'] [data-open-file] {
-  display: none;
-}
-.pov-shell .pov-files[data-grid-view='false'] [aria-current='true'] [data-open-file] {
-  display: grid;
-  position: absolute;
-  left: var(--pov-pad);
-  bottom: 8px;
-  background: var(--pov-panel);
-  border-radius: 0 2px 0 0;
-  padding: 2px;
-}
 .pov-shell [data-demo-entry]:hover [data-open-demo]:not(:disabled) {
   background-color: #ffffff06;
 }
@@ -574,11 +526,12 @@ dialog .pov-files [data-map-title] {
   margin: 5px 0;
   padding: 5px;
   border: none;
-  background: var(--pov-popup);
+  background: var(--menu-surface);
+  backdrop-filter: var(--menu-filter);
   color: var(--pov-ink);
   min-width: 201px;
   border-radius: var(--pov-radius);
-  box-shadow: var(--pov-float);
+  box-shadow: var(--menu-shadow);
 }
 .pov-shell [data-file-menu] button {
   width: 100%;

@@ -5,7 +5,7 @@ import type { PlayerState } from 'csdm/common/types/player-state';
 import { gameIcon } from './game-icons';
 import { EliminationIcon, utilityColor } from './replay-glyphs';
 import { usePovLabel } from './use-pov-label';
-import { StudioIcon } from './studio-controls';
+import { ReplayTools, StudioIcon } from './studio-controls';
 import { playerKit } from './player-kit';
 
 const money = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -46,7 +46,14 @@ function Item({ name, active, armor }: { name?: string; active?: boolean; armor?
   return <img data-gear={name} data-held={active} data-tip={tip} src={src} alt={tip} draggable={false} />;
 }
 
-type Member = { state: PlayerState; score?: ReplayScore; number: number; id: string; selectable: boolean };
+type Member = {
+  state: PlayerState;
+  fadingHealth?: number;
+  score?: ReplayScore;
+  number: number;
+  id: string;
+  selectable: boolean;
+};
 type EntryProps = Member & {
   selected: boolean;
   shooting: boolean;
@@ -56,6 +63,7 @@ type EntryProps = Member & {
 };
 const PlayerRow = React.memo(function PlayerRow({
   state: s,
+  fadingHealth = 0,
   score,
   number,
   id,
@@ -68,13 +76,21 @@ const PlayerRow = React.memo(function PlayerRow({
 }: EntryProps) {
   const l = usePovLabel();
   const kit = playerKit(s);
+  const health = s.isAlive ? Math.max(0, Math.min(100, s.health)) : 0;
+  const lost = Math.min(100 - health, fadingHealth);
   const moneyText = '$' + money.format(s.money);
+  const primary = kit.main ?? kit.sidearm;
+  const secondary = kit.main && kit.sidearm;
+  const kills = score?.kills ?? '—';
+  const deaths = score?.deaths ?? '—';
   return (
     <button
       type="button"
       disabled={!selectable}
       aria-pressed={selected}
       data-alive={s.isAlive}
+      data-hit={lost > 0}
+      style={{ '--health': health + '%', '--lost': lost + '%' } as React.CSSProperties}
       data-shooting={s.isAlive && shooting}
       data-hover={hovered}
       data-low={s.isAlive && s.health <= 25}
@@ -83,53 +99,71 @@ const PlayerRow = React.memo(function PlayerRow({
       onClick={() => choose(id)}
     >
       <span data-callout="">{number}</span>
-      <span data-player-name="" data-tip="" className="truncate">
-        {s.playerName}
-      </span>
-      {s.isAlive ? (
-        <time aria-label={l('health') + ' ' + s.health}>{s.health}</time>
-      ) : (
-        <span data-dead="" aria-label={l('died')}>
-          <EliminationIcon death={true} size={14} />
+      <span data-identity="">
+        {s.isAlive ? (
+          <span data-health="" aria-label={l('health') + ' ' + s.health}>
+            {s.health}
+          </span>
+        ) : (
+          <span data-dead="" aria-label={l('died')}>
+            <EliminationIcon death={true} size={15} />
+          </span>
+        )}
+        <span data-player-name="" data-tip="" className="truncate">
+          {s.playerName}
         </span>
-      )}
-      <span data-cash="">{moneyText}</span>
+        {s.isAlive && primary && (
+          <span data-slot="main">
+            <Item name={primary} active={s.activeWeaponName === primary} />
+          </span>
+        )}
+      </span>
       <span data-stats="">
-        <b aria-label={l('kills') + ' ' + (score?.kills ?? '—')}>{score?.kills ?? '—'}</b>
-        <b aria-label={l('deaths') + ' ' + (score?.deaths ?? '—')}>{score?.deaths ?? '—'}</b>
-        <b
-          data-tip={score && l('adr') + ' · ' + score.adr.toFixed(2)}
-          aria-label={l('adr') + ' ' + (score?.adr ?? '—')}
-        >
-          {score ? Math.round(score.adr) : '—'}
+        <b data-tip={l('kills')} aria-label={l('kills') + ' ' + kills}>
+          <EliminationIcon size={14} />
+          {kills}
+        </b>
+        <b data-tip={l('deaths')} aria-label={l('deaths') + ' ' + deaths}>
+          <EliminationIcon death={true} size={13} />
+          {deaths}
         </b>
       </span>
       {s.isAlive && (
         <span data-kit="">
-          <span data-protection="">
-            <Item name={kit.armor} armor={s.armor} />
+          <span data-object={kit.special === WeaponName.Bomb ? 'bomb' : 'kit'}>
+            <Item name={kit.special} />
           </span>
-          <span data-slot="main">
-            <Item name={kit.main} active={s.activeWeaponName === kit.main} />
+          <span data-reserve="">
+            {secondary && (
+              <span data-slot="sidearm">
+                <Item name={secondary} active={s.activeWeaponName === secondary} />
+              </span>
+            )}
+            {kit.other && (
+              <span data-slot="other">
+                <Item name={kit.other} active={s.activeWeaponName === kit.other} />
+              </span>
+            )}
           </span>
-          <span data-slot="sidearm">
-            <Item name={kit.sidearm} active={s.activeWeaponName === kit.sidearm} />
-          </span>
-          {kit.other && (
-            <span data-slot="other">
-              <Item name={kit.other} active={s.activeWeaponName === kit.other} />
-            </span>
-          )}
           <span data-loadout="">
-            <span data-object={kit.special === WeaponName.Bomb ? 'bomb' : 'kit'}>
-              <Item name={kit.special} />
-            </span>
             {kit.grenades.map((name, i) => (
               <Item key={i} name={name} active={name === s.activeWeaponName && kit.grenades.indexOf(name) === i} />
             ))}
           </span>
+          <span data-protection="">
+            <Item name={kit.armor} armor={s.armor} />
+          </span>
         </span>
       )}
+      <span data-cash="">{moneyText}</span>
+      <span
+        data-adr=""
+        data-tip={score && l('adr') + ' · ' + score.adr.toFixed(2)}
+        aria-label={l('adr') + ' ' + (score?.adr ?? '—')}
+      >
+        <span>{l('adrShort')}</span>
+        <b>{score ? Math.round(score.adr) : '—'}</b>
+      </span>
     </button>
   );
 });
@@ -144,32 +178,25 @@ type RosterProps = {
 };
 export function PlayerRoster({ teams, members, player, hovered, pulses, hover, choose }: RosterProps) {
   const l = usePovLabel();
+  const tools = React.useContext(ReplayTools);
   return (
     <div data-roster="" aria-label={l('switchView')}>
-      {teams.map((side) => {
+      {/* The top group owns navigation and the default picker across side changes. */}
+      {teams.map((side, index) => {
         const team = members.filter((p) => p.state.side === side),
           ct = side === TeamNumber.CT;
         return (
-          <section key={side} data-team={ct ? 'ct' : 't'}>
-            <header>
+          <section key={index === 0 ? 'home' : 'away'} data-team={ct ? 'ct' : 't'}>
+            <header className={index === 0 ? 'drag' : undefined}>
+              {index === 0 && tools.home}
               <h2 className="flex items-center gap-8">
                 <StudioIcon name={ct ? 'defense' : 'attack'} size={21} />
-                {l(ct ? 'ct' : 't')}
+                <span>{l(ct ? 'ct' : 't')}</span>
               </h2>
               <span data-survival="" data-tip={l('alive')} aria-label={l('alive')}>
                 <b>{team.filter((p) => p.state.isAlive).length}</b> / {team.length}
               </span>
-              <span data-stats="">
-                <span data-tip={l('kills')} aria-label={l('kills')}>
-                  <EliminationIcon size={14} />
-                </span>
-                <span data-tip={l('deaths')} aria-label={l('deaths')}>
-                  <EliminationIcon death={true} size={14} />
-                </span>
-                <span data-tip={l('adr')} aria-label={l('adr')}>
-                  {l('adrShort')}
-                </span>
-              </span>
+              {index === 0 && tools.player}
             </header>
             {team.map((member) => (
               <PlayerRow

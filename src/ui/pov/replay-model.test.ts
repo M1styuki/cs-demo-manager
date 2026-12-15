@@ -165,6 +165,15 @@ describe('POV replay', () => {
     expect(markers.filter((m) => m.hitWidth).map((m) => m.item)).toEqual([a, b]);
     expect(laneMarkers([a, b, c, d], 990, 1010, 900, '1').markers.some((m) => m.hitWidth)).toBe(false);
   });
+  it('gives a count room on the other side of a previous round without moving either crosshair', () => {
+    const entries = [item(200), { ...item(213), roundNumber: 2 }, { ...item(215), roundNumber: 2 }];
+    const { markers } = laneMarkers(entries, 0, 1000, 1000, '1');
+    expect(markers.map((m) => m.anchor)).toEqual([200, 213]);
+    expect(markers[1]).toMatchObject({ hitWidth: 13, countAfter: true });
+    expect(laneMarkers(entries, 0, 1000, 3000, '1').markers[1].countAfter).toBe(false);
+    expect(laneMarkers(entries, 212, 800, 1000, '1').markers[0].countAfter).toBe(true);
+    expect(laneMarkers(entries, 0, 216, 300, '1').markers[1].countAfter).toBe(false);
+  });
   it('keeps nearby explosives and deaths individually clickable without moving their timestamps', () => {
     const frag = item(100);
     const explosion: Item = { ...item(300), player: '0', kind: 'explode' };
@@ -187,19 +196,25 @@ describe('POV replay', () => {
     const detailed = laneMarkers([death, plant], 300, 320, 1000, '1');
     expect(detailed.markers.map((m) => m.lane)).toEqual(['below', 'below']);
   });
-  it('keeps the defuse at its exact tick and off the death marker even on a dense ruler', () => {
+  it('hides all objective symbols together and restores their exact ticks on zoom', () => {
     const death: Item = { ...item(300), player: '4', victim: '1' };
     const defuse: Item = { ...item(310), kind: 'defuse', player: '3' };
-    const entries = [item(170), item(175), death, defuse];
+    const plant: Item = { ...item(80), kind: 'plant' };
+    const explode: Item = { ...item(900), kind: 'explode', roundNumber: 2 };
+    const entries = [plant, item(170), item(175), death, defuse, explode];
     const dense = laneMarkers(entries, 0, 1000, 100, '1');
     expect(dense.compact).toBe(true);
     expect(dense.markers.map((m) => [m.kind, m.lane, m.anchor])).toEqual([
       ['kill', 'above', 17],
       ['death', 'below', 30],
-      ['defuse', 'above', 31],
     ]);
-    expect(dense.markers.at(-1)?.members).toEqual([defuse]);
-    const crowded = laneMarkers(entries, 0, 1000, 80, '1');
+    const wide = laneMarkers(entries, 0, 1000, 1000, '1');
+    expect(wide.markers.filter((m) => m.kind !== 'kill' && m.kind !== 'death').map((m) => m.item)).toEqual([
+      plant,
+      defuse,
+      explode,
+    ]);
+    const crowded = laneMarkers([item(299), death, defuse], 0, 1000, 300, '1');
     expect(crowded.markers.filter((m) => m.nearRail).map((m) => m.item)).toEqual([defuse]);
     const detail = laneMarkers(entries, 290, 330, 100, '1');
     expect(detail.markers.some((m) => m.nearRail)).toBe(false);

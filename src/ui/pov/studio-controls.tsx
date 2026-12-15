@@ -113,16 +113,23 @@ export function StudioIcon({ name, size = 18 }: { name: IconName; size?: number 
   );
 }
 
+// Recorder actions live next to the content they affect, across the roster and map.
+export const ReplayTools = React.createContext<{
+  home?: React.ReactNode;
+  player?: React.ReactNode;
+  demo?: React.ReactNode;
+  shortcuts?: React.ReactNode;
+}>({});
+
 type DialogProps = {
   title: string;
   icon?: IconName;
   close: () => void;
   children: React.ReactNode;
-  drawer?: boolean;
   pending?: boolean;
 };
 
-export function StudioDialog({ title, icon, close, children, drawer = false, pending = false }: DialogProps) {
+export function StudioDialog({ title, icon, close, children, pending = false }: DialogProps) {
   const l = usePovLabel();
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -133,7 +140,6 @@ export function StudioDialog({ title, icon, close, children, drawer = false, pen
   return (
     <dialog
       ref={dialog}
-      data-drawer={drawer}
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();

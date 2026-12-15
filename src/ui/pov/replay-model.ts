@@ -263,6 +263,7 @@ type Marker = {
   anchor: number;
   lane: 'above' | 'below';
   hitWidth?: number;
+  countAfter?: boolean;
   nearRail?: boolean;
   kind: ReturnType<typeof eventKind>;
 };
@@ -275,15 +276,14 @@ export function laneMarkers(items: Item[], lo: number, hi: number, width: number
   const px = available / Math.max(1, hi - lo);
   const compact = visible.length * 34 > available;
   const markers: Marker[] = [];
-  const size = compact ? 15 : 17;
   const gap = 22;
   let group: Marker | undefined;
   let lastKill = -Infinity;
   for (const item of visible) {
     const kind = eventKind(item, player);
     const anchor = (item.tick - lo) * px;
-    // Keep completed defuses individually reachable even at match scale.
-    if (compact && (kind === 'plant' || kind === 'explode')) continue;
+    // Keep only player events when there is too little space for objectives.
+    if (compact && kind !== 'kill' && kind !== 'death') continue;
     if (kind === 'kill') {
       // Group adjacent kills, even when a plant or death intervenes. Keeping
       // the grouping threshold in pixels reveals each kill as space opens up.
@@ -320,6 +320,11 @@ export function laneMarkers(items: Item[], lo: number, hi: number, width: number
   const previous: Partial<Record<Marker['lane'], Marker>> = {};
   for (const marker of markers) {
     const last = previous[marker.lane];
+    // The count can change sides, but the symbol always points to the actual tick.
+    if (marker.members.length > 1) {
+      const freeLeft = last ? marker.anchor - last.anchor - (last.countAfter ? 9 : 0) : Infinity;
+      marker.countAfter = (marker.anchor < 17 || freeLeft < 25) && available - marker.anchor >= 17;
+    }
     if (last && marker.anchor - last.anchor < gap) {
       const room = Math.max(7, Math.floor(marker.anchor - last.anchor));
       last.hitWidth = Math.min(last.hitWidth ?? gap, room);
@@ -327,7 +332,7 @@ export function laneMarkers(items: Item[], lo: number, hi: number, width: number
     }
     previous[marker.lane] = marker;
   }
-  return { markers, size, compact, railY: 35, height: 92 };
+  return { markers, compact, railY: 35, height: 92 };
 }
 
 // A grouped click seeks to its first kill and expands the smallest interval

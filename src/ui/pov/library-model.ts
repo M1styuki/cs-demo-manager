@@ -18,6 +18,20 @@ export function folderName(path: string) {
   );
 }
 
+const dateFormat = new Intl.DateTimeFormat('zh-CN', {
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+
+export function demoDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? '' : dateFormat.format(date).replaceAll('/', '-');
+}
+
 export function demoLength(d: Pick<Demo, 'duration' | 'tickCount' | 'tickrate'>) {
   return d.tickrate > 0 && d.tickCount >= d.tickrate ? d.tickCount / d.tickrate : Math.max(0, d.duration || 0);
 }
@@ -38,8 +52,9 @@ export function libraryMatches<T extends Entry>(list: T[], query: string, filter
     if (filter.map && d.mapName !== filter.map) return false;
     if (filter.folder && !inFolder(d.filePath, filter.folder)) return false;
     if (!words[0]) return true;
-    const text = [d.name + '.dem', d.mapName, mapTitle(d.mapName)].join(' ').toLowerCase();
-    return words.every((w) => text.includes(w));
+    const title = [d.name + '.dem', d.mapName, mapTitle(d.mapName)].join(' ').toLowerCase();
+    const stamp = demoDate(d.date);
+    return words.every((word) => title.includes(word) || stamp.includes(word.replaceAll(/[./]/g, '-')));
   });
   return visible.sort((a, b) => {
     if (order === 'fileName') return collator.compare(a.name, b.name);

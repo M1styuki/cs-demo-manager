@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { demoLength, folderName, libraryMatches, mapTitle } from './library-model';
+import { demoDate, demoLength, folderName, libraryMatches, mapTitle } from './library-model';
 
 const first = {
   name: 'match10',
@@ -41,6 +41,16 @@ describe('Library browser', () => {
     expect(libraryMatches(list, ' dust 2 10.dem ', {}, 'latestFirst')).toEqual([first]);
     expect(libraryMatches(list, 'DE_DUST2', {}, 'latestFirst')).toEqual([first]);
     expect(libraryMatches(list, '10', { map: 'de_nuke' }, 'latestFirst')).toEqual([]);
+  });
+  it('shows local demo dates and matches the same date and time in search', () => {
+    const dated = { ...first, date: '2026-10-11T00:28:32' };
+    expect(demoDate(dated.date)).toBe('2026-10-11 00:28');
+    for (const query of ['2026-10-11', 'Dust 2 10/11', '2026.10.11 00:28']) {
+      expect(libraryMatches([dated, second], query, {}, 'latestFirst')).toEqual([dated]);
+    }
+    expect(demoDate('')).toBe('');
+    expect(demoDate('invalid')).toBe('');
+    expect(libraryMatches([{ ...dated, date: '' }], 'match10.dem', {}, 'latestFirst')).toHaveLength(1);
   });
   it('sorts by name, date and duration without reordering the scan', () => {
     expect(libraryMatches(list, '', {}, 'fileName')).toEqual([second, third, first]);

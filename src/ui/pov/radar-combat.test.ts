@@ -41,6 +41,35 @@ describe('time-indexed radar effects', () => {
     expect(noSample.traces[2].end).toBeUndefined();
     expect(noSample.fatal.size).toBe(0);
   });
+  it('holds then smoothly removes only the lost HP, using replay time', () => {
+    const damage = [
+      { tick: 30, victim: 'a', before: 100, after: 73 },
+      { tick: 35, victim: 'b', before: 80, after: 80 },
+      { tick: 50, victim: 'a', before: 73, after: 0 },
+    ];
+    const index = combatIndex({ ...actions, damage }, [], [], 100);
+    const lost = (tick: number) => combatAt(index, tick).fadingHealth;
+    expect(lost(29).size).toBe(0);
+    expect(lost(30).get('a')).toBe(27);
+    expect(lost(39).get('a')).toBe(27);
+    expect(lost(39).has('b')).toBe(false);
+    expect(lost(49).get('a')).toBeLessThan(27);
+    const firstHit = combatIndex({ ...actions, damage: damage.slice(0, 1) }, [], [], 100);
+    expect(lost(50).get('a')).toBeCloseTo(combatAt(firstHit, 50).fadingHealth.get('a')! + 73);
+    const during = lost(60).get('a')!;
+    expect(during).toBeGreaterThan(73);
+    expect(lost(80).get('a')).toBeLessThan(during);
+    expect(lost(102).size).toBe(0);
+    expect(lost(60).get('a')).toBe(during);
+    expect(lost(30).get('a')).toBe(27);
+  });
+  it('collects hits on the same tick without reviving an older fading segment', () => {
+    const index = combatIndex(actions, [], [], 64);
+    expect(combatAt(index, 12).fadingHealth.get('2')).toBe(45);
+    expect(combatAt(index, 15).fadingHealth.get('2')).toBe(55);
+    expect(combatAt(index, 46).fadingHealth.get('2')).toBeLessThan(1);
+    expect(combatAt(index, 60).fadingHealth.size).toBe(0);
+  });
   it('merges simultaneous changes, fades by replay time and can seek backwards', () => {
     const data = combatIndex(actions, [track], [death], 64);
     expect(combatAt(data, 8).lines).toHaveLength(0);

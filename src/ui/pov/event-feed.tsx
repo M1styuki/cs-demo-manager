@@ -28,7 +28,7 @@ export function EventNotice({ event: e, player }: NoticeProps) {
         {e.site && <span>{e.site}</span>}
       </span>
     );
-  const symbol = (e.icon && gameIcon(e.icon)) || gameIcon('elimination');
+  const symbol = e.icon && gameIcon(e.icon);
   return (
     <span data-notice="" data-kind={eventKind(e, player)}>
       <span data-attackers="">
@@ -114,7 +114,7 @@ export function EventFeed({
 
   return (
     <section className="event-panel" aria-label={l('actions')}>
-      <header>
+      <header className="drag">
         <h2>
           {l('actions')}
           <small>{list.length}</small>

@@ -7,7 +7,7 @@ import { getPlayersPositionsAtTick } from 'csdm/ui/match/viewer-2d/players-timel
 import { findLastIndexAtOrBeforeTick } from 'csdm/common/array/find-last-index-at-or-before-tick';
 import { assetUrl } from './asset-url';
 import { PlayerRoster } from './player-roster';
-import { StudioIcon } from './studio-controls';
+import { ReplayTools, StudioIcon } from './studio-controls';
 import { usePovLabel } from './use-pov-label';
 import { EventNotice } from './event-feed';
 import { roundName, replayPositionTick, deathsAtTick, teamOrder } from './replay-model';
@@ -52,6 +52,7 @@ export function Radar({
   phase,
 }: Props) {
   const l = usePovLabel();
+  const tools = React.useContext(ReplayTools);
   const map = useSelector((s) => s.maps.entities.find((m) => m.game === Game.CS2 && m.name === timeline.mapName));
   const [broken, setBroken] = useState(false);
   const [showNames, setShowNames] = useState(false);
@@ -105,6 +106,7 @@ export function Radar({
     const history = actions?.scores?.[row.id];
     return {
       ...row,
+      fadingHealth: combat.fadingHealth.get(row.id),
       score: history?.[findLastIndexAtOrBeforeTick(history, tick)],
       state:
         killed !== undefined && state.isAlive && killed >= state.tick ? { ...state, isAlive: false, health: 0 } : state,
@@ -177,52 +179,40 @@ export function Radar({
             hover={setHovered}
           />
         </div>
-        <div data-phase={phase}>
-          {round && <b>{roundName(round.number, l)}</b>}
-          <span>{l(phase)}</span>
-        </div>
-        <div className="legend">
-          {actions === undefined && tracks?.length ? <span data-limited="">{l('limitedReplay')}</span> : null}
-          <button
-            aria-label={l('mapKey')}
-            aria-pressed={legend}
-            data-tip={l('mapKey')}
-            onClick={() => setLegend(!legend)}
-          >
-            <StudioIcon name="key" size={17} />
-          </button>
-          <button
-            aria-label={l(showNames ? 'hideNames' : 'showNames')}
-            aria-pressed={showNames}
-            onClick={() => setShowNames(!showNames)}
-            data-tip={l(showNames ? 'hideNames' : 'showNames')}
-          >
-            <StudioIcon name="names" size={18} />
-          </button>
-          <button
-            onClick={resize}
-            data-tip={l(large ? 'resetMap' : 'zoomMap')}
-            aria-label={l(large ? 'resetMap' : 'zoomMap')}
-          >
-            <StudioIcon name={large ? 'shrink' : 'expand'} size={17} />
-          </button>
-        </div>
-        {legend && (
-          <div data-map-key="">
-            <span>
-              <StudioIcon name="burst" size={17} />
-              {l('shooting')}
-            </span>
-            {(['smoke', 'flash', 'frag', 'fire', 'decoy'] as const).map((kind) => (
-              <span key={kind}>
-                <svg viewBox="-9 -9 18 18" width="18" height="18" aria-hidden="true">
-                  <UtilitySymbol kind={kind} />
-                </svg>
-                {l(kind)}
-              </span>
-            ))}
+        <div data-map-tools="" className="drag">
+          <div data-phase={phase}>
+            {round && <b>{roundName(round.number, l)}</b>}
+            <span>{l(phase)}</span>
           </div>
-        )}
+          {tools.demo}
+          <div className="legend">
+            {tools.shortcuts}
+            {actions === undefined && tracks?.length ? <span data-limited="">{l('limitedReplay')}</span> : null}
+            <button
+              aria-label={l('mapKey')}
+              aria-pressed={legend}
+              data-tip={l('mapKey')}
+              onClick={() => setLegend(!legend)}
+            >
+              <StudioIcon name="key" size={17} />
+            </button>
+            <button
+              aria-label={l(showNames ? 'hideNames' : 'showNames')}
+              aria-pressed={showNames}
+              onClick={() => setShowNames(!showNames)}
+              data-tip={l(showNames ? 'hideNames' : 'showNames')}
+            >
+              <StudioIcon name="names" size={18} />
+            </button>
+            <button
+              onClick={resize}
+              data-tip={l(large ? 'resetMap' : 'zoomMap')}
+              aria-label={l(large ? 'resetMap' : 'zoomMap')}
+            >
+              <StudioIcon name={large ? 'shrink' : 'expand'} size={17} />
+            </button>
+          </div>
+        </div>
         {(!path || broken) && <small>{l('noMap')}</small>}
         {nobodyAlive ? (
           <div data-sample-info="">{l('noSurvivors')}</div>
@@ -242,11 +232,31 @@ export function Radar({
             )}
           </div>
         )}
-        {notices.length > 0 && (
-          <div className="event-flash">
-            {notices.map((event, i) => (
-              <EventNotice event={event} player={player} key={event.tick + '-' + i} />
-            ))}
+        {(legend || notices.length > 0) && (
+          <div data-map-overlays="">
+            {legend && (
+              <div data-map-key="">
+                <span>
+                  <StudioIcon name="burst" size={17} />
+                  {l('shooting')}
+                </span>
+                {(['smoke', 'flash', 'frag', 'fire', 'decoy'] as const).map((kind) => (
+                  <span key={kind}>
+                    <svg viewBox="-9 -9 18 18" width="18" height="18" aria-hidden="true">
+                      <UtilitySymbol kind={kind} />
+                    </svg>
+                    {l(kind)}
+                  </span>
+                ))}
+              </div>
+            )}
+            {notices.length > 0 && (
+              <div className="event-flash">
+                {notices.map((event, i) => (
+                  <EventNotice event={event} player={player} key={event.tick + '-' + i} />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </div>

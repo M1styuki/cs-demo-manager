@@ -210,8 +210,8 @@ msgid "Check whether the files are in use or have changed, then refresh and try 
 msgstr "Check whether the files are in use or have changed, then refresh and try again."
 
 #: src/ui/pov/use-pov-label.ts
-msgid "请检查文件是否被占用或已发生变动，刷新素材库后重试。"
-msgstr "请检查文件是否被占用或已发生变动，刷新素材库后重试。"
+msgid "请检查文件是否被占用或已发生变动，刷新录像列表后重试。"
+msgstr "请检查文件是否被占用或已发生变动，刷新录像列表后重试。"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Some files could not be cleared. The original demo was kept. Refresh the library and try again."
@@ -408,14 +408,6 @@ msgstr "Open replay"
 #: src/ui/pov/use-pov-label.ts
 msgid "打开回放"
 msgstr "打开回放"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Currently open"
-msgstr "Currently open"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "当前回放"
-msgstr "当前回放"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "No selection"
@@ -734,12 +726,12 @@ msgid "跳转到事件"
 msgstr "跳转到事件"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Open library"
-msgstr "Open library"
+msgid "Back to home"
+msgstr "Back to home"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "打开素材库"
-msgstr "打开素材库"
+msgid "返回首页"
+msgstr "返回首页"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Hide names"
@@ -996,14 +988,6 @@ msgstr "Close"
 #: src/ui/pov/use-pov-label.ts
 msgid "关闭"
 msgstr "关闭"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Library"
-msgstr "Library"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "素材库"
-msgstr "素材库"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Use for this clip"
@@ -1450,12 +1434,12 @@ msgid "正在解析回合与玩家轨迹…"
 msgstr "正在解析回合与玩家轨迹…"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "应用加载失败"
-msgstr "应用加载失败"
-
-#: src/ui/pov/use-pov-label.ts
 msgid "Unable to start"
 msgstr "Unable to start"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "应用加载失败"
+msgstr "应用加载失败"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Add demo folder"
@@ -1502,16 +1486,16 @@ msgid "Opening library"
 msgstr "Opening library"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "正在打开素材库…"
-msgstr "正在打开素材库…"
+msgid "正在加载录像…"
+msgstr "正在加载录像…"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Library unavailable"
 msgstr "Library unavailable"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "暂时无法打开素材库"
-msgstr "暂时无法打开素材库"
+msgid "暂时无法加载录像"
+msgstr "暂时无法加载录像"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Retry after a few seconds."
@@ -1638,8 +1622,8 @@ msgid "Demo library"
 msgstr "Demo library"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Demo 素材库"
-msgstr "Demo 素材库"
+msgid "录像列表"
+msgstr "录像列表"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Folders"
@@ -1674,12 +1658,12 @@ msgid "刷新"
 msgstr "刷新"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Filter by map or file"
-msgstr "Filter by map or file"
+msgid "Search by map, date or file"
+msgstr "Search by map, date or file"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "搜索地图或文件名"
-msgstr "搜索地图或文件名"
+msgid "地图、日期或文件名"
+msgstr "地图、日期或文件名"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Choose a demo to start"

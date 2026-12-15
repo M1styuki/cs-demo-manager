@@ -1,10 +1,17 @@
 /* Each work surface uses one layer above the window material. */
 :root {
-  --title-bar-height: 44px;
+  --window-row: 38px;
+  --window-button: clamp(32px, 3.7vw, 42px);
+  --window-right: calc(3 * var(--window-button));
+  --window-left: 0px;
+  --title-bar-height: 0px;
   --library-gap: clamp(22px, 3vw, 54px);
   --library-nav: clamp(194px, 18vw, 292px);
   --pov-focus: #ffe4b1;
   --pov-popup: #2b2e36;
+  --menu-surface: var(--pov-popup);
+  --menu-filter: none;
+  --menu-shadow: 0 9px 24px #080b1240;
   --pov-float: 0 5px 18px #080a1052, inset 0 0 0 1px #ffffff0e;
   --pov-bg: #15171b;
   --pov-panel: #1e2025;
@@ -59,6 +66,9 @@
     --pov-surface: rgba(191, 204, 232, 0.022);
     --pov-canvas: rgba(12, 16, 24, 0.46);
     --pov-field: rgba(226, 232, 255, 0.078);
+    /* The menu stays inside the Mica window. Blur foreground content underneath it. */
+    --menu-surface: rgba(36, 39, 46, 0.72);
+    --menu-filter: blur(24px) saturate(125%);
     --pov-sunken: rgba(9, 11, 16, 0.4);
     background: transparent;
   }
@@ -67,33 +77,28 @@
   }
 }
 
-.pov-bar {
-  height: var(--title-bar-height);
-  align-items: center;
+/* The controls overlay every screen. Only startup needs the full width as a drag target. */
+:root:not(:has(.pov-bar .no-drag)) {
+  --window-left: 76px;
+  --window-right: 0px;
 }
-.pov-bar > .no-drag {
-  height: 100%;
-  margin-left: 16px;
+.pov-bar {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 15;
+  background: transparent;
+  height: var(--window-row);
+  align-items: center;
+  justify-content: flex-end;
 }
 .pov-bar > .no-drag > div {
-  width: 42px;
+  width: var(--window-button);
 }
-.pov-bar [data-tools-slot] {
-  flex: 1;
-  background: transparent;
+:root:has([data-catalog], .pov-recorder) .pov-bar {
+  left: auto;
 }
-.pov-bar :is(button, label, select, input) {
+.pov-shell .drag :is(button, label, select, input) {
   -webkit-app-region: no-drag;
-}
-.pov-bar:has(.pov-session) {
-  box-shadow: inset 0 -1px var(--pov-line);
-}
-.pov-bar .pov-session {
-  padding-left: calc(var(--pov-pad) - 5px);
-}
-.pov-bar:not(:has(.no-drag)) {
-  padding-left: 78px;
-  padding-right: var(--pov-pad);
 }
 .pov-shell,
 .pov-start {
@@ -369,17 +374,6 @@
   width: 33px;
   color: var(--pov-dim);
 }
-.pov-shell dialog[data-drawer='true'] {
-  width: min(435px, 60vw);
-  max-height: none;
-  margin: 0;
-  border-radius: 0;
-  border-width: 0 1px 0 0;
-}
-.pov-shell dialog[data-drawer='true'] > div {
-  height: 100vh;
-  max-height: none;
-}
 /* Dialogs use the same scale and colour coding as the editor. */
 .pov-shell dialog > div > header h2 {
   font-size: 16px;
@@ -396,19 +390,10 @@
   .pov-shell dialog[open] {
     animation: studio-rise 0.16s cubic-bezier(0.2, 0.75, 0.25, 1);
   }
-  .pov-shell dialog[data-drawer='true'][open] {
-    animation-name: studio-slide;
-  }
   @keyframes studio-rise {
     from {
       opacity: 0;
       transform: translateY(5px) scale(0.99);
-    }
-  }
-  @keyframes studio-slide {
-    from {
-      opacity: 0.45;
-      transform: translateX(-22px);
     }
   }
 }
@@ -465,7 +450,7 @@
 [data-event-select]:hover {
   background: #2c2f38;
 }
-[data-event-select]:focus-within {
+[data-event-select]:has(select:focus-visible:not(:open)) {
   outline: 1px solid var(--pov-accent);
 }
 [data-event-select] time {
@@ -639,54 +624,30 @@
   min-width: 0;
 }
 .pov-recorder {
+  --queue-size: 125px;
+  --cut-inset: 10px;
   height: 100%;
   position: relative;
 }
-
-.pov-session {
-  width: 100%;
+.pov-recorder [data-home] {
+  width: 36px;
   height: 100%;
-  min-width: 0;
-  gap: clamp(7px, 0.85vw, 16px);
-}
-.pov-session .library-toggle {
-  padding: 7px 6px;
-  color: #d6d6e2;
-  font-size: 13px;
-}
-.pov-session > svg {
-  color: #737684;
-}
-.pov-session [data-demo] {
-  gap: 10px;
-  padding-right: 34px;
-  margin-right: auto;
-}
-.pov-session h1 {
-  font-size: 13px;
-  font-weight: 590;
-  letter-spacing: 0.1px;
-}
-.pov-session [data-info] {
-  font-size: 12px;
   flex: none;
-  color: var(--pov-dim);
-  font-weight: 430;
-  font-variant-numeric: tabular-nums;
+  border-radius: 0;
 }
-.pov-session [data-cache] {
-  color: #75ddb1;
+.pov-recorder [data-home]:hover:not(:disabled) {
+  background-color: transparent;
+  filter: brightness(1.15);
 }
-.pov-session [data-shortcuts] {
-  width: 32px;
-  height: 32px;
-  color: var(--pov-dim);
-}
-.pov-session [data-open-queue] {
-  padding: 0 8px;
+.pov-recorder [data-open-queue] {
+  position: absolute;
+  bottom: var(--cut-inset);
+  right: var(--pov-pad);
+  width: var(--queue-size);
+  padding: 0 6px;
   gap: 7px;
 }
-.pov-session [data-recording='true'] {
+.pov-recorder [data-recording='true'] {
   color: var(--pov-red);
 }
 .pov-shell :is([data-default-pov], [data-view]) {
@@ -762,11 +723,11 @@
   align-items: center;
   gap: clamp(6px, 0.7vw, 15px);
   flex: none;
-  padding: 10px var(--pov-pad);
+  padding: var(--cut-inset) calc(var(--pov-pad) + var(--queue-size) + 8px) var(--cut-inset) var(--pov-pad);
   background: transparent;
   box-shadow: inset 0 1px var(--pov-edge);
 }
-.pov-shell :is(.pov-session, [data-cut]) select.pov-field:not(:hover, :open) {
+.pov-shell :is([data-default-pov], [data-cut]) select.pov-field:not(:hover, :open) {
   background-color: transparent;
 }
 .pov-shell [data-cut] > select.pov-field {
@@ -868,7 +829,7 @@
 .pov-editor > [role='alert'] {
   position: absolute;
   right: var(--pov-pad);
-  top: 12px;
+  top: calc(var(--window-row) + 8px);
   padding: 12px 16px;
   background: #301f29;
   z-index: 8;
@@ -889,18 +850,20 @@
 @media (min-width: 1450px) and (min-height: 900px) {
   :root {
     --pov-control: 38px;
-    --title-bar-height: 48px;
   }
-  .pov-shell [data-cut] {
-    padding-block: 12px;
+  .pov-recorder {
+    --cut-inset: 12px;
   }
-  .pov-shell [data-cut] :is(input, .pov-duration, select, .pov-primary, .pov-button),
-  .pov-session :is(select, .pov-button),
-  .pov-session .library-toggle {
+  .pov-shell [data-cut] :is(input, .pov-duration, select, .pov-primary, .pov-button) {
     font-size: 14px;
   }
-  .pov-session h1 {
-    font-size: 14px;
+}
+@media (max-width: 1320px) {
+  .pov-recorder {
+    --queue-size: 54px;
+  }
+  .pov-recorder [data-queue-label] {
+    display: none;
   }
 }
 @media (max-width: 1170px) {
@@ -938,16 +901,9 @@
   .pov-shell [data-cut] .pov-primary {
     padding: 0 12px;
   }
-  .pov-session [data-info] {
-    display: none;
-  }
-  .pov-bar > .no-drag {
-    margin-left: 8px;
-  }
 }
 @media (max-width: 978px) {
-  .pov-shell [data-boundary] button span,
-  .pov-session [data-default-pov] > span {
+  .pov-shell [data-boundary] button span {
     display: none;
   }
   .pov-shell [data-cut] > select.pov-field {
@@ -958,17 +914,13 @@
   .pov-shell [data-view] select.pov-field {
     width: 124px;
   }
-  .pov-session [data-demo] {
-    padding-right: 10px;
-  }
 }
 @media (max-height: 730px) {
   :root {
     --pov-control: 32px;
-    --title-bar-height: 42px;
   }
-  .pov-shell [data-cut] {
-    padding-block: 9px;
+  .pov-recorder {
+    --cut-inset: 9px;
   }
   .pov-shell dialog:has([data-shortcut-list]) [data-shortcut-list] div {
     padding-block: 8px;
@@ -976,11 +928,8 @@
 }
 
 @media (max-height: 655px) {
-  :root {
-    --title-bar-height: 40px;
-  }
-  .pov-shell [data-cut] {
-    padding-block: 6px;
+  .pov-recorder {
+    --cut-inset: 6px;
   }
 }
 

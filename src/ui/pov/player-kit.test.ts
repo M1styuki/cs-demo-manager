@@ -8,16 +8,9 @@ describe('player equipment and vitals', () => {
   it('resolves every supported item from the existing asset set', () => {
     const missing = Object.values(W).filter((id) => id !== W.Unknown && !gameIcon(id));
     expect(missing).toEqual([]);
-    for (const icon of [
-      'flashbang-assist',
-      'elimination',
-      'explosion',
-      'terrorist',
-      'counter-terrorist',
-      'blind',
-      'headshot',
-    ])
+    for (const icon of ['flashbang-assist', 'explosion', 'terrorist', 'counter-terrorist', 'blind', 'headshot'])
       expect(gameIcon(icon)).toBeTruthy();
+    expect(gameIcon('elimination')).toBeUndefined();
     expect(gameIcon('../../untrusted.svg')).toBeUndefined();
   });
   it('keeps duplicate grenades, armor and kit in their own slots', () => {

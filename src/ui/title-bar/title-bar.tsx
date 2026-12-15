@@ -1,38 +1,38 @@
 import React, { useEffect } from 'react';
-import { createPortal } from 'react-dom';
 import { POV_APP_NAME } from 'csdm/common/pov';
-import { POV_TOOLS_ID } from 'csdm/ui/shared/element-ids';
 import { WindowControls } from './window-controls/window-controls';
 
-// Keep the window controls available during startup and errors. When a view is
-// ready, its own toolbar shares the same row and the empty space stays draggable.
+// Keep system buttons available even if the library is still loading.
+// The active view provides drag regions within its own controls.
 export function TitleBar() {
-  const onDoubleClick = async (event: React.MouseEvent) => {
-    if (!window.csdm.isMac || (event.target instanceof Element && event.target.closest('button,label,input,select'))) {
-      return;
-    }
-    if (await window.csdm.isWindowMaximized()) {
-      window.csdm.unMaximizeWindow();
-    } else {
-      window.csdm.maximizeWindow();
-    }
-  };
-
-  return (
-    <div onDoubleClick={onDoubleClick} className="pov-bar drag">
-      <div id={POV_TOOLS_ID} className="pov-shell" data-tools-slot="" />
-      {!window.csdm.isMac && <WindowControls />}
-    </div>
-  );
+  useEffect(() => {
+    if (!window.csdm.isMac) return;
+    const onDoubleClick = async (event: MouseEvent) => {
+      const target = event.target;
+      if (
+        !(target instanceof Element) ||
+        !target.closest('.drag') ||
+        target.closest('button,label,input,select,.no-drag')
+      ) {
+        return;
+      }
+      if (await window.csdm.isWindowMaximized()) {
+        window.csdm.unMaximizeWindow();
+      } else {
+        window.csdm.maximizeWindow();
+      }
+    };
+    window.addEventListener('dblclick', onDoubleClick);
+    return () => window.removeEventListener('dblclick', onDoubleClick);
+  }, []);
+  return <div className="pov-bar drag">{!window.csdm.isMac && <WindowControls />}</div>;
 }
 
-export function WindowToolbar({ title, children }: { title: string; children: React.ReactNode }) {
-  const slot = document.getElementById(POV_TOOLS_ID);
+export function useWindowTitle(title: string) {
   useEffect(() => {
-    document.title = title + ' · ' + POV_APP_NAME;
+    document.title = title ? title + ' · ' + POV_APP_NAME : POV_APP_NAME;
     return () => {
       document.title = POV_APP_NAME;
     };
   }, [title]);
-  return slot ? createPortal(children, slot) : children;
 }

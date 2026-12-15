@@ -5,7 +5,6 @@ import { WeaponName } from 'csdm/common/types/counter-strike';
 const files = import.meta.glob<string>(
   [
     '../icons/weapons/*-icon.svg',
-    '../icons/elimination-icon.svg',
     '../icons/headshot-icon.svg',
     '../icons/explosion-icon.svg',
     '../icons/armor-icon.svg',

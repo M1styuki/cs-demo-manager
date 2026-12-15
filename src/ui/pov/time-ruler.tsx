@@ -48,6 +48,7 @@ type Drag = {
 };
 
 type PinsProps = {
+  eventIconSize: number;
   layout: ReturnType<typeof laneMarkers>;
   player: string;
   rate: number;
@@ -83,6 +84,7 @@ function browseRail(event: React.KeyboardEvent<HTMLDivElement>) {
 
 // A moving playhead doesn't require re-rendering hundreds of stationary event icons.
 const TimelinePins = React.memo(function TimelinePins({
+  eventIconSize,
   layout,
   player,
   rate,
@@ -93,7 +95,7 @@ const TimelinePins = React.memo(function TimelinePins({
   expand,
 }: PinsProps) {
   const l = usePovLabel();
-  const { markers, railY, height, size } = layout;
+  const { markers, railY, height } = layout;
   const [focusedPin, setFocusedPin] = useState<Item>();
   const tabPin = markers.find(({ members }) => members.some((m) => m === (focusedPin ?? focus))) ?? markers[0];
   const direction = (lane: 'above' | 'below') => (lane === 'above' ? -1 : 1);
@@ -111,12 +113,11 @@ const TimelinePins = React.memo(function TimelinePins({
             x1={anchor}
             x2={anchor}
             y1={railY}
-            y2={railY + direction(lane) * (distance(nearRail) - (nearRail ? 14 : size) / 2)}
+            y2={railY + direction(lane) * (distance(nearRail) - eventIconSize / 2)}
           />
         ))}
       </svg>
-      {markers.map(({ item, members, kind, anchor, hitWidth, lane, nearRail }) => {
-        const tight = hitWidth !== undefined;
+      {markers.map(({ item, members, kind, anchor, hitWidth, lane, nearRail, countAfter }) => {
         const current = members.some((m) => m === focus);
         const grouped = members.length > 1;
         const y = railY + direction(lane) * distance(nearRail);
@@ -137,8 +138,6 @@ const TimelinePins = React.memo(function TimelinePins({
             />
             <div
               data-marker-block=""
-              data-grouped={grouped}
-              data-tight={tight}
               data-own={own(members)}
               data-kind={kind}
               data-current={current}
@@ -162,8 +161,8 @@ const TimelinePins = React.memo(function TimelinePins({
                 style={{
                   left: anchor,
                   top: y,
-                  maxWidth: nearRail ? 15 : hitWidth,
-                  maxHeight: nearRail ? 15 : undefined,
+                  maxWidth: nearRail ? eventIconSize : hitWidth,
+                  maxHeight: nearRail ? eventIconSize : undefined,
                 }}
                 aria-label={
                   grouped
@@ -177,11 +176,15 @@ const TimelinePins = React.memo(function TimelinePins({
                 onPointerEnter={() => inspect(item)}
                 onClick={() => (grouped ? expand(members) : seek(item.tick))}
               >
-                {grouped && <span>{members.length}</span>}
+                {grouped && (
+                  <span data-after={countAfter} data-crowded={!!hitWidth}>
+                    {members.length}
+                  </span>
+                )}
                 {kind !== 'kill' && kind !== 'death' ? (
-                  <ObjectiveIcon kind={kind} size={nearRail ? 14 : size} />
+                  <ObjectiveIcon kind={kind} size={eventIconSize} />
                 ) : (
-                  <EliminationIcon death={kind === 'death'} size={tight ? 12 : grouped ? 13 : size} />
+                  <EliminationIcon death={kind === 'death'} size={eventIconSize} />
                 )}
               </button>
               {grouped && (
@@ -207,7 +210,7 @@ const TimelinePins = React.memo(function TimelinePins({
                       onPointerEnter={() => inspect(member)}
                       onClick={() => seek(member.tick)}
                     >
-                      <EliminationIcon size={12} />
+                      <EliminationIcon size={eventIconSize} />
                       <time>{formatTime(member.tick, rate)}</time>
                     </button>
                   ))}
@@ -239,6 +242,8 @@ export function TimeRuler({
   const { rounds, tickrate: rate, tickCount: total } = timeline;
   const view = useTimelineView(timeline, tick);
   const { lo, hi, scale, limit } = view;
+  // Only zoom scales the symbols. Grouping and local crowding change hit areas independently.
+  const eventIconSize = Math.min(17, 15 + (scale - 1) / 4);
   const [hover, setHover] = useState<number>();
   const [focusedRound, setFocusedRound] = useState<number>();
   const [chooseRound, setChooseRound] = useState(false);
@@ -599,6 +604,7 @@ export function TimeRuler({
         style={
           {
             '--rail-y': railY + 'px',
+            '--symbol-size': eventIconSize + 'px',
             '--label-height': labelHeight + 'px',
           } as React.CSSProperties
         }
@@ -626,7 +632,7 @@ export function TimeRuler({
                 key={r.number}
                 data-round-label=""
                 data-roomy={labelEnd - labelStart > 115}
-                data-narrow={labelEnd - labelStart < 20}
+                data-narrow={labelEnd - labelStart < 23}
                 data-result={result}
                 tabIndex={tabRound?.i === i ? 0 : -1}
                 aria-describedby={peek?.i === i ? peekId : undefined}
@@ -661,7 +667,7 @@ export function TimeRuler({
                     hidden={peek?.row === row && center >= peekLeft - 12 && center <= peekLeft + peekWidth + 12}
                   >
                     {kills}
-                    <EliminationIcon size={12} />
+                    <EliminationIcon size={eventIconSize} />
                   </span>
                 )}
               </button>
@@ -686,13 +692,13 @@ export function TimeRuler({
                       data-kind={death ? 'death' : 'kill'}
                       aria-label={l(death ? 'died' : 'kill') + ' ' + at(stamp)}
                     >
-                      <EliminationIcon death={death} size={15} />
+                      <EliminationIcon death={death} size={eventIconSize} />
                       {at(stamp).slice(0, -4)}
                     </time>
                   ))
                 : [false, true].map((death) => (
                     <span key={String(death)} aria-label={'0 ' + l(death ? 'deaths' : 'kills')}>
-                      <EliminationIcon death={death} size={15} />0
+                      <EliminationIcon death={death} size={eventIconSize} />0
                     </span>
                   ))}
             </div>
@@ -758,6 +764,7 @@ export function TimeRuler({
               ),
           )}
           <TimelinePins
+            eventIconSize={eventIconSize}
             layout={layout}
             player={cut.player}
             rate={rate}
@@ -837,13 +844,13 @@ export function TimeRuler({
                     {kills >= 3 ? (
                       <>
                         {kills}
-                        <EliminationIcon size={14} />
+                        <EliminationIcon size={eventIconSize} />
                       </>
                     ) : (
-                      Array.from({ length: kills }, (_, n) => <EliminationIcon key={n} size={14} />)
+                      Array.from({ length: kills }, (_, n) => <EliminationIcon key={n} size={eventIconSize} />)
                     )}
                   </span>
-                  <span data-deaths="">{deaths > 0 && <EliminationIcon death={true} size={14} />}</span>
+                  <span data-deaths="">{deaths > 0 && <EliminationIcon death={true} size={eventIconSize} />}</span>
                 </button>
               );
             })}

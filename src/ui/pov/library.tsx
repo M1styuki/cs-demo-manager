@@ -1,4 +1,4 @@
-import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RendererClientMessageName as Message } from 'csdm/server/messages/renderer-client-message-name';
 import {
   formatTime,
@@ -22,12 +22,12 @@ import { useUpdateSettings } from 'csdm/ui/settings/use-update-settings';
 import { folderRemoved } from 'csdm/ui/settings/folders/folder-actions';
 import { useDispatch } from 'csdm/ui/store/use-dispatch';
 import { useSelector } from 'csdm/ui/store/use-selector';
-import { StudioDialog, StudioHints, StudioIcon } from './studio-controls';
+import { StudioHints, StudioIcon } from './studio-controls';
 import { assetUrl } from './asset-url';
 import { PovProgress } from './progress';
 import { FilmStrip } from './film-strip';
-import { Recorder } from './recorder';
-import { WindowToolbar } from 'csdm/ui/title-bar/title-bar';
+import { Recorder, type ReplayDraft } from './recorder';
+import { useWindowTitle } from 'csdm/ui/title-bar/title-bar';
 import takeMark from 'csdm/ui/icons/take.svg?url';
 import { usePovLabel } from './use-pov-label';
 
@@ -35,6 +35,7 @@ import {
   mapTitle,
   folderName,
   demoLength,
+  demoDate,
   orderOptions,
   libraryMatches,
   type LibraryOrder,
@@ -45,14 +46,6 @@ function libraryDemo({ filePath, checksum }: Demo): LibraryDemo {
   return { filePath, checksum };
 }
 
-const dateFormat = new Intl.DateTimeFormat('zh-CN', {
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  hourCycle: 'h23',
-});
 function Thumbnail({ path }: { path?: string }) {
   const [failed, setFailed] = useState(false);
   return path && !failed ? (
@@ -71,7 +64,6 @@ export function Library() {
   const dispatch = useDispatch();
   const scan = useFetchDemos();
   const { entities, status, progress } = useDemosState();
-  const [drawer, setDrawer] = useState(false);
   const [target, setTarget] = useState<LibraryDemo>();
   const [request, setRequest] = useState<LibraryRequest>();
   const [notice, setNotice] = useState('');
@@ -90,20 +82,43 @@ export function Library() {
   const [error, setError] = useState('');
   const [openingFailed, setOpeningFailed] = useState(false);
   const [selected, setSelected] = useState<{ file: string; session: RecordingSession }>();
+  const [last, setLast] = useState<{
+    draft: ReplayDraft;
+    duration: Pick<RecordingSession['timeline'], 'checksum' | 'tickCount' | 'tickrate'>;
+  }>();
   const [ready, setReady] = useState(false);
   const recovered = useRef(false);
   const scanning = useRef(false);
   const rescan = useRef(false);
   const list = useMemo(() => {
-    // The drawer can open before the next directory refresh.
-    if (!selected) return entities;
-    const { checksum, tickCount, tickrate } = selected.session.timeline;
+    // Display the parsed duration immediately on return, before the next directory scan.
+    if (!last) return entities;
+    const { checksum, tickCount, tickrate } = last.duration;
     return entities.map((demo) => (demo.checksum === checksum ? { ...demo, tickCount, tickrate } : demo));
-  }, [entities, selected]);
+  }, [entities, last]);
   const [filter, setFilter] = useState<LibraryFilter>({});
   const [order, setOrder] = useState<LibraryOrder>('latestFirst');
   const [grid, setGrid] = useState(true);
   const search = useRef<HTMLInputElement>(null);
+  const files = useRef<HTMLDivElement>(null);
+  const sourcesPanel = useRef<HTMLDivElement>(null);
+  const location = useRef<{ view: string; top: number; nav: number; path: string } | null>(null);
+  const view = JSON.stringify([filter, query, order, grid]);
+  useLayoutEffect(() => {
+    const restore = location.current;
+    if (loading || selected || !restore || !files.current) return;
+    location.current = null;
+    if (restore.view !== view) return;
+    files.current.scrollTop = restore.top;
+    if (sourcesPanel.current) sourcesPanel.current.scrollTop = restore.nav;
+    const entries = files.current.querySelectorAll<HTMLButtonElement>('[data-open-demo]');
+    for (const entry of entries) {
+      if (entry.title === restore.path) {
+        entry.focus({ preventScroll: true });
+        break;
+      }
+    }
+  }, [selected, loading, view]);
   const thumbnails = useMemo(
     () => new Map(maps.filter((m) => m.game === Game.CS2).map((m) => [m.name, m.thumbnailFilePath])),
     [maps],
@@ -159,7 +174,7 @@ export function Library() {
     return () => window.clearInterval(timer);
   }, [locked, status, folders]);
   useEffect(() => {
-    if (request || (selected && !drawer)) return;
+    if (request || selected) return;
     const find = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f' && search.current) {
         event.preventDefault();
@@ -169,25 +184,28 @@ export function Library() {
     };
     window.addEventListener('keydown', find);
     return () => window.removeEventListener('keydown', find);
-  }, [selected, drawer, request]);
+  }, [selected, request]);
   const remove = async (folder: string) => {
     await update({ folders: folders.filter((f) => f.path !== folder) }, { preserveSourceArray: true });
     dispatch(folderRemoved(folder));
     if (filter.folder === folder || folders.length === 1) setFilter({});
     if (folders.length === 1) {
-      setDrawer(false);
-      setSelected(undefined);
+      location.current = null;
+      setLast(undefined);
       setQuery('');
     }
   };
   const open = async (demo: Demo) => {
     if (locked) return;
-    setDrawer(false);
-    if (selected?.file === demo.filePath) return;
+    location.current = {
+      view,
+      top: files.current?.scrollTop ?? 0,
+      nav: sourcesPanel.current?.scrollTop ?? 0,
+      path: demo.filePath,
+    };
     setError('');
     setOpeningFailed(true);
     setLoading(demo.filePath);
-    setSelected(undefined);
     try {
       const result = await client.send({ name: Message.OpenPov, payload: demo.filePath });
       if ('error' in result) setError(result.error);
@@ -212,9 +230,9 @@ export function Library() {
     if (!request) return;
     const deleting = request.op === 'delete';
     rescan.current = true;
-    if (result.closed || request.op === 'clear-all' || request.demo.filePath === selected?.file) {
-      setSelected(undefined);
-      setDrawer(false);
+    location.current = null;
+    if (result.closed || request.op === 'clear-all' || request.demo.checksum === last?.duration.checksum) {
+      setLast(undefined);
     }
     setRequest(undefined);
     setError('');
@@ -228,6 +246,27 @@ export function Library() {
     }
     setNotice(l(deleting ? 'deletedDemo' : 'cacheCleared'));
   };
+  const heading = filter.map ? mapTitle(filter.map) : filter.folder ? folderName(filter.folder) : l('allDemos');
+  const filename = selected?.file.split(/[\\/]/).pop();
+  useWindowTitle(filename ?? (firstRun || loading ? '' : heading));
+  if (selected) {
+    return (
+      <div className="pov-shell">
+        <StudioHints />
+        <Recorder
+          session={selected.session}
+          file={selected.file}
+          onBusy={setBusy}
+          draft={last?.draft}
+          onHome={(draft) => {
+            const { checksum, tickCount, tickrate } = selected.session.timeline;
+            setLast({ draft, duration: { checksum, tickCount, tickrate } });
+            setSelected(undefined);
+          }}
+        />
+      </div>
+    );
+  }
   const feedback = incomplete ? (
     <div role="alert" data-maintenance-status="">
       <span>{l('partialCleanup')}</span>
@@ -298,24 +337,44 @@ export function Library() {
       ))}
     </div>
   );
-  const heading = filter.map ? mapTitle(filter.map) : filter.folder ? folderName(filter.folder) : l('allDemos');
-  const cards = grid && !selected;
   const toolbar = (
-    <header data-library-tools="">
-      {!selected && (
-        <>
-          <div data-brand="">
-            <img width={24} height={24} alt="" src={takeMark} />
-            <strong>{POV_APP_NAME}</strong>
-          </div>
-          <h1 className="flex min-w-0 items-center gap-12">
-            <span className="truncate" title={filter.folder ?? filter.map}>
-              {heading}
-            </span>
-            <span className="pov-count">{visible.length}</span>
-          </h1>
-        </>
-      )}
+    <header data-library-tools="" className="drag">
+      <h1 className="flex min-w-0 items-center gap-12">
+        <span className="truncate" title={filter.folder ?? filter.map}>
+          {heading}
+        </span>
+        <span className="pov-count">{visible.length}</span>
+      </h1>
+      <div data-browse-tools="" className="flex items-center gap-12">
+        <label className="relative flex min-w-0 items-center" title={l('sortBy')}>
+          <StudioIcon name="sort" size={16} />
+          <select
+            className="pov-field"
+            aria-label={l('sortBy')}
+            value={order}
+            onChange={(e) => setOrder(e.target.value as LibraryOrder)}
+          >
+            {orderOptions.map((o) => (
+              <option value={o} key={o}>
+                {l(o)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div data-views="" className="ml-auto flex items-center">
+          {([true, false] as const).map((mode) => (
+            <button
+              key={String(mode)}
+              data-tip={l(mode ? 'gridView' : 'listView')}
+              aria-label={l(mode ? 'gridView' : 'listView')}
+              aria-pressed={grid === mode}
+              onClick={() => setGrid(mode)}
+            >
+              <StudioIcon name={mode ? 'grid' : 'list'} size={17} />
+            </button>
+          ))}
+        </div>
+      </div>
       <label className="pov-search">
         <StudioIcon name="search" size={17} />
         <input
@@ -342,7 +401,7 @@ export function Library() {
   );
   const library = (
     <section data-browser="" aria-label={l('library')}>
-      {selected ? toolbar : <WindowToolbar title={heading}>{toolbar}</WindowToolbar>}
+      {toolbar}
       <div data-scan="">
         {scanningNow && (
           <progress
@@ -355,50 +414,7 @@ export function Library() {
       {status === Status.Error && <p role="alert">{l('failed')}</p>}
       {alert}
       {feedback}
-      <div data-browse-tools="" className="flex items-center gap-12">
-        <label className="relative flex min-w-0 items-center" title={l('sortBy')}>
-          <StudioIcon name="sort" size={16} />
-          <select
-            className="pov-field"
-            aria-label={l('sortBy')}
-            value={order}
-            onChange={(e) => setOrder(e.target.value as LibraryOrder)}
-          >
-            {orderOptions.map((o) => (
-              <option value={o} key={o}>
-                {l(o)}
-              </option>
-            ))}
-          </select>
-        </label>
-        {selected && (filter.map || filter.folder) && (
-          <button className="pov-link" title={l('clearFilter')} onClick={() => setFilter({})}>
-            <span className="truncate">{heading}</span>
-            <StudioIcon name="close" size={14} />
-          </button>
-        )}
-        {!selected && (
-          <div data-views="" className="ml-auto flex items-center">
-            {([true, false] as const).map((mode) => (
-              <button
-                key={String(mode)}
-                data-tip={l(mode ? 'gridView' : 'listView')}
-                aria-label={l(mode ? 'gridView' : 'listView')}
-                aria-pressed={grid === mode}
-                onClick={() => setGrid(mode)}
-              >
-                <StudioIcon name={mode ? 'grid' : 'list'} size={17} />
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-      <div
-        className="pov-files"
-        key={JSON.stringify([filter, query, order, cards])}
-        data-grid-view={cards}
-        data-few={visible.length <= 2}
-      >
+      <div className="pov-files" ref={files} key={view} data-grid-view={grid} data-few={visible.length <= 2}>
         {!visible.length && !scanningNow && (
           <div data-no-files="">
             <StudioIcon name={query ? 'search' : 'film'} size={32} />
@@ -416,7 +432,7 @@ export function Library() {
             )}
           </div>
         )}
-        {!selected && !cards && visible.length > 0 && (
+        {!grid && visible.length > 0 && (
           <div data-file-head="" aria-hidden="true">
             <span>{l('fileName')}</span>
             <span>{l('mapFilter')}</span>
@@ -426,14 +442,14 @@ export function Library() {
         )}
         {visible.map((d) => {
           const filename = d.filePath.split(/[\\/]/).pop() || d.filePath;
-          const current = d.filePath === selected?.file;
           const duration = demoLength(d);
-          const date = new Date(d.date);
+          const date = demoDate(d.date);
+          const map = mapTitle(d.mapName);
+          const title = [map, date, filename].filter(Boolean).join(' · ');
           return (
             <div data-demo-entry="" key={d.filePath}>
               <button
                 data-open-demo=""
-                aria-current={current}
                 onContextMenu={(e) => {
                   e.preventDefault();
                   e.currentTarget.parentElement?.querySelector<HTMLButtonElement>('[data-file-more]')?.click();
@@ -445,7 +461,7 @@ export function Library() {
                   }
                 }}
                 title={d.filePath}
-                aria-label={filename + ' · ' + l(current ? 'currentDemo' : 'viewDemo')}
+                aria-label={title + ' · ' + l('viewDemo')}
                 disabled={locked}
                 onClick={() => open(d)}
               >
@@ -453,27 +469,33 @@ export function Library() {
                   <Thumbnail key={d.mapName} path={thumbnails.get(d.mapName)} />
                 </span>
                 <strong className="truncate">{filename}</strong>
-                <span data-map-title="" title={d.mapName} className="truncate">
-                  {mapTitle(d.mapName)}
+                <span data-demo-meta="">
+                  <span data-map-title="" title={d.mapName} className="truncate">
+                    {map}
+                  </span>
+                  <time data-date="" dateTime={date ? d.date : undefined}>
+                    {date || '—'}
+                  </time>
                 </span>
-                <time data-date="">{Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date)}</time>
                 {duration > 0 ? (
                   <time data-run-time="">{formatTime(duration, 1).slice(0, -4)}</time>
-                ) : !cards ? (
+                ) : !grid ? (
                   <span data-run-time="" aria-label={l('unknownTime')}>
                     —
                   </span>
                 ) : null}
-                <span data-open-file="">
-                  <StudioIcon name={current ? 'check' : cards ? 'play' : 'right'} size={cards ? 18 : 16} />
-                </span>
+                {grid && (
+                  <span data-open-file="">
+                    <StudioIcon name="play" size={18} />
+                  </span>
+                )}
               </button>
               <button
                 type="button"
                 data-file-more=""
                 popoverTarget={menuId}
                 disabled={locked || scanningNow}
-                aria-label={l('demoActions') + ' · ' + filename}
+                aria-label={l('demoActions') + ' · ' + title}
                 data-tip={l('demoActions')}
                 onClick={() => setTarget(libraryDemo(d))}
               >
@@ -493,41 +515,13 @@ export function Library() {
           {l('eraseDemo')}
         </button>
       </div>
-      {selected && (
-        <>
-          <details data-drawer-sources="">
-            <summary>
-              <StudioIcon name="folder" size={16} />
-              {l('folders')} <span className="pov-count">{folders.length}</span>
-              <StudioIcon name="down" size={15} />
-            </summary>
-            {sources}
-          </details>
-          {addButton}
-        </>
-      )}
     </section>
   );
   return (
     <div className="pov-shell">
       <StudioHints />
       {request && <LibraryConfirmation request={request} dismiss={() => setRequest(undefined)} complete={complete} />}
-      {selected ? (
-        <>
-          <Recorder
-            session={selected.session}
-            file={selected.file}
-            onBusy={setBusy}
-            browsing={drawer}
-            browse={() => setDrawer(true)}
-          />
-          {drawer && (
-            <StudioDialog icon="folder" drawer={true} title={l('library')} close={() => setDrawer(false)}>
-              {library}
-            </StudioDialog>
-          )}
-        </>
-      ) : firstRun || loading ? (
+      {firstRun || loading ? (
         <main className="pov-welcome">
           <div className="pov-hero">
             <FilmStrip />
@@ -546,7 +540,11 @@ export function Library() {
       ) : (
         <main data-catalog="">
           <nav aria-label={l('library')}>
-            <div data-sources="">
+            <div data-brand="" className="drag">
+              <img width={21} height={21} alt="" src={takeMark} />
+              <strong>{POV_APP_NAME}</strong>
+            </div>
+            <div data-sources="" ref={sourcesPanel}>
               <button data-everything="" onClick={() => setFilter({})} aria-pressed={!filter.map && !filter.folder}>
                 <StudioIcon name="stack" size={18} />
                 {l('allDemos')}

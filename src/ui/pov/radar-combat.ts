@@ -51,6 +51,9 @@ export function combatIndex(
 type Index = ReturnType<typeof combatIndex>;
 export type Loss = Pick<ReplayDamage, 'before' | 'after' | 'tick'> & { age: number };
 
+const damageHold = 0.09;
+const damageFade = 0.43;
+
 export function combatAt(index: Index, tick: number) {
   const { rate, traces, damage } = index;
   const lines: { trace: Trace; age: number }[] = [];
@@ -68,11 +71,20 @@ export function combatAt(index: Index, tick: number) {
     lines.push({ trace, age: age / (trace.hit ? 0.32 : 0.16) });
   }
   const loss = new Map<string, Loss>();
+  const fadingHealth = new Map<string, number>();
   for (let i = findLastIndexAtOrBeforeTick(damage, tick); i >= 0; i--) {
     const event = damage[i];
     const age = (tick - event.tick) / rate;
-    if (age >= 0.52) break;
+    if (age >= damageHold + damageFade) break;
     const { victim, before, after } = event;
+    // Each hit holds its own lost portion briefly, then shrinks on demo time.
+    // Summing the remaining widths keeps successive hits continuous on seek or pause.
+    if (after < before) {
+      const amount = Math.max(0, Math.min(100, before) - Math.max(0, after));
+      const t = Math.max(0, (age - damageHold) / damageFade);
+      const remaining = amount * (1 - t) ** 2 * (1 + 2 * t);
+      fadingHealth.set(victim, (fadingHealth.get(victim) ?? 0) + remaining);
+    }
     const latest = loss.get(victim);
     if (!latest) loss.set(victim, { before, after, tick: event.tick, age });
     else if (latest.tick === event.tick) {
@@ -80,7 +92,7 @@ export function combatAt(index: Index, tick: number) {
       latest.after = Math.min(after, latest.after);
     } else if (age < 0.26) latest.before = Math.max(before, latest.before);
   }
-  return { lines, loss, fatal: index.fatal };
+  return { lines, loss, fadingHealth, fatal: index.fatal };
 }
 
 export type CombatFrame = ReturnType<typeof combatAt>;

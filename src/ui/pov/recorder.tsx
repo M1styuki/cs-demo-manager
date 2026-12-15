@@ -1,7 +1,7 @@
-import { WindowToolbar } from 'csdm/ui/title-bar/title-bar';
+import takeMark from 'csdm/ui/icons/take.svg?url';
 import { TeamNumber } from 'csdm/common/types/counter-strike';
 import { mapTitle } from './library-model';
-import { StudioDialog, StudioIcon } from './studio-controls';
+import { ReplayTools, StudioDialog, StudioIcon } from './studio-controls';
 import { PovProgress } from './progress';
 import React, { useEffect, useRef, useState } from 'react';
 import { RendererClientMessageName as Message } from 'csdm/server/messages/renderer-client-message-name';
@@ -19,11 +19,13 @@ import { EventTimeline } from './timeline';
 import { teamOrder } from './replay-model';
 import { usePovLabel } from './use-pov-label';
 
+export type ReplayDraft = { key: string; revision: number; cut: Cut; edit?: string };
+
 type Props = {
   session: RecordingSession;
   file: string;
-  browsing: boolean;
-  browse: () => void;
+  draft?: ReplayDraft;
+  onHome: (draft: ReplayDraft) => void;
   onBusy: (busy: boolean) => void;
 };
 
@@ -62,13 +64,15 @@ function PlayerPicker({ players, sides, value, label, disabled, choose }: Player
   );
 }
 
-export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
+export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
   const l = usePovLabel();
   const client = useWebSocketClient();
   const { timeline, cached } = session;
   const [project, setProject] = useState(session.project);
-  const [cut, setCut] = useState<Cut>({ start: 0, end: 0, player: project.player });
-  const [edit, setEdit] = useState<string>();
+  // Unqueued marks belong to this exact revision of the last replay.
+  const resume = draft?.key === project.key && draft.revision === project.revision ? draft : undefined;
+  const [cut, setCut] = useState<Cut>(resume?.cut ?? { start: 0, end: 0, player: project.player });
+  const [edit, setEdit] = useState(resume?.edit);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [roundIndex, setRoundIndex] = useState(0);
@@ -180,29 +184,21 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
     </div>
   );
   const filename = file.split(/[\\/]/).pop() || file;
-  const header = (
-    <header className="pov-session flex items-center">
-      <button onClick={browse} disabled={busy} className="library-toggle" title={l('openLibrary')}>
-        <StudioIcon name="folder" size={17} />
-        {l('files')}
+  const details = [
+    mapTitle(timeline.mapName),
+    `${timeline.rounds.length} ${l('round')}`,
+    at(timeline.tickCount).slice(0, -4),
+  ].join(' · ');
+  const home = () => {
+    if (!lock.current) onHome({ key: project.key, revision: project.revision, cut, edit });
+  };
+  const tools = {
+    home: (
+      <button data-home="" onClick={home} disabled={busy} aria-label={l('backHome')} data-tip={l('backHome')}>
+        <img width={21} height={21} src={takeMark} alt="" draggable={false} />
       </button>
-      <StudioIcon name="right" size={13} />
-      <div data-demo="" className="flex min-w-0 items-center">
-        <h1 className="truncate" title={file}>
-          {filename}
-        </h1>
-        <span data-info="" className="truncate">
-          {mapTitle(timeline.mapName)} · {timeline.rounds.length} {l('round')} · {at(timeline.tickCount).slice(0, -4)}
-        </span>
-        {cached && (
-          <span data-cache="" title={l('cached') + ' · ' + timeline.tickrate + ' ' + l('rate')}>
-            <StudioIcon name="check" size={13} />
-          </span>
-        )}
-      </div>
-      <button data-shortcuts="" onClick={() => setHelp(true)} data-tip={l('help')} aria-label={l('help')}>
-        <StudioIcon name="keyboard" size={19} />
-      </button>
+    ),
+    player: (
       <label data-default-pov="" title={l('defaultPlayer')}>
         <span>{l('defaultPlayer')}</span>
         <PlayerPicker
@@ -214,59 +210,87 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
           choose={(player) => change({ op: 'player', player })}
         />
       </label>
-      <button data-open-queue="" data-recording={!!active} className="pov-button" onClick={() => setQueueOpen(true)}>
-        <StudioIcon name="queue" size={19} />
-        {l(active ? 'recording' : 'queue')}
-        <span className="pov-count">{project.clips.length}</span>
+    ),
+    demo: (
+      <div data-demo="" data-tip={filename + ' · ' + details} className="flex min-w-0 items-center">
+        <h1 className="truncate" title={file}>
+          {filename}
+        </h1>
+        <span data-info="" className="truncate">
+          {details}
+        </span>
+        {cached && (
+          <span data-cache="" title={l('cached') + ' · ' + timeline.tickrate + ' ' + l('rate')}>
+            <StudioIcon name="check" size={13} />
+          </span>
+        )}
+      </div>
+    ),
+    shortcuts: (
+      <button data-shortcuts="" onClick={() => setHelp(true)} data-tip={l('help')} aria-label={l('help')}>
+        <StudioIcon name="keyboard" size={19} />
       </button>
-    </header>
-  );
+    ),
+  };
   return (
     <main className="pov-recorder">
-      <WindowToolbar title={filename}>{header}</WindowToolbar>
-      <fieldset disabled={busy}>
-        <EventTimeline
-          busy={busy || browsing || queueOpen || help}
-          key={edit ?? 'draft' + selectedId}
-          timeline={timeline}
-          defaultPlayer={project.player}
-          cut={cut}
-          setCut={setCut}
-          onRoundChange={setRoundIndex}
-        >
-          <label data-view="" title={l('focus')}>
-            <span>{l('pov')}</span>
-            <PlayerPicker
-              players={orderedPlayers}
-              sides={sides}
-              label={l('pov')}
-              value={cut.player}
-              choose={(player) => setCut({ ...cut, player })}
-            />
-          </label>
-          {edit && (
-            <button
-              className="pov-button"
-              data-cancel-edit=""
-              aria-label={l('cancelEdit')}
-              onClick={reset}
-              data-tip={l('cancelEdit')}
-            >
-              <StudioIcon name="close" size={15} />
-              <span>{l('cancelEdit')}</span>
-            </button>
-          )}
-          <button
-            className="pov-primary"
-            title={validCut(cut, timeline) ? l(edit ? 'save' : 'add') : l('selectRange')}
-            disabled={!validCut(cut, timeline)}
-            onClick={() => change({ op: 'save', cut, id: edit })}
+      <ReplayTools.Provider value={tools}>
+        <fieldset disabled={busy}>
+          <EventTimeline
+            busy={busy || queueOpen || help}
+            key={edit ?? 'draft' + selectedId}
+            timeline={timeline}
+            defaultPlayer={project.player}
+            cut={cut}
+            setCut={setCut}
+            onRoundChange={setRoundIndex}
           >
-            <StudioIcon name={edit ? 'check' : 'add'} />
-            {l(edit ? 'save' : 'add')}
-          </button>
-        </EventTimeline>
-      </fieldset>
+            <label data-view="" title={l('focus')}>
+              <span>{l('pov')}</span>
+              <PlayerPicker
+                players={orderedPlayers}
+                sides={sides}
+                label={l('pov')}
+                value={cut.player}
+                choose={(player) => setCut({ ...cut, player })}
+              />
+            </label>
+            {edit && (
+              <button
+                className="pov-button"
+                data-cancel-edit=""
+                aria-label={l('cancelEdit')}
+                onClick={reset}
+                data-tip={l('cancelEdit')}
+              >
+                <StudioIcon name="close" size={15} />
+                <span>{l('cancelEdit')}</span>
+              </button>
+            )}
+            <button
+              className="pov-primary"
+              title={validCut(cut, timeline) ? l(edit ? 'save' : 'add') : l('selectRange')}
+              disabled={!validCut(cut, timeline)}
+              onClick={() => change({ op: 'save', cut, id: edit })}
+            >
+              <StudioIcon name={edit ? 'check' : 'add'} />
+              {l(edit ? 'save' : 'add')}
+            </button>
+          </EventTimeline>
+        </fieldset>
+      </ReplayTools.Provider>
+      <button
+        data-open-queue=""
+        aria-label={l(active ? 'recording' : 'queue')}
+        data-tip={l(active ? 'recording' : 'queue')}
+        data-recording={!!active}
+        className="pov-button"
+        onClick={() => setQueueOpen(true)}
+      >
+        <StudioIcon name="queue" size={19} />
+        <span data-queue-label="">{l(active ? 'recording' : 'queue')}</span>
+        <span className="pov-count">{project.clips.length}</span>
+      </button>
       {!queueOpen && problem}
       {notice && !queueOpen && (
         <div role="status">

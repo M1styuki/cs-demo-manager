@@ -1,5 +1,5 @@
 import React from 'react';
-import { X } from 'lucide-react';
+import { Crosshair, X } from 'lucide-react';
 import type { Utility } from 'csdm/common/pov';
 import { WeaponName } from 'csdm/common/types/counter-strike';
 import { gameIcon } from './game-icons';
@@ -28,7 +28,7 @@ export function EliminationIcon({ death = false, size = 18 }: { death?: boolean;
       <X data-death-mark="" aria-hidden="true" size={size} viewBox="2 2 20 20" strokeWidth={4} strokeLinecap="butt" />
     );
   }
-  return <GameGlyph name="elimination" size={size} />;
+  return <Crosshair data-kill-mark="" aria-hidden="true" size={size} strokeWidth={2.65} />;
 }
 
 const objectiveIcon: Record<Objective['kind'], string> = {
