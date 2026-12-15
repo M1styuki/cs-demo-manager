@@ -636,12 +636,12 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: #e5e3f6;
-  color: #191922;
+  background: #e4eff0;
+  color: #131921;
 }
 .transport [data-playback] button.play:hover:not(:disabled) {
   background-color: white;
-  color: #070513;
+  color: #080f14;
 }
 .transport [data-timecode] {
   gap: 9px;
@@ -707,11 +707,11 @@
 }
 .pov-shell [data-result='won'] {
   --result: #97f3bb;
-  --signal: #39db77;
+  --signal: #3be87e;
 }
 .pov-shell [data-result='lost'] {
   --result: #ff8e93;
-  --signal: #ff4356;
+  --signal: #ff3c4f;
 }
 .pov-shell [data-result='unknown'] {
   --result: var(--pov-dim);
@@ -762,6 +762,10 @@
   touch-action: none;
   font-variant-numeric: tabular-nums;
 }
+.ruler [data-round-header],
+.ruler [data-track] {
+  position: relative;
+}
 .time-labels {
   position: absolute;
   inset: 0;
@@ -769,20 +773,19 @@
 }
 .time-labels i {
   position: absolute;
-  top: calc(var(--rail-y) - 4px);
+  top: calc(var(--rail-y) + 1px);
   width: 1px;
   height: 4px;
   background: #3e4657;
   font-style: normal;
 }
 .time-labels i[data-major='true'] {
-  top: calc(var(--rail-y) - 7px);
   height: 7px;
   background: #69728a;
 }
 .time-labels time {
   position: absolute;
-  top: calc(8px - var(--rail-y));
+  top: calc(var(--rail-y) + 2px);
   transform: translateX(-50%);
   line-height: 16px;
   font-size: 12px;
@@ -796,24 +799,23 @@
 .time-labels time[data-align='end'] {
   transform: translateX(-100%);
 }
-/* Each watermark spans the winning team's half of the actual round interval.
-   Only the number buttons below the rail use win/loss colours. */
+/* The mark keeps its native aspect ratio. Only the wash spans the round.
+   Each side fades away from the rail with constant brightness along time. */
 .ruler [data-grid] {
-  --half-height: calc(var(--rail-y) - 23px);
   --rail-edge: bottom;
   --offset: 0px;
   pointer-events: none;
   position: absolute;
-  top: 23px;
-  height: calc(2 * var(--half-height));
+  top: 0;
+  height: calc(2 * var(--rail-y) + 1px);
   z-index: -2;
 }
 .ruler [data-grid] + [data-grid] {
-  background: linear-gradient(transparent, #dbddec26 40% 60%, transparent) left / 1px 100% no-repeat;
+  background: linear-gradient(transparent, #dbddec24 40% 60%, transparent) left / 1px 100% no-repeat;
 }
 .ruler [data-grid][data-result='lost'] {
   --rail-edge: top;
-  --offset: calc(var(--half-height) + 1px);
+  --offset: calc(var(--rail-y) + 1px);
 }
 .ruler [data-grid][data-winner]::before,
 .ruler [data-grid][data-winner]::after {
@@ -821,35 +823,28 @@
   position: absolute;
   inset-inline: 0;
   top: var(--offset);
-  height: calc(var(--half-height) - 1px);
-  opacity: 0.13;
+  height: var(--rail-y);
 }
 .ruler [data-grid][data-winner]::before {
-  background:
-    radial-gradient(ellipse 65% 32% at 50% var(--rail-edge), var(--light), transparent 92%),
-    radial-gradient(
-      ellipse 66% 104% at 50% var(--rail-edge),
-      color-mix(in srgb, var(--light) 54%, transparent),
-      transparent 92%
-    );
-  opacity: 0.31;
-}
-.ruler [data-grid][data-winner]::after {
   background: linear-gradient(
     to var(--rail-edge),
     transparent,
-    var(--light) 48%,
-    color-mix(in srgb, var(--light) 54%, transparent)
+    color-mix(in srgb, var(--light) 29%, transparent) 60%,
+    var(--light)
   );
-  mask: var(--emblem) center / clamp(28px, 100%, 40px) auto no-repeat;
-  opacity: 0.145;
+  opacity: 0.22;
+}
+.ruler [data-grid][data-winner]::after {
+  background: var(--light);
+  mask: var(--emblem) center / 30px 30px no-repeat;
+  opacity: 0.13;
 }
 .ruler [data-grid][data-winner='ct']::after {
   mask-mode: luminance;
-  opacity: 0.37;
+  opacity: 0.35;
 }
 .ruler [data-grid]:is([data-active='true'], [data-pointed='true'])::before {
-  opacity: 0.43;
+  opacity: 0.28;
 }
 @media (prefers-reduced-motion: no-preference) {
   .ruler [data-grid][data-winner]::before {
@@ -882,7 +877,7 @@
   content: '';
   position: absolute;
   inset: -4px 0;
-  background: #bcb1ff3b;
+  background: #89e4d335;
   border-radius: 3px;
 }
 .ruler [data-edge] {
@@ -911,7 +906,7 @@
 }
 .ruler [data-edge]:hover::before {
   border-color: white;
-  background: #b6b3ff40;
+  background: #89e4d340;
 }
 .ruler .playhead {
   position: absolute;
@@ -921,7 +916,7 @@
   transform: translateX(-50%);
   cursor: grab;
   top: calc(var(--rail-y) - 11px);
-  color: #f2edff;
+  color: #effbff;
   border-radius: 2px;
 }
 .ruler[data-compact='true'] .playhead {
@@ -947,7 +942,7 @@
 }
 .ruler .playhead::after {
   inset: 5px 4px 0;
-  box-shadow: 0 0 5px #d2c4ffab;
+  box-shadow: 0 0 5px #cdf6ff9e;
 }
 .ruler .playhead::before {
   inset: 0 0 auto;
@@ -1091,88 +1086,83 @@
 .ruler [data-kill-times] button[data-own='true'] svg {
   color: #79e9bf;
 }
-/* Mirror the winning lane so the result stays readable without colour. */
+/* Results share one baseline, including when long matches need two rows of numbers. */
 .pov-shell .ruler button[data-round-label] {
-  --edge: bottom;
-  --edge-inset: -1px;
-  --glow: transparent;
   position: absolute;
-  height: var(--round-height);
-  padding: 0;
+  height: var(--label-height);
+  padding: 0 0 6px;
+  align-items: end;
   min-width: 0;
-  gap: 4px;
-  line-height: 1;
+  line-height: 16px;
   border-radius: 0;
   font-size: 12px;
+  font-weight: 545;
   letter-spacing: -0.15px;
-  font-weight: 610;
-  color: var(--result);
-  background:
-    radial-gradient(ellipse 51% 100% at 50% var(--edge), var(--glow), transparent) center / min(100%, 104px) 100%
-      no-repeat,
-    linear-gradient(to var(--edge), transparent 14%, color-mix(in srgb, var(--signal) 11%, transparent));
-  box-shadow: inset 0 var(--edge-inset) color-mix(in srgb, var(--signal) 62%, transparent);
-}
-.pov-shell .ruler button[data-round-label][data-result='won'] {
-  --edge: top;
-  --edge-inset: 1px;
-}
-.pov-shell .ruler button[data-round-label][data-result='unknown'] {
-  box-shadow: none;
+  color: #bdc5d2;
 }
 .pov-shell
   .ruler
   button[data-round-label]:is(:hover, [data-pointed='true'], :focus-visible, [aria-current='true']):not(:disabled) {
-  --glow: color-mix(in srgb, var(--signal) 30%, transparent);
-  background-color: transparent;
   color: white;
+  background: transparent;
 }
-.ruler button[data-round-label][aria-current='true']::before {
-  content: '';
-  pointer-events: none;
-  position: absolute;
-  inset-inline: 0;
-  margin: auto;
-  bottom: 0;
-  width: min(80%, 24px);
-  height: 2px;
-  background: var(--result);
-  box-shadow: 0 0 8px color-mix(in srgb, var(--signal) 58%, transparent);
-}
-.ruler button[data-round-label][data-result='won']::before {
-  top: 0;
-  bottom: auto;
+.pov-shell .ruler button[data-round-label][aria-current='true'] {
+  font-weight: 730;
 }
 .pov-shell .ruler button[data-round-label][data-roomy='true'] {
   font-size: 13px;
-  gap: 5px;
 }
 .pov-shell .ruler button[data-round-label]:focus-visible {
   outline: 1px solid white;
   outline-offset: 0;
 }
-.ruler button[data-round-label] svg {
-  stroke-width: 2.2;
+.pov-shell .ruler button[data-round-label][data-narrow='true'] {
+  font-size: 11px;
+}
+.ruler [data-result-bar] {
+  position: absolute;
+  bottom: 100%;
+  inset-inline: min(2px, 12%);
+  height: 2px;
+  background: var(--signal);
+  opacity: 0.95;
+}
+.ruler [data-grid]:is([data-pointed='true'], [data-active='true']) [data-result-bar] {
+  background: var(--result);
+  opacity: 1;
+}
+.ruler [data-grid][data-active='true'] [data-result-bar] {
+  box-shadow: 0 0 4px color-mix(in srgb, var(--signal) 37%, transparent);
 }
 .ruler [data-multikill] {
   position: absolute;
-  top: 100%;
+  top: 0;
   left: 50%;
   transform: translateX(-50%);
-  height: 19px;
+  height: 16px;
   gap: 1px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1;
   font-weight: 620;
   letter-spacing: -0.3px;
   color: #fbd78c;
   font-variant-numeric: tabular-nums;
 }
+.ruler [data-multikill][hidden] {
+  display: none;
+}
 .ruler [data-multikill] svg {
   flex: none;
+}
+.ruler [data-round-label][data-narrow='true'] [data-multikill] {
+  gap: 0;
+  font-size: 10px;
+}
+.ruler [data-round-label][data-narrow='true'] [data-multikill] svg {
+  width: 10px;
 }
 .ruler [data-round-label]:is(:hover, :focus-visible) [data-multikill] {
   color: #fff2cc;
@@ -1186,22 +1176,22 @@
   z-index: 15;
   display: grid;
   pointer-events: none;
-  background: var(--pov-popup);
-  padding: 8px;
-  row-gap: 5px;
-  color: #dce1ee;
-  box-shadow: var(--pov-float);
-  border-radius: var(--pov-radius);
+  background: var(--pov-sunken);
+  border-radius: 3px;
 }
 .ruler [data-round-peek] :is(time, span) {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 6px;
-  font-weight: 580;
-  font-size: 13px;
-  line-height: 21px;
+  gap: 4px;
+  font-weight: 570;
+  font-size: 12px;
+  line-height: 19px;
   color: var(--pov-ink);
+}
+.ruler [data-round-peek] svg {
+  width: 13px;
+  height: 13px;
 }
 .ruler [data-round-peek] span {
   color: var(--pov-dim);
@@ -1216,8 +1206,8 @@
 }
 .ruler [data-guide] {
   position: absolute;
-  top: 20px;
-  height: calc(var(--rail-y) - 20px);
+  top: var(--rail-y);
+  height: var(--rail-y);
   width: 1px;
   background: #dce3ff69;
   pointer-events: none;
@@ -1226,7 +1216,7 @@
 .ruler [data-hover-time] {
   white-space: nowrap;
   position: absolute;
-  top: -2px;
+  bottom: 0;
   transform: translateX(-50%);
   background: #dee6fb;
   color: #11141a;

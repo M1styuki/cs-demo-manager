@@ -69,11 +69,11 @@
   color: white;
 }
 .pov-shell select option:checked {
-  color: #d6cfff;
-  background: linear-gradient(90deg, #b5a4ff1a, transparent);
+  color: var(--pov-highlight);
+  background: var(--pov-tint);
 }
 .pov-shell select option:focus-visible {
-  outline: 1px solid #baacff9e;
+  outline: 1px solid #89e4d39e;
   outline-offset: -1px;
 }
 .pov-shell select option::checkmark {
@@ -124,7 +124,7 @@
   color: var(--pov-dim);
 }
 .pov-shell [data-event-select] option:checked time {
-  color: #d3caff;
+  color: var(--pov-accent);
 }
 .pov-shell :is([data-speed], [data-event-select]) > svg:last-of-type,
 .pov-shell summary svg {

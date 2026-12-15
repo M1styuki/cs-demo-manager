@@ -27,7 +27,7 @@ if (shouldNotarize) {
 const config = {
   appId: 'com.m1styuki.csdmpov',
   copyright: 'Copyright © 2014-present AkiVer',
-  productName: 'CS Demo Manager POV',
+  productName: 'TAKE',
   publish: {
     provider: 'github',
   },

@@ -4,6 +4,8 @@ import type { InfernoTimeline } from './types/inferno-timeline';
 import type { TimelinePosition } from './types/timeline-position';
 import type { Match } from './types/match';
 
+export const POV_APP_NAME = 'TAKE';
+
 export type Utility = 'smoke' | 'flash' | 'frag' | 'fire' | 'decoy';
 type Flight = { id: string; kind: Utility; positions: TimelinePosition[] };
 export type Activation = TimelinePosition & { id: string; kind: Utility };

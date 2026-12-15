@@ -1,8 +1,5 @@
-import { createPortal } from 'react-dom';
-import { POV_TOOLS_ID } from 'csdm/ui/shared/element-ids';
-import { Game, TeamNumber } from 'csdm/common/types/counter-strike';
-import { useSelector } from 'csdm/ui/store/use-selector';
-import { assetUrl } from './asset-url';
+import { WindowToolbar } from 'csdm/ui/title-bar/title-bar';
+import { TeamNumber } from 'csdm/common/types/counter-strike';
 import { mapTitle } from './library-model';
 import { StudioDialog, StudioIcon } from './studio-controls';
 import { PovProgress } from './progress';
@@ -69,9 +66,6 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
   const l = usePovLabel();
   const client = useWebSocketClient();
   const { timeline, cached } = session;
-  const thumbnail = useSelector(
-    (s) => s.maps.entities.find((m) => m.game === Game.CS2 && m.name === timeline.mapName)?.thumbnailFilePath,
-  );
   const [project, setProject] = useState(session.project);
   const [cut, setCut] = useState<Cut>({ start: 0, end: 0, player: project.player });
   const [edit, setEdit] = useState<string>();
@@ -185,7 +179,7 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
       </button>
     </div>
   );
-  const toolbar = document.getElementById(POV_TOOLS_ID);
+  const filename = file.split(/[\\/]/).pop() || file;
   const header = (
     <header className="pov-session flex items-center">
       <button onClick={browse} disabled={busy} className="library-toggle" title={l('openLibrary')}>
@@ -194,23 +188,12 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
       </button>
       <StudioIcon name="right" size={13} />
       <div data-demo="" className="flex min-w-0 items-center">
-        {thumbnail && (
-          <img
-            alt=""
-            src={assetUrl(thumbnail)}
-            onError={(e) => {
-              e.currentTarget.hidden = true;
-            }}
-          />
-        )}
-        <div>
-          <h1 className="truncate" title={file}>
-            {file.split(/[\\/]/).pop()}
-          </h1>
-          <span data-info="" className="truncate">
-            {mapTitle(timeline.mapName)} · {timeline.rounds.length} {l('round')} · {at(timeline.tickCount).slice(0, -4)}
-          </span>
-        </div>
+        <h1 className="truncate" title={file}>
+          {filename}
+        </h1>
+        <span data-info="" className="truncate">
+          {mapTitle(timeline.mapName)} · {timeline.rounds.length} {l('round')} · {at(timeline.tickCount).slice(0, -4)}
+        </span>
         {cached && (
           <span data-cache="" title={l('cached') + ' · ' + timeline.tickrate + ' ' + l('rate')}>
             <StudioIcon name="check" size={13} />
@@ -240,7 +223,7 @@ export function Recorder({ session, file, browsing, browse, onBusy }: Props) {
   );
   return (
     <main className="pov-recorder">
-      {toolbar ? createPortal(header, toolbar) : header}
+      <WindowToolbar title={filename}>{header}</WindowToolbar>
       <fieldset disabled={busy}>
         <EventTimeline
           busy={busy || browsing || queueOpen || help}

@@ -5,7 +5,7 @@ import { windowManager } from './window-manager';
 export function createTrayMenu() {
   return Menu.buildFromTemplate([
     {
-      label: i18n.t({ id: 'trayMenu.openApp', message: '打开集锦工作台' }),
+      label: i18n.t({ id: 'trayMenu.openApp', message: '打开 TAKE' }),
       click: async () => {
         const mainWindow = await windowManager.getOrCreateMainWindow();
         mainWindow.show();

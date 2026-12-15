@@ -1,6 +1,8 @@
 /* Each work surface uses one layer above the window material. */
 :root {
-  --title-bar-height: 58px;
+  --title-bar-height: 44px;
+  --library-gap: clamp(22px, 3vw, 54px);
+  --library-nav: clamp(194px, 18vw, 292px);
   --pov-focus: #ffe4b1;
   --pov-popup: #2b2e36;
   --pov-float: 0 5px 18px #080a1052, inset 0 0 0 1px #ffffff0e;
@@ -15,8 +17,10 @@
   --pov-edge: #e1ebff19;
   --pov-ink: #f0f2f6;
   --pov-dim: #a9b0bf;
-  --pov-accent: #c1b5ff;
-  --pov-selected: #39364c;
+  --pov-accent: #89e4d3;
+  --pov-tint: #72e7cc12;
+  --pov-highlight: #defff8;
+  --pov-selected: #264240;
   --pov-blue: #8acbff;
   --pov-gold: #ffca85;
   --pov-red: #ff948e;
@@ -66,37 +70,6 @@
 .pov-bar {
   height: var(--title-bar-height);
   align-items: center;
-  padding-left: var(--pov-pad);
-  background: var(--pov-bg);
-  box-shadow: inset 0 -1px var(--pov-edge);
-}
-.pov-logo {
-  margin-right: 12px;
-  display: grid;
-  place-items: center;
-}
-.pov-logo svg {
-  width: 25px;
-  height: 25px;
-}
-.pov-bar > strong {
-  font-size: 15px;
-  font-weight: 610;
-  letter-spacing: 0.7px;
-  white-space: nowrap;
-}
-.pov-bar > span {
-  margin: 0 12px;
-  padding-left: 12px;
-  white-space: nowrap;
-  border-left: 1px solid var(--pov-edge);
-  color: var(--pov-dim);
-  font-weight: 580;
-  font-size: 11px;
-  letter-spacing: 1.3px;
-}
-.pov-bar:has(.pov-session) > :is(strong, span) {
-  display: none;
 }
 .pov-bar > .no-drag {
   height: 100%;
@@ -109,8 +82,18 @@
   flex: 1;
   background: transparent;
 }
-.pov-bar :is(button, label, select) {
+.pov-bar :is(button, label, select, input) {
   -webkit-app-region: no-drag;
+}
+.pov-bar:has(.pov-session) {
+  box-shadow: inset 0 -1px var(--pov-line);
+}
+.pov-bar .pov-session {
+  padding-left: calc(var(--pov-pad) - 5px);
+}
+.pov-bar:not(:has(.no-drag)) {
+  padding-left: 78px;
+  padding-right: var(--pov-pad);
 }
 .pov-shell,
 .pov-start {
@@ -175,20 +158,20 @@
   padding: 0 16px;
   flex: none;
   background: var(--pov-accent);
-  color: #19162a;
+  color: #0f211f;
   font-weight: 595;
   border-radius: 4px;
 }
 .pov-shell .pov-primary:disabled {
-  background: #c0bcff12;
-  color: #9699aa;
+  background: #cbe3f40c;
+  color: #a5acb9;
   opacity: 1;
   box-shadow: none;
 }
 .pov-shell .pov-primary:hover:not(:disabled),
 .pov-start button:hover {
-  background-color: #dbd7ff;
-  color: #18152e;
+  background-color: #b4f4e8;
+  color: #0c1b19;
 }
 .pov-shell .pov-primary:focus-visible {
   outline-color: white;
@@ -542,7 +525,7 @@
   text-align: center;
   background: var(--pov-selected);
   border-radius: 8px;
-  color: #d4c8ff;
+  color: var(--pov-highlight);
 }
 [data-empty-queue] {
   display: grid;
@@ -565,7 +548,7 @@
   box-shadow: inset 0 1px var(--pov-line);
 }
 .pov-recorder li[data-editing='true'] {
-  background: linear-gradient(90deg, #c1b5ff17, transparent 85%);
+  background: var(--pov-tint);
 }
 .pov-recorder li details {
   font-size: 13px;
@@ -592,7 +575,7 @@
   font-size: 12px;
 }
 .pov-recorder [data-clip] b {
-  color: #cbbfff;
+  color: var(--pov-accent);
   font-size: 14px;
   font-weight: 610;
 }
@@ -676,27 +659,17 @@
 }
 .pov-session [data-demo] {
   gap: 10px;
-  padding-right: 24px;
+  padding-right: 34px;
   margin-right: auto;
 }
-.pov-session [data-demo] img {
-  width: 48px;
-  height: 32px;
-  object-fit: cover;
-  border-radius: 3px;
-}
-.pov-session [data-demo] > div {
-  min-width: 0;
-  display: grid;
-  line-height: 1.35;
-  gap: 1px;
-}
 .pov-session h1 {
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 590;
   letter-spacing: 0.1px;
 }
 .pov-session [data-info] {
-  font-size: 11.5px;
+  font-size: 12px;
+  flex: none;
   color: var(--pov-dim);
   font-weight: 430;
   font-variant-numeric: tabular-nums;
@@ -733,14 +706,14 @@
   position: absolute;
   z-index: 1;
   left: 9px;
-  color: #bab4dd;
+  color: var(--pov-dim);
   pointer-events: none;
 }
 .pov-shell :is([data-default-pov], [data-view]) select.pov-field {
   width: clamp(138px, 13vw, 234px);
   padding-left: 32px;
   font-weight: 570;
-  color: var(--team, #e5dfff);
+  color: var(--team, var(--pov-ink));
 }
 [data-shortcut-list] {
   padding: 6px 22px 18px;
@@ -811,7 +784,7 @@
   height: 100%;
   gap: 5px;
   border-radius: 3px;
-  color: #cdc5fa;
+  color: #b6dad7;
   background: transparent;
   position: relative;
   font-size: 12px;
@@ -826,8 +799,8 @@
   background: var(--pov-edge);
 }
 .pov-shell [data-boundary] button:hover:not(:disabled) {
-  color: #eeeaff;
-  background: #9985ff45;
+  color: var(--pov-highlight);
+  background: var(--pov-selected);
 }
 .pov-shell [data-boundary] input {
   width: clamp(94px, 7.75vw, 114px);
@@ -851,7 +824,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: #ddd6ff;
+  color: var(--pov-highlight);
   font-size: 13px;
   white-space: nowrap;
   font-weight: 580;
@@ -907,16 +880,16 @@
   box-shadow: 0 6px 25px #02081588;
 }
 .pov-recorder > [role='status'] {
-  background: #24273b;
+  background: #1c3232;
   color: var(--pov-accent);
-  border-color: #474876;
+  border-color: #345753;
   pointer-events: none;
 }
 
 @media (min-width: 1450px) and (min-height: 900px) {
   :root {
     --pov-control: 38px;
-    --title-bar-height: 62px;
+    --title-bar-height: 48px;
   }
   .pov-shell [data-cut] {
     padding-block: 12px;
@@ -927,10 +900,7 @@
     font-size: 14px;
   }
   .pov-session h1 {
-    font-size: 15px;
-  }
-  .pov-session [data-info] {
-    font-size: 12px;
+    font-size: 14px;
   }
 }
 @media (max-width: 1170px) {
@@ -968,6 +938,9 @@
   .pov-shell [data-cut] .pov-primary {
     padding: 0 12px;
   }
+  .pov-session [data-info] {
+    display: none;
+  }
   .pov-bar > .no-drag {
     margin-left: 8px;
   }
@@ -988,14 +961,11 @@
   .pov-session [data-demo] {
     padding-right: 10px;
   }
-  .pov-session [data-demo] img {
-    display: none;
-  }
 }
 @media (max-height: 730px) {
   :root {
     --pov-control: 32px;
-    --title-bar-height: 52px;
+    --title-bar-height: 42px;
   }
   .pov-shell [data-cut] {
     padding-block: 9px;
@@ -1007,7 +977,7 @@
 
 @media (max-height: 655px) {
   :root {
-    --title-bar-height: 46px;
+    --title-bar-height: 40px;
   }
   .pov-shell [data-cut] {
     padding-block: 6px;
@@ -1040,7 +1010,7 @@
   line-height: 18px;
   border-radius: 4px;
   background: #464857;
-  color: #edeaff;
+  color: var(--pov-ink);
 }
 
 .pov-shell [data-pov-progress] {

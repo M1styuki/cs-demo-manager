@@ -7,7 +7,6 @@ import { EliminationIcon, ObjectiveIcon } from './replay-glyphs';
 import {
   clusterView,
   describeEvent,
-  hasMultiKillRound,
   laneMarkers,
   roundResult,
   roundWinner,
@@ -332,9 +331,8 @@ export function TimeRuler({
   const labels = useMemo(() => timeScale(lo, hi, rate, width), [lo, hi, rate, width]);
   const counts = useMemo(() => roundScores(items, cut.player), [items, cut.player]);
   const layout = useMemo(() => laneMarkers(items, lo, hi, width, cut.player), [items, lo, hi, width, cut.player]);
-  const hasMultiKill = useMemo(() => hasMultiKillRound(timeline), [timeline]);
-  const roundHeight = 22;
-  const labelHeight = roundHeight + (hasMultiKill ? 19 : 2);
+  // Reserve the preview row even when no player has a multi-kill.
+  const labelHeight = 41;
   const { compact, railY, height } = layout;
   const sections = useMemo(() => roundSections(timeline, lo, hi, width), [timeline, lo, hi, width]);
   const tracks = Math.max(1, ...sections.map((s) => s.row + 1));
@@ -358,8 +356,9 @@ export function TimeRuler({
   const previewRound = hover === undefined ? undefined : roundIndex(timeline, hover);
   const peek = busy ? undefined : sections.find((s) => s.i === pointedRound);
   const highlights = peek && counts.get(peek.round.number)?.events;
-  const peekColumns = Math.min(4, highlights?.length || 2);
-  const peekWidth = 16 + 72 * peekColumns;
+  const peekColumns = Math.min(Math.max(1, Math.floor(width / 68)), highlights?.length || 2);
+  const peekWidth = peekColumns * 68;
+  const peekLeft = peek ? Math.max(0, Math.min(width - peekWidth, peek.center - peekWidth / 2)) : 0;
   const recent = list.findLast((e) => e.tick <= tick);
   const focus = highlighted ?? recent;
   const profile = timeline.players.find((p) => p.steamId === cut.player);
@@ -599,9 +598,8 @@ export function TimeRuler({
         data-compact={compact}
         style={
           {
-            height: height + tracks * labelHeight,
             '--rail-y': railY + 'px',
-            '--round-height': roundHeight + 'px',
+            '--label-height': labelHeight + 'px',
           } as React.CSSProperties
         }
         onPointerDownCapture={view.stop}
@@ -619,180 +617,188 @@ export function TimeRuler({
         role="group"
         aria-label={l('clock')}
       >
-        <div className="time-labels" aria-hidden="true">
-          {labels.map(({ tick: value, label }) => {
-            const edge = ((value - lo) * width) / (hi - lo);
-            const align = edge < 26 ? 'start' : width - edge < 26 ? 'end' : undefined;
-            // Hide the entire timestamp if the preview covers any part of it.
-            const clear = !popup || Math.abs(popup.left - edge) > popupMargin + label.length * (align ? 8 : 4);
+        <div data-round-header="" style={{ height: tracks * labelHeight }}>
+          {sections.map(({ i, round: r, center, labelStart, labelEnd, row }) => {
+            const result = results[i];
+            const kills = counts.get(r.number)?.kills ?? 0;
             return (
-              <i key={value} style={{ left: pct(value) }} data-major={!!label}>
-                {label && clear && <time data-align={align}>{label}</time>}
-              </i>
+              <button
+                key={r.number}
+                data-round-label=""
+                data-roomy={labelEnd - labelStart > 115}
+                data-narrow={labelEnd - labelStart < 20}
+                data-result={result}
+                tabIndex={tabRound?.i === i ? 0 : -1}
+                aria-describedby={peek?.i === i ? peekId : undefined}
+                onFocus={(e) => {
+                  setFocusedRound(i);
+                  if (e.currentTarget.matches(':focus-visible')) pointRound(i);
+                }}
+                onBlur={() => {
+                  setFocusedRound(undefined);
+                  pointRound((prev) => (prev === i ? undefined : prev));
+                }}
+                onPointerEnter={() => {
+                  setHover(undefined);
+                  pointRound(i);
+                }}
+                onPointerLeave={() => pointRound(undefined)}
+                data-pointed={(pointedRound ?? previewRound) === i}
+                aria-current={index === i}
+                style={{
+                  left: labelStart,
+                  width: labelEnd - labelStart,
+                  top: row * labelHeight,
+                }}
+                aria-label={[describeRound(i), kills >= 3 && kills + ' ' + l('kills')].filter(Boolean).join(' · ')}
+                onClick={() => goRound(i, true)}
+              >
+                {r.number}
+                {kills >= 3 && (
+                  <span
+                    data-multikill={kills}
+                    aria-hidden="true"
+                    hidden={peek?.row === row && center >= peekLeft - 12 && center <= peekLeft + peekWidth + 12}
+                  >
+                    {kills}
+                    <EliminationIcon size={12} />
+                  </span>
+                )}
+              </button>
             );
           })}
-        </div>
-        {sections.map(({ round: r, start, end, i }) => (
-          <i
-            key={r.number}
-            data-grid=""
-            data-winner={results[i] === 'unknown' ? undefined : winners[i]}
-            aria-hidden="true"
-            data-active={index === i}
-            data-result={results[i]}
-            data-pointed={(pointedRound ?? previewRound) === i}
-            style={{ left: start, width: end - start }}
-          />
-        ))}
-        <div data-line="">
-          <div data-played="" style={{ width: pct(Math.min(hi, Math.max(lo, tick))) }} />
-          {sections.map(({ round: r, start, end }) => {
-            const frozen = Math.max(start, Math.min(end, ((r.freezetimeEndTick - lo) * width) / (hi - lo)));
-            const post = Math.max(start, Math.min(end, ((r.endTick - lo) * width) / (hi - lo)));
-            return (
-              end - start >= 130 && (
-                <React.Fragment key={r.number}>
-                  {frozen > start && <div className="freeze" style={{ left: start, width: frozen - start }} />}
-                  {post < end && <div className="post" style={{ left: post, width: end - post }} />}
-                </React.Fragment>
-              )
-            );
-          })}
-          {visibleEnd > visibleStart && (
-            <div className="span" style={{ left: pct(visibleStart), width: pct(lo + visibleEnd - visibleStart) }} />
+          {peek && (
+            <div
+              role="tooltip"
+              id={peekId}
+              data-round-peek=""
+              style={{
+                width: peekWidth,
+                gridTemplateColumns: 'repeat(' + peekColumns + ', 1fr)',
+                left: peekLeft,
+                top: peek.row * labelHeight,
+              }}
+            >
+              {highlights?.length
+                ? highlights.map(({ tick: stamp, death }, n) => (
+                    <time
+                      key={n}
+                      data-kind={death ? 'death' : 'kill'}
+                      aria-label={l(death ? 'died' : 'kill') + ' ' + at(stamp)}
+                    >
+                      <EliminationIcon death={death} size={15} />
+                      {at(stamp).slice(0, -4)}
+                    </time>
+                  ))
+                : [false, true].map((death) => (
+                    <span key={String(death)} aria-label={'0 ' + l(death ? 'deaths' : 'kills')}>
+                      <EliminationIcon death={death} size={15} />0
+                    </span>
+                  ))}
+            </div>
           )}
         </div>
-        {(['start', 'end'] as const).map(
-          (edge) =>
-            (cut.end > cut.start || cut[edge] > 0) &&
-            cut[edge] >= lo &&
-            cut[edge] <= hi && (
-              <i
-                key={edge}
-                data-edge={edge}
-                style={{ left: pct(cut[edge]) }}
-                title={l(edge === 'start' ? 'in' : 'out') + ' · ' + at(cut[edge])}
-              />
-            ),
-        )}
-        <TimelinePins
-          layout={layout}
-          player={cut.player}
-          rate={rate}
-          width={width}
-          focus={focus}
-          expand={expand}
-          inspect={inspect}
-          seek={seek}
-        />
-        {sections.map(({ i, round: r, labelStart, labelEnd, row }) => {
-          const result = results[i];
-          const kills = counts.get(r.number)?.kills ?? 0;
-          return (
-            <button
-              data-round-label=""
-              data-roomy={labelEnd - labelStart > 115}
-              data-result={result}
-              tabIndex={tabRound?.i === i ? 0 : -1}
-              key={r.number}
-              aria-describedby={peek?.i === i ? peekId : undefined}
-              onFocus={(e) => {
-                setFocusedRound(i);
-                if (e.currentTarget.matches(':focus-visible')) pointRound(i);
-              }}
-              onBlur={() => {
-                setFocusedRound(undefined);
-                pointRound((prev) => (prev === i ? undefined : prev));
-              }}
-              onPointerEnter={() => {
-                setHover(undefined);
-                pointRound(i);
-              }}
-              onPointerLeave={() => pointRound(undefined)}
-              data-pointed={(pointedRound ?? previewRound) === i}
-              aria-current={index === i}
-              style={{
-                left: labelStart,
-                width: labelEnd - labelStart,
-                top: height + row * labelHeight,
-              }}
-              aria-label={[describeRound(i), kills >= 3 && kills + ' ' + l('kills')].filter(Boolean).join(' · ')}
-              onClick={() => goRound(i, true)}
-            >
-              {labelEnd - labelStart > 75 && result !== 'unknown' && (
-                <StudioIcon name={result === 'won' ? 'check' : 'close'} size={14} />
-              )}
-              {r.number}
-              {kills >= 3 && (
-                <span data-multikill={kills} aria-hidden="true">
-                  {kills}
-                  <EliminationIcon size={12} />
-                </span>
-              )}
-            </button>
-          );
-        })}
-        {inView && (
-          <div
-            className="playhead"
-            data-scrub=""
-            style={{ left: pct(tick) }}
-            role="slider"
-            tabIndex={busy ? -1 : 0}
-            aria-label={l('clock')}
-            aria-valuemin={0}
-            aria-valuemax={total}
-            aria-valuenow={tick}
-            aria-valuetext={at(tick)}
-            onKeyDown={(e) => {
-              if (busy) return;
-              if (e.key === 'Home' || e.key === 'End' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-                e.preventDefault();
-                if (e.key === 'Home' || e.key === 'End') seek(e.key === 'Home' ? Math.ceil(lo) : Math.floor(hi));
-                else seek(tick + (e.key === 'ArrowUp' ? 1 : -1));
-              }
-            }}
-          />
-        )}
-        {peek && (
-          <div
-            role="tooltip"
-            id={peekId}
-            data-round-peek=""
-            style={{
-              width: peekWidth,
-              gridTemplateColumns: 'repeat(' + peekColumns + ', 1fr)',
-              left: Math.min(width - peekWidth, Math.max(0, (peek.labelStart + peek.labelEnd - peekWidth) / 2)),
-              bottom: (tracks - peek.row) * labelHeight + 5,
-            }}
-          >
-            {highlights?.length
-              ? highlights.map(({ tick: stamp, death }, n) => (
-                  <time
-                    key={n}
-                    data-kind={death ? 'death' : 'kill'}
-                    aria-label={l(death ? 'died' : 'kill') + ' ' + at(stamp)}
-                  >
-                    <EliminationIcon death={death} size={15} />
-                    {at(stamp).slice(0, -4)}
-                  </time>
-                ))
-              : [false, true].map((death) => (
-                  <span key={String(death)} aria-label={'0 ' + l(death ? 'deaths' : 'kills')}>
-                    <EliminationIcon death={death} size={15} />0
-                  </span>
-                ))}
+        <div data-track="" style={{ height }}>
+          <div className="time-labels" aria-hidden="true">
+            {labels.map(({ tick: value, label }) => {
+              const edge = ((value - lo) * width) / (hi - lo);
+              const align = edge < 26 ? 'start' : width - edge < 26 ? 'end' : undefined;
+              // Hide the entire timestamp if the preview covers any part of it.
+              const clear = !popup || Math.abs(popup.left - edge) > popupMargin + label.length * (align ? 8 : 4);
+              return (
+                <i key={value} style={{ left: pct(value) }} data-major={!!label}>
+                  {label && clear && <time data-align={align}>{label}</time>}
+                </i>
+              );
+            })}
           </div>
-        )}
-        {!peek && popup && (
-          <>
-            <i data-guide="" aria-hidden="true" style={{ left: pct(popup.tick) }} />
-            <time data-hover-time="" style={{ left: popup.left }}>
-              {popup.round && <span>{roundName(popup.round.number, l)}</span>}
-              {at(popup.tick)}
-            </time>
-          </>
-        )}
+          {sections.map(({ round: r, start, end, i }) => (
+            <i
+              key={r.number}
+              data-grid=""
+              data-winner={results[i] === 'unknown' ? undefined : winners[i]}
+              aria-hidden="true"
+              data-active={index === i}
+              data-result={results[i]}
+              data-pointed={(pointedRound ?? previewRound) === i}
+              style={{ left: start, width: end - start }}
+            >
+              <span data-result-bar="" />
+            </i>
+          ))}
+          <div data-line="">
+            <div data-played="" style={{ width: pct(Math.min(hi, Math.max(lo, tick))) }} />
+            {sections.map(({ round: r, start, end }) => {
+              const frozen = Math.max(start, Math.min(end, ((r.freezetimeEndTick - lo) * width) / (hi - lo)));
+              const post = Math.max(start, Math.min(end, ((r.endTick - lo) * width) / (hi - lo)));
+              return (
+                end - start >= 130 && (
+                  <React.Fragment key={r.number}>
+                    {frozen > start && <div className="freeze" style={{ left: start, width: frozen - start }} />}
+                    {post < end && <div className="post" style={{ left: post, width: end - post }} />}
+                  </React.Fragment>
+                )
+              );
+            })}
+            {visibleEnd > visibleStart && (
+              <div className="span" style={{ left: pct(visibleStart), width: pct(lo + visibleEnd - visibleStart) }} />
+            )}
+          </div>
+          {(['start', 'end'] as const).map(
+            (edge) =>
+              (cut.end > cut.start || cut[edge] > 0) &&
+              cut[edge] >= lo &&
+              cut[edge] <= hi && (
+                <i
+                  key={edge}
+                  data-edge={edge}
+                  style={{ left: pct(cut[edge]) }}
+                  title={l(edge === 'start' ? 'in' : 'out') + ' · ' + at(cut[edge])}
+                />
+              ),
+          )}
+          <TimelinePins
+            layout={layout}
+            player={cut.player}
+            rate={rate}
+            width={width}
+            focus={focus}
+            expand={expand}
+            inspect={inspect}
+            seek={seek}
+          />
+          {inView && (
+            <div
+              className="playhead"
+              data-scrub=""
+              style={{ left: pct(tick) }}
+              role="slider"
+              tabIndex={busy ? -1 : 0}
+              aria-label={l('clock')}
+              aria-valuemin={0}
+              aria-valuemax={total}
+              aria-valuenow={tick}
+              aria-valuetext={at(tick)}
+              onKeyDown={(e) => {
+                if (busy) return;
+                if (e.key === 'Home' || e.key === 'End' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  if (e.key === 'Home' || e.key === 'End') seek(e.key === 'Home' ? Math.ceil(lo) : Math.floor(hi));
+                  else seek(tick + (e.key === 'ArrowUp' ? 1 : -1));
+                }
+              }}
+            />
+          )}
+          {!peek && popup && (
+            <>
+              <i data-guide="" aria-hidden="true" style={{ left: pct(popup.tick) }} />
+              <time data-hover-time="" style={{ left: popup.left }}>
+                {popup.round && <span>{roundName(popup.round.number, l)}</span>}
+                {at(popup.tick)}
+              </time>
+            </>
+          )}
+        </div>
       </div>
       {chooseRound && (
         <StudioDialog icon="grid" title={l('roundPicker')} close={() => setChooseRound(false)}>

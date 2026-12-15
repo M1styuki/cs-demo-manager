@@ -16,7 +16,6 @@ import {
   linearZoom,
   selectionView,
   roundScores,
-  hasMultiKillRound,
   timeScale,
   viewBounds,
   roundIndex,
@@ -87,14 +86,12 @@ describe('POV replay', () => {
     expect(score.get(2)?.events).toEqual([{ tick: 39, death: false }]);
     expect(roundScores(mine, 'other').size).toBe(0);
   });
-  it('reserves space for any selectable player’s triple kill, including when watching an opponent', () => {
-    const players = ['1', '2'].map((steamId) => ({ steamId, name: steamId }));
+  it('counts multi-kills by player and round even when watching an opponent', () => {
     const events = [item(1), item(2), { ...item(3), roundNumber: 2 }, { ...item(4), player: '2', victim: '1' }];
-    expect(hasMultiKillRound({ events, players })).toBe(false);
+    expect(roundScores(events, '1').get(1)?.kills).toBe(2);
     events.push(item(5));
-    expect(hasMultiKillRound({ events, players })).toBe(true);
+    expect(roundScores(events, '1').get(1)?.kills).toBe(3);
     expect(roundScores(events, '2').get(1)?.kills).toBe(1);
-    expect(hasMultiKillRound({ events, players: [players[1]] })).toBe(false);
   });
   it('keeps the playhead in the match without clipping the view on a round boundary', () => {
     expect(roundIndex(timeline, 999)).toBe(0);
@@ -343,6 +340,45 @@ describe('POV replay', () => {
 
     expect(part[0].start).toBe(0);
     expect(part.at(-1)?.end).toBe(1180);
+  });
+
+  it('keeps the number over its own interval after a run of short rounds', () => {
+    const durations = [
+      17, 15, 19, 14, 26, 32, 20, 29, 20, 21, 36, 25, 19, 13, 19, 31, 14, 18, 25, 22, 16, 31, 31, 35, 25, 31, 12, 22,
+      15, 18, 26, 28, 30, 28, 30,
+    ];
+    let tickCount = 0;
+    const rounds = durations.map((duration, i) => {
+      const startTick = tickCount;
+      tickCount += duration * 100;
+      return { ...timeline.rounds[0], number: i + 1, startTick };
+    });
+    for (const width of [813, 903, 1052, 1188, 1890]) {
+      const labels = roundSections({ ...timeline, tickCount, rounds }, 0, tickCount, width);
+      expect(labels).toHaveLength(rounds.length);
+      for (const [i, label] of labels.entries()) {
+        expect(label.row).toBe(0);
+        expect(label.start).toBeCloseTo((rounds[i].startTick * width) / tickCount);
+        expect(label.end).toBeCloseTo(((rounds[i + 1]?.startTick ?? tickCount) * width) / tickCount);
+        expect(Math.abs(label.center - (label.start + label.end) / 2)).toBeLessThan(2);
+        expect(label.labelEnd - label.labelStart).toBeGreaterThanOrEqual(16.99);
+        expect(label.labelStart).toBeCloseTo(labels[i - 1]?.labelEnd ?? 0);
+      }
+    }
+  });
+
+  it('keeps a single row while panning a clipped round past a short round', () => {
+    const rounds = [0, 1000, 1140, 2800, 9000, 9140].map((startTick, i) => ({
+      ...timeline.rounds[0],
+      number: i + 1,
+      startTick,
+    }));
+    for (const lo of [0, 900, 998, 999, 1000, 1001, 1141, 1300, 1999]) {
+      const labels = roundSections({ ...timeline, rounds, tickCount: 10000 }, lo, lo + 8000, 813);
+      expect(labels.every(({ row }) => row === 0)).toBe(true);
+      expect(labels[0].start).toBe(0);
+      expect(labels.at(-1)?.end).toBe(813);
+    }
   });
 
   it('frames a round with its neighbours on the same continuous rail', () => {

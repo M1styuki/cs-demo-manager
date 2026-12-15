@@ -169,9 +169,25 @@ export function roundSections(timeline: Timeline, lo: number, hi: number, width:
     })
     .filter((s) => s.end > s.start);
   if (!visible.length) return visible;
-  const rows = Math.max(1, Math.ceil((visible.length * 21) / Math.max(1, width)));
+  // A pair of very short rounds may share less space than a single two-digit
+  // label. Stagger only the numbers when the adjacent labels cannot both fit.
+  const minLabel = 17;
+  // Clipping an otherwise wide round at the viewport edge must not move
+  // the entire header while the user pans or zooms.
+  const minSpan = (minLabel * (hi - lo)) / Math.max(1, width);
+  const compressedPair = visible.some(({ i }, index) => {
+    if (index === 0) return false;
+    const start = i === 1 ? 0 : rounds[i - 1].startTick;
+    return (rounds[i + 1]?.startTick ?? tickCount) - start < minSpan;
+  });
+  const rows =
+    !compressedPair && visible.length * minLabel <= width
+      ? 1
+      : Math.max(2, Math.ceil(visible.length / Math.max(1, Math.floor(width / 21))));
   if (rows === 1) {
-    const gap = Math.min(width / visible.length, Math.max(23, Math.min(34, (width * 0.72) / visible.length)));
+    // Keep spare width for long rounds. An almost uniform minimum forces
+    // numbers into the next round when several short rounds occur in a row.
+    const gap = Math.max(minLabel, Math.min(21, (width * 0.72) / visible.length));
     const breaks = visible.slice(1).map((s) => ({ anchor: s.start - gap / 2, center: 0 }));
     fitRow(breaks, width - gap, gap);
     for (const [i, s] of visible.entries()) {
@@ -204,12 +220,6 @@ function isPlayerKill(item: ReplayEvent, player: string) {
     item.victim !== player &&
     (!item.side || !item.victimSide || item.side !== item.victimSide)
   );
-}
-
-// Reserve the badge row once for the whole match so changing the clip POV
-// never moves the rail, even if that player has no multi-kills.
-export function hasMultiKillRound({ events, players }: Pick<Timeline, 'events' | 'players'>) {
-  return players.some(({ steamId }) => [...roundScores(events, steamId).values()].some(({ kills }) => kills >= 3));
 }
 
 export function roundScores(items: ReplayEvent[], player: string) {
@@ -317,7 +327,7 @@ export function laneMarkers(items: Item[], lo: number, hi: number, width: number
     }
     previous[marker.lane] = marker;
   }
-  return { markers, size, compact, railY: 55, height: 89 };
+  return { markers, size, compact, railY: 35, height: 92 };
 }
 
 // A grouped click seeks to its first kill and expands the smallest interval

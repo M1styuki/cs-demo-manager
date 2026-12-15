@@ -2,6 +2,7 @@ import React, { useEffect, useEffectEvent, useMemo, useRef, useState } from 'rea
 import { RendererClientMessageName as Message } from 'csdm/server/messages/renderer-client-message-name';
 import {
   formatTime,
+  POV_APP_NAME,
   type LibraryDemo,
   type LibraryRequest,
   type LibraryResult,
@@ -26,6 +27,8 @@ import { assetUrl } from './asset-url';
 import { PovProgress } from './progress';
 import { FilmStrip } from './film-strip';
 import { Recorder } from './recorder';
+import { WindowToolbar } from 'csdm/ui/title-bar/title-bar';
+import takeMark from 'csdm/ui/icons/take.svg?url';
 import { usePovLabel } from './use-pov-label';
 
 import {
@@ -297,40 +300,49 @@ export function Library() {
   );
   const heading = filter.map ? mapTitle(filter.map) : filter.folder ? folderName(filter.folder) : l('allDemos');
   const cards = grid && !selected;
-  const library = (
-    <section data-browser="" aria-label={l('library')}>
-      <header>
-        {!selected && (
+  const toolbar = (
+    <header data-library-tools="">
+      {!selected && (
+        <>
+          <div data-brand="">
+            <img width={24} height={24} alt="" src={takeMark} />
+            <strong>{POV_APP_NAME}</strong>
+          </div>
           <h1 className="flex min-w-0 items-center gap-12">
             <span className="truncate" title={filter.folder ?? filter.map}>
               {heading}
             </span>
             <span className="pov-count">{visible.length}</span>
           </h1>
-        )}
-        <label className="pov-search">
-          <StudioIcon name="search" size={17} />
-          <input
-            ref={search}
-            type="search"
-            placeholder={l('search')}
-            aria-label={l('search')}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          {!query && <kbd>{l(window.csdm.isMac ? 'findMac' : 'findKey')}</kbd>}
-        </label>
-        <button
-          className="pov-refresh"
-          aria-label={l('refresh')}
-          data-tip={l('refresh')}
-          disabled={locked || scanningNow}
-          onClick={refresh}
-        >
-          <StudioIcon name="refresh" size={17} />
-        </button>
-        {resetLibrary}
-      </header>
+        </>
+      )}
+      <label className="pov-search">
+        <StudioIcon name="search" size={17} />
+        <input
+          ref={search}
+          type="search"
+          placeholder={l('search')}
+          aria-label={l('search')}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        {!query && <kbd>{l(window.csdm.isMac ? 'findMac' : 'findKey')}</kbd>}
+      </label>
+      <button
+        className="pov-refresh"
+        aria-label={l('refresh')}
+        data-tip={l('refresh')}
+        disabled={locked || scanningNow}
+        onClick={refresh}
+      >
+        <StudioIcon name="refresh" size={17} />
+      </button>
+      {resetLibrary}
+    </header>
+  );
+  const library = (
+    <section data-browser="" aria-label={l('library')}>
+      {selected ? toolbar : <WindowToolbar title={heading}>{toolbar}</WindowToolbar>}
       <div data-scan="">
         {scanningNow && (
           <progress

@@ -1,4 +1,5 @@
 import { Tray } from 'electron';
+import { POV_APP_NAME } from 'csdm/common/pov';
 import { getWindowsIconPath } from './get-windows-icon-path';
 import path from 'node:path';
 import { createTrayMenu } from './create-tray-menu';
@@ -21,7 +22,7 @@ export function createTray() {
 
   const contextMenu = createTrayMenu();
   tray.setContextMenu(contextMenu);
-  tray.setToolTip('集锦工作台 · CS2 POV');
+  tray.setToolTip(POV_APP_NAME);
 
   return tray;
 }

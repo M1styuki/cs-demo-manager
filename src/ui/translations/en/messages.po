@@ -1450,12 +1450,12 @@ msgid "正在解析回合与玩家轨迹…"
 msgstr "正在解析回合与玩家轨迹…"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "Unable to start"
-msgstr "Unable to start"
+msgid "应用加载失败"
+msgstr "应用加载失败"
 
 #: src/ui/pov/use-pov-label.ts
-msgid "工作台加载失败"
-msgstr "工作台加载失败"
+msgid "Unable to start"
+msgstr "Unable to start"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Add demo folder"
@@ -1552,14 +1552,6 @@ msgstr "Scan for CS2 demos"
 #: src/ui/pov/use-pov-label.ts
 msgid "选择存放 .dem 文件的目录，自动扫描其中的 CS2 录像。"
 msgstr "选择存放 .dem 文件的目录，自动扫描其中的 CS2 录像。"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "Highlight studio"
-msgstr "Highlight studio"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "集锦工作台"
-msgstr "集锦工作台"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Output"
@@ -2120,10 +2112,6 @@ msgstr "Recovery is waiting for CS2 and FFmpeg to close."
 #: src/ui/pov/use-pov-label.ts
 msgid "请关闭 CS2 并等待编码结束后重新打开此 Demo。"
 msgstr "请关闭 CS2 并等待编码结束后重新打开此 Demo。"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "CS2 · POV"
-msgstr "CS2 · POV"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "Hz"

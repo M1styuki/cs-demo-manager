@@ -16,8 +16,8 @@ export function FilmStrip() {
           <stop offset="1" stopColor="#ffb085" stopOpacity="0" />
         </radialGradient>
         <linearGradient id="dusk-frame" x2=".85" y2="1">
-          <stop stopColor="#ded8ff" />
-          <stop offset="1" stopColor="#9883fc" />
+          <stop stopColor="#d4f8f3" />
+          <stop offset="1" stopColor="#59cbb7" />
         </linearGradient>
         <clipPath id="reel">
           <rect x="15" y="39" width="126" height="94" rx="7" />
@@ -58,15 +58,15 @@ export function FilmStrip() {
         <path d="M12 29h130v114H12zm326 0h130v114H338z" fill="#1b1b33" fillOpacity=".52" />
       </g>
       <rect x="149" y="28" width="182" height="116" rx="11" stroke="url(#dusk-frame)" strokeWidth="2" />
-      <path d="M149 78v16m182-16v16" stroke="#e9e6ff" strokeWidth="4" strokeLinecap="round" />
+      <path d="M149 78v16m182-16v16" stroke="#e3fffa" strokeWidth="4" strokeLinecap="round" />
       <circle cx="240" cy="86" r="20" fill="#171830" fillOpacity=".72" stroke="#ffffff8a" />
       <path d="m235 78 13 8-13 8Z" fill="white" />
-      <g stroke="#9f91d9" opacity=".65">
+      <g stroke="#95b1bd" opacity=".65">
         {Array.from({ length: 57 }, (_, i) => (
           <path key={i} d={'M' + (16 + 8 * i) + ' 158v' + (i % 4 === 0 ? 8 : 4)} />
         ))}
       </g>
-      <path d="M213 154h54" stroke="#baacff" strokeWidth="2" strokeLinecap="round" />
+      <path d="M213 154h54" stroke="var(--pov-accent)" strokeWidth="2" strokeLinecap="round" />
     </svg>
   );
 }

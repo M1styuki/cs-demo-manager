@@ -6,7 +6,7 @@ export function ErrorBoundary() {
   const error = useRouteError();
   return (
     <div className="pov-start" role="alert">
-      <strong>工作台加载失败</strong>
+      <strong>应用加载失败</strong>
       <button onClick={() => window.location.reload()}>重新加载</button>
       <details>
         <summary>技术详情</summary>
