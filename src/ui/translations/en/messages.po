@@ -686,6 +686,38 @@ msgid "本段视角的回合胜负"
 msgstr "本段视角的回合胜负"
 
 #: src/ui/pov/use-pov-label.ts
+msgid "CT victory"
+msgstr "CT victory"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "防守方获胜"
+msgstr "防守方获胜"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "T victory"
+msgstr "T victory"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "进攻方获胜"
+msgstr "进攻方获胜"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Selected player won"
+msgstr "Selected player won"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "当前玩家获胜"
+msgstr "当前玩家获胜"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "Selected player lost"
+msgstr "Selected player lost"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "当前玩家落败"
+msgstr "当前玩家落败"
+
+#: src/ui/pov/use-pov-label.ts
 msgid "Timeline range"
 msgstr "Timeline range"
 

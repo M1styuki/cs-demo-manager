@@ -82,13 +82,16 @@ export function roundView(timeline: Timeline, index: number) {
   };
 }
 
+// The winning side belongs to the round. Its emblem stays the same when
+// the viewer switches POV, even when that player's side is unavailable.
+export function roundWinner(round: Timeline['rounds'][number]) {
+  if (round.winnerSide === TeamNumber.CT) return 'ct';
+  if (round.winnerSide === TeamNumber.T) return 't';
+}
+
 export function roundResult(round: Timeline['rounds'][number], player: string) {
   const side = round.playerSides?.[player];
-  if (
-    (side !== TeamNumber.CT && side !== TeamNumber.T) ||
-    (round.winnerSide !== TeamNumber.CT && round.winnerSide !== TeamNumber.T)
-  )
-    return 'unknown';
+  if ((side !== TeamNumber.CT && side !== TeamNumber.T) || !roundWinner(round)) return 'unknown';
   return side === round.winnerSide ? 'won' : 'lost';
 }
 

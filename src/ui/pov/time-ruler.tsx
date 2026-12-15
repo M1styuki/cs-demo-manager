@@ -9,6 +9,7 @@ import {
   describeEvent,
   laneMarkers,
   roundResult,
+  roundWinner,
   roundView,
   selectionView,
   roundScores,
@@ -328,11 +329,25 @@ export function TimeRuler({
   const labels = useMemo(() => timeScale(lo, hi, rate, width), [lo, hi, rate, width]);
   const counts = useMemo(() => roundScores(items, cut.player), [items, cut.player]);
   const layout = useMemo(() => laneMarkers(items, lo, hi, width, cut.player), [items, lo, hi, width, cut.player]);
-  const labelHeight = useMemo(() => ([...counts.values()].some(({ kills }) => kills >= 3) ? 41 : 24), [counts]);
+  const hasMultiKill = useMemo(() => [...counts.values()].some(({ kills }) => kills >= 3), [counts]);
+  const roundHeight = 36;
+  const labelHeight = roundHeight + (hasMultiKill ? 19 : 2);
   const { compact, railY, height } = layout;
   const sections = useMemo(() => roundSections(timeline, lo, hi, width), [timeline, lo, hi, width]);
   const tracks = Math.max(1, ...sections.map((s) => s.row + 1));
   const results = useMemo(() => rounds.map((r) => roundResult(r, cut.player)), [rounds, cut.player]);
+  const winners = useMemo(() => rounds.map(roundWinner), [rounds]);
+  const describeRound = (i: number) => {
+    const result = results[i];
+    const winner = winners[i];
+    return [
+      roundName(rounds[i].number, l),
+      winner && l(winner === 'ct' ? 'ctWin' : 'tWin'),
+      result !== 'unknown' && l(result === 'won' ? 'povWon' : 'povLost'),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  };
   const scores = useMemo(
     () => ({ won: results.filter((r) => r === 'won').length, lost: results.filter((r) => r === 'lost').length }),
     [results],
@@ -584,6 +599,7 @@ export function TimeRuler({
             height: height + tracks * labelHeight,
             '--rail-y': railY + 'px',
             '--labels-h': tracks * labelHeight + 'px',
+            '--round-height': roundHeight + 'px',
           } as React.CSSProperties
         }
         onPointerDownCapture={view.stop}
@@ -618,6 +634,7 @@ export function TimeRuler({
           <i
             key={r.number}
             data-grid=""
+            aria-hidden="true"
             data-active={index === i}
             data-result={results[i]}
             data-pointed={(pointedRound ?? previewRound) === i}
@@ -672,6 +689,7 @@ export function TimeRuler({
           return (
             <button
               data-round-label=""
+              data-winner={winners[i]}
               data-roomy={labelEnd - labelStart > 115}
               data-result={result}
               tabIndex={tabRound?.i === i ? 0 : -1}
@@ -697,13 +715,7 @@ export function TimeRuler({
                 width: Math.max(1, labelEnd - labelStart - gap),
                 top: height + row * labelHeight,
               }}
-              aria-label={[
-                roundName(r.number, l),
-                result !== 'unknown' && l(result),
-                kills >= 3 && kills + ' ' + l('kills'),
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+              aria-label={[describeRound(i), kills >= 3 && kills + ' ' + l('kills')].filter(Boolean).join(' · ')}
               onClick={() => goRound(i, true)}
             >
               {labelEnd - labelStart > 75 && result !== 'unknown' && (
@@ -798,15 +810,14 @@ export function TimeRuler({
               return (
                 <button
                   data-multi={kills >= 3}
+                  data-winner={winners[i]}
                   data-result={results[i]}
-                  aria-label={[roundName(r.number, l), kills + ' ' + l('kills'), deaths + ' ' + l('deaths')].join(
-                    ' · ',
-                  )}
+                  aria-label={[describeRound(i), kills + ' ' + l('kills'), deaths + ' ' + l('deaths')].join(' · ')}
                   key={r.number}
                   ref={i === index ? currentRound : undefined}
                   aria-current={i === index}
                   onClick={() => goRound(i)}
-                  title={roundName(r.number, l) + ' · ' + at(r.startTick) + ' – ' + at(r.endTick)}
+                  title={describeRound(i) + ' · ' + at(r.startTick) + ' – ' + at(r.endTick)}
                 >
                   <strong>
                     {results[i] !== 'unknown' && (

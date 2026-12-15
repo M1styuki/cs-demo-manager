@@ -22,6 +22,7 @@ import {
   roundSections,
   roundView,
   roundResult,
+  roundWinner,
   placeNames,
   placeBadges,
   type Item,
@@ -372,6 +373,16 @@ describe('POV replay', () => {
     expect(roundResult({ ...first, playerSides: { a: TeamNumber.T } }, 'a')).toBe('lost');
     expect(roundResult(first, 'c')).toBe('unknown');
     expect(roundResult({ ...first, winnerSide: TeamNumber.UNASSIGNED }, 'a')).toBe('unknown');
+  });
+
+  it('keeps the winning emblem independent from the selected player and the side swap', () => {
+    const first = { ...timeline.rounds[0], playerSides: { a: TeamNumber.CT } };
+    const swapped = { ...first, number: 13, playerSides: { a: TeamNumber.T } };
+    const overtime = { ...swapped, number: 25, winnerSide: TeamNumber.T };
+    expect([first, swapped, overtime].map(roundWinner)).toEqual(['ct', 'ct', 't']);
+    expect([first, swapped, overtime].map((r) => roundResult(r, 'a'))).toEqual(['won', 'lost', 'won']);
+    expect(roundWinner({ ...overtime, playerSides: undefined })).toBe('t');
+    expect(roundWinner({ ...first, winnerSide: TeamNumber.UNASSIGNED })).toBeUndefined();
   });
 
   it('uses readable time increments and can see the whole match', () => {

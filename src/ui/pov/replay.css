@@ -714,16 +714,28 @@
   height: 18px;
 }
 .pov-shell [data-result='won'] {
-  --result: #77debd;
-  --wash: #46c694;
+  --result: #62e898;
+  --round-fill: #20bc65;
+  --round-current: #56ea8a;
+  --round-ink: #041c0d;
 }
 .pov-shell [data-result='lost'] {
-  --result: #ffaba0;
-  --wash: #ff776d;
+  --result: #ff9397;
+  --round-fill: #ad202c;
+  --round-current: #d92532;
+  --round-ink: #fff;
 }
 .pov-shell [data-result='unknown'] {
   --result: var(--pov-dim);
-  --wash: #acaec2;
+  --round-fill: #454957;
+  --round-current: #5d6270;
+  --round-ink: #f0f2f6;
+}
+.pov-shell [data-winner='ct'] {
+  --winner-icon: url('../icons/counter-terrorist-icon.svg');
+}
+.pov-shell [data-winner='t'] {
+  --winner-icon: url('../icons/terrorist-icon.svg');
 }
 .round-nav [data-score] {
   display: flex;
@@ -802,7 +814,7 @@
   top: 23px;
   bottom: calc(var(--labels-h) + 3px);
   z-index: -2;
-  background: color-mix(in srgb, var(--wash) 2%, transparent);
+  background: color-mix(in srgb, var(--round-fill) 10%, transparent);
 }
 .ruler [data-grid] + [data-grid]::before {
   content: '';
@@ -814,10 +826,10 @@
   background: #d0d8ea1f;
 }
 .ruler [data-grid][data-active='true'] {
-  background-color: #d1d8ef0b;
+  background-color: color-mix(in srgb, var(--round-fill) 17%, transparent);
 }
 .ruler [data-grid][data-pointed='true'] {
-  background-color: color-mix(in srgb, var(--wash) 10%, transparent);
+  background-color: color-mix(in srgb, var(--round-fill) 22%, transparent);
 }
 .ruler [data-line] {
   position: absolute;
@@ -1042,42 +1054,51 @@
 .ruler [data-kill-times] button[data-own='true'] svg {
   color: #79e9bf;
 }
+/* Keep the winning team's artwork clear of both the digits and the event stems. */
 .pov-shell .ruler button[data-round-label] {
   position: absolute;
-  padding: 0;
-  height: 22px;
+  height: var(--round-height);
+  padding: calc(var(--round-height) / 2) 0 0;
   min-width: 0;
   gap: 4px;
   line-height: 1;
   border-radius: 4px;
   font-size: 12px;
   letter-spacing: -0.25px;
-  font-weight: 590;
-  color: var(--result);
-  background: color-mix(in srgb, var(--wash) 13%, transparent);
+  font-weight: 640;
+  color: var(--round-ink);
+  background-color: var(--round-fill);
+  background-image: var(--winner-icon, none), linear-gradient(#14182187 50%, transparent 50%);
+  background-size:
+    16px 16px,
+    100% 100%;
+  background-position:
+    center 1px,
+    center;
+  background-repeat: no-repeat;
 }
 .pov-shell .ruler button[data-round-label]:is(:hover, [data-pointed='true'], :focus-visible):not(:disabled) {
-  color: #f9fafd;
-  background: color-mix(in srgb, var(--wash) 36%, #14161e);
+  color: var(--round-ink);
+  background-color: color-mix(in srgb, var(--round-fill) 55%, var(--round-current));
 }
 .pov-shell .ruler button[data-round-label][aria-current='true']:not(:disabled) {
-  background: var(--result);
-  color: #111820;
+  background-color: var(--round-current);
+  box-shadow: inset 0 0 0 1px #ffffffdb;
 }
-.pov-shell .ruler button[data-round-label][data-roomy='true'][aria-current='true']:not(:disabled) {
-  background: color-mix(in srgb, var(--wash) 14%, transparent);
-  box-shadow: inset 0 -1px color-mix(in srgb, var(--wash) 65%, transparent);
-  color: var(--result);
+.pov-shell .ruler button[data-round-label][data-roomy='true'] {
+  font-size: 13px;
+  gap: 5px;
 }
-.pov-shell .ruler button[data-round-label][aria-current='true']:hover:not(:disabled) {
-  filter: brightness(1.14);
+.pov-shell .ruler button[data-round-label]:focus-visible {
+  outline: 1px solid white;
+  outline-offset: 0;
 }
 .ruler button[data-round-label] svg {
   stroke-width: 2.2;
 }
 .ruler [data-multikill] {
   position: absolute;
-  top: 22px;
+  top: 100%;
   left: 50%;
   transform: translateX(-50%);
   height: 19px;
@@ -1177,12 +1198,23 @@
   align-items: center;
   justify-items: start;
   gap: 5px 3px;
-  background: color-mix(in srgb, var(--wash) 9%, transparent);
-  color: var(--pov-dim);
+  position: relative;
+  isolation: isolate;
+  background: color-mix(in srgb, var(--round-fill) 48%, #11151e);
+  color: var(--pov-ink);
   font-size: 12px;
   min-width: 0;
   padding: 9px 12px;
   border-radius: 6px;
+}
+[data-round-choice] button[data-winner]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--winner-icon) center / min(24%, 38px) auto no-repeat;
+  opacity: 0.65;
+  pointer-events: none;
+  z-index: -1;
 }
 [data-round-summary] {
   display: flex;
@@ -1211,7 +1243,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  color: var(--result);
+  color: white;
 }
 .pov-shell [data-round-choice] button[data-multi='true'] [data-kills] {
   color: #fbd78c;
@@ -1220,15 +1252,11 @@
   gap: 3px;
 }
 
+.pov-shell [data-round-choice] button:is(:hover, :focus-visible):not(:disabled) {
+  background-color: color-mix(in srgb, var(--round-fill) 62%, #11151e);
+}
 .pov-shell [data-round-choice] button[aria-current='true'] {
-  background: var(--pov-selected);
-  box-shadow: inset 2px 0 var(--pov-accent);
-}
-.pov-shell [data-round-choice] button[aria-current='true'] strong {
-  color: var(--pov-accent);
-}
-.pov-shell [data-round-choice] button:hover:not(:disabled) {
-  background-color: #323541;
+  box-shadow: inset 0 0 0 1px #ffffffdb;
 }
 [data-round-choice] button span {
   display: flex;
