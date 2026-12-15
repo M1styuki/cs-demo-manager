@@ -14,10 +14,15 @@ describe('POV radar', () => {
   it('uses the same projection for all layers and keeps markers legible at different viewport sizes', () => {
     const project = mapProjection({ x: -10, y: 10, size: 4000 });
     expect(project.point({ x: 1990, y: -2990 })).toEqual({ x: 500, y: 750 });
-    for (const width of [200, 360, 780, 1600]) {
+    for (const [width, diameter] of [
+      [200, 12],
+      [360, 12],
+      [500, 13],
+      [780, 14],
+      [1600, 14],
+    ]) {
       const { radius, unit } = radarSize(width);
-      expect((radius * 2) / unit).toBeGreaterThanOrEqual(12);
-      expect((radius * 2) / unit).toBeLessThanOrEqual(18);
+      expect((radius * 2) / unit).toBeCloseTo(diameter, 6);
     }
   });
   it('uses the newest shot per player and recomputes the short pulse when seeking backwards', () => {

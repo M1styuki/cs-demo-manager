@@ -47,7 +47,6 @@ export function Traces({
               opacity={to ? 0.25 : 0.16}
             />
             <rect width={distance} y={-width / 2} height={width} fill={to ? '#fff7db' : 'url(#shot-trail)'} />
-            {to && <circle cx={distance} r={Math.max(1.5, 6 * (1 - age))} fill="#ffb375" opacity=".95" />}
           </g>
         );
       })}
@@ -56,13 +55,12 @@ export function Traces({
 }
 
 // Relative to demo time, including when playback is paused or reversed.
-export function Impact({ r, age }: { r: number; age: number }) {
+function Impact({ r, age }: { r: number; age: number }) {
   if (age >= 0.35) return null;
   const t = age / 0.35;
   const d = r + 2 + t * 4;
   return (
     <g data-impact="" opacity={1 - t * t} pointerEvents="none">
-      <circle r={r + 1.2} fill="none" stroke="#ff8572" strokeWidth="2.25" />
       {[45, 135, 225, 315].map((angle) => (
         <g key={angle} transform={'rotate(' + angle + ')'}>
           <path d={'M' + d + ' 0h' + (6.5 - 2 * t)} stroke={ink} strokeWidth="3.5" strokeLinecap="round" />
@@ -104,25 +102,17 @@ export function HealthToken({
         </defs>
       )}
       {level > 0 && <circle r={r} fill={ink} />}
-      <circle
-        data-token=""
-        data-health={health}
-        r={r}
-        fill={level === 0 ? color : 'url(#' + id + ')'}
-        stroke={ink}
-        strokeWidth="1.55"
-      />
-      <circle r={r - 0.94} fill="none" stroke={color} opacity=".94" strokeWidth={health < 100 ? 1.23 : 0.65} />
+      <circle data-token="" data-health={health} r={r} fill={level === 0 ? color : 'url(#' + id + ')'} />
       {loss && <Impact r={r} age={loss.age} />}
       <text
         textAnchor="middle"
-        y={r * 0.45}
+        y={r * 0.49}
         fill={light ? '#fcfeff' : ink}
         stroke={light ? ink : 'none'}
         strokeWidth={light ? 1.65 : 0}
         paintOrder="stroke"
         strokeLinejoin="round"
-        fontSize={r * (number && number >= 10 ? 1.02 : 1.27)}
+        fontSize={r * (number && number >= 10 ? 1.18 : 1.38)}
         fontWeight="780"
       >
         {number}

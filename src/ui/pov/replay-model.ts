@@ -317,7 +317,7 @@ export function laneMarkers(items: Item[], lo: number, hi: number, width: number
     }
     previous[marker.lane] = marker;
   }
-  return { markers, size, compact, railY: 60, height: 99 };
+  return { markers, size, compact, railY: 55, height: 89 };
 }
 
 // A grouped click seeks to its first kill and expands the smallest interval

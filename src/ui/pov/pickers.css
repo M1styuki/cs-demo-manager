@@ -59,7 +59,7 @@
   color: #d5d9e4;
   background-color: transparent;
   border: 0;
-  border-radius: 4px;
+  border-radius: 2px;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
@@ -70,7 +70,7 @@
 }
 .pov-shell select option:checked {
   color: #d6cfff;
-  background: #b5a4ff21;
+  background: linear-gradient(90deg, #b5a4ff1a, transparent);
 }
 .pov-shell select option:focus-visible {
   outline: 1px solid #baacff9e;
@@ -97,7 +97,8 @@
   font-weight: 620;
   min-height: 37px;
 }
-.pov-shell [data-player-picker] option[data-team='ct'] + option[data-team='t'] {
+.pov-shell [data-player-picker] option[data-team='ct'] + option[data-team='t'],
+.pov-shell [data-player-picker] option[data-team='t'] + option[data-team='ct'] {
   margin-top: 7px;
 }
 .pov-shell [data-picker] option[data-result] {
@@ -146,12 +147,13 @@
   flex: none;
 }
 .pov-shell :is(.pov-output, [data-drawer-sources]) {
-  border-radius: 9px;
-  background: var(--pov-field);
   overflow: auto;
+  box-shadow:
+    inset 0 1px var(--pov-line),
+    inset 0 -1px var(--pov-line);
 }
 .pov-shell :is(.pov-output, [data-drawer-sources]) summary {
-  padding: 9px 12px;
+  padding: 10px 3px;
   color: #b6bbca;
   cursor: pointer;
 }
@@ -181,7 +183,7 @@
 [data-details] {
   display: block;
   background-color: #0c0d136b;
-  border-radius: 7px;
+  border-radius: 2px;
   padding: 8px 11px;
   margin-top: 5px;
   font-size: 12px;

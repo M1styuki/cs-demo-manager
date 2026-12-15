@@ -1,4 +1,5 @@
 import React from 'react';
+import { X } from 'lucide-react';
 import type { Utility } from 'csdm/common/pov';
 import { WeaponName } from 'csdm/common/types/counter-strike';
 import { gameIcon } from './game-icons';
@@ -22,7 +23,12 @@ export function GameGlyph({ name, size = 18 }: { name: string; size?: number }) 
 }
 
 export function EliminationIcon({ death = false, size = 18 }: { death?: boolean; size?: number }) {
-  return <GameGlyph name={death ? 'times-circle' : 'elimination'} size={size} />;
+  if (death) {
+    return (
+      <X data-death-mark="" aria-hidden="true" size={size} viewBox="2 2 20 20" strokeWidth={4} strokeLinecap="butt" />
+    );
+  }
+  return <GameGlyph name="elimination" size={size} />;
 }
 
 const objectiveIcon: Record<Objective['kind'], string> = {

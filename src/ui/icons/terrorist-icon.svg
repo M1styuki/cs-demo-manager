@@ -1,4 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 256 256">
+<svg xmlns="http://www.w3.org/2000/svg" xml:space="preserve" viewBox="0 0 256 256" id="emblem">
+  <style>
+    :root:target > ellipse {
+      display: none;
+    }
+  </style>
   <ellipse cx="128" cy="127.833" fill="#453D31" rx="128" ry="127.833" />
   <radialGradient id="a" cx="128.583" cy="127.832" r="118.754" gradientUnits="userSpaceOnUse">
     <stop offset="0" style="stop-color: #ccb97e" />

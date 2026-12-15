@@ -10,13 +10,12 @@ describe('player equipment and vitals', () => {
     expect(missing).toEqual([]);
     for (const icon of [
       'flashbang-assist',
-      'elimination-headshot',
+      'elimination',
       'explosion',
       'terrorist',
       'counter-terrorist',
       'blind',
       'headshot',
-      'times-circle',
     ])
       expect(gameIcon(icon)).toBeTruthy();
     expect(gameIcon('../../untrusted.svg')).toBeUndefined();

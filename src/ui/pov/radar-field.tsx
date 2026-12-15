@@ -4,7 +4,7 @@ import type { PlayerPosition } from 'csdm/common/types/player-position';
 import type { ReplayEvent } from 'csdm/common/pov';
 import { EliminationIcon, ObjectiveIcon, GameGlyph } from './replay-glyphs';
 import type { CombatFrame } from './radar-combat';
-import { HealthToken, Traces, Impact } from './radar-vitals';
+import { HealthToken, Traces } from './radar-vitals';
 import { RadarUtility, UtilityTargets } from './radar-utility';
 import { radarSize, utilityAt, type ActionIndex, type Projection } from './replay-actions';
 import {
@@ -58,6 +58,15 @@ function RadarDefs() {
           <stop offset="1" stopColor={color} stopOpacity=".01" />
         </linearGradient>
       ))}
+      <linearGradient id="cone-view">
+        <stop stopColor="#fff" stopOpacity=".62" />
+        <stop offset="1" stopColor="#fff" stopOpacity="0" />
+      </linearGradient>
+      <radialGradient id="view-light">
+        <stop stopColor="#fff" stopOpacity=".56" />
+        <stop offset=".48" stopColor="#e3edff" stopOpacity=".22" />
+        <stop offset="1" stopColor="#d1e5ff" stopOpacity="0" />
+      </radialGradient>
       <radialGradient id="shot-light">
         <stop stopColor="#fff9c4" />
         <stop offset=".4" stopColor="#ffbc55" stopOpacity=".85" />
@@ -70,20 +79,17 @@ function RadarDefs() {
 function Facing({ side, selected, r, pulse }: { side: TeamNumber; selected: boolean; r: number; pulse?: number }) {
   const blue = side === TeamNumber.CT;
   const color = blue ? ct : t;
-  const length = r * (selected ? 5.5 : 4.25);
-  const tip = r + 5;
+  const length = r * (selected ? 7.5 : 4.75);
+  const tip = r + (selected ? 6 : 4);
   return (
     <g data-facing="">
-      <g transform={'scale(' + length + ')'} opacity={selected ? 1 : 0.77}>
+      <g transform={'scale(' + length + ')'} opacity={selected ? 1 : 0.64}>
         <path d="M0 0 .89-.465Q1.115 0 .89.465Z" fill={blue ? 'url(#cone-ct)' : 'url(#cone-t)'} />
-        <path d="M.89-.465 0 0 .89.465" stroke={color} opacity=".35" strokeWidth=".017" fill="none" />
+        {selected && <path d="M0 0 .85-.19 1 0 .85.19Z" fill="url(#cone-view)" />}
       </g>
       <path
-        d={'M' + (r - 1) + ' -3.45L' + tip + ' 0 ' + (r - 1) + ' 3.45Z'}
-        fill={selected ? '#fbfdff' : color}
-        stroke={ink}
-        strokeWidth="1.1"
-        strokeLinejoin="round"
+        d={'M' + r + ' -3.1L' + tip + ' 0 ' + r + ' 3.1Q' + (r + 1.2) + ' 0 ' + r + ' -3.1Z'}
+        fill={selected ? '#fff' : color}
       />
       {pulse !== undefined && (
         <g data-shot="" transform={'translate(' + tip + ' 0)'} opacity={1 - pulse * pulse}>
@@ -100,6 +106,7 @@ function Facing({ side, selected, r, pulse }: { side: TeamNumber; selected: bool
 
 function Elimination({
   event: e,
+  size,
   hit,
   age,
   project,
@@ -107,6 +114,7 @@ function Elimination({
   player,
 }: {
   event: ReplayEvent;
+  size: number;
   hit: boolean;
   age: number;
   project: Projection;
@@ -121,8 +129,6 @@ function Elimination({
       ? { dx: project.x(e.fromX) - x, dy: project.y(e.fromY) - y }
       : undefined;
   const strength = Math.min(1, (2.6 - age) / 0.85);
-  const radius = enemy || e.player === player ? 9 : 7.5;
-  const pop = Math.min(1, age / 0.45);
   return (
     <g data-elimination="" transform={'translate(' + x + ' ' + y + ')'} opacity={strength}>
       {displacement && !hit && age < 0.58 && (
@@ -139,26 +145,8 @@ function Elimination({
           <path d={'M0 0 H' + Math.hypot(displacement.dx, displacement.dy)} stroke={color} strokeWidth={unit * 1.2} />
         </g>
       )}
-      <g transform={'scale(' + unit + ')'} color={color}>
-        {age < 0.45 && (
-          <circle
-            r={radius + 4 + pop * 11}
-            opacity={1 - pop}
-            stroke={color}
-            strokeWidth="1.5"
-            fill={color}
-            fillOpacity=".12"
-          />
-        )}
-        {hit && <Impact r={radius} age={age} />}
-        <circle r={radius} fill={ink} stroke={color} strokeWidth="1.1" opacity=".92" />
-        <g transform={'translate(' + -radius * 0.75 + ' ' + -radius * 0.75 + ')'}>
-          {e.headshot ? (
-            <GameGlyph name="elimination-headshot" size={radius * 1.5} />
-          ) : (
-            <EliminationIcon size={radius * 1.5} />
-          )}
-        </g>
+      <g transform={'scale(' + unit + ') translate(' + -size / 2 + ' ' + -size / 2 + ')'}>
+        <EliminationIcon death={true} size={size} />
       </g>
     </g>
   );
@@ -247,6 +235,7 @@ export function RadarField({
           <Elimination
             key={e.tick + '-' + i}
             event={e}
+            size={2 * r + 2}
             hit={combat.fatal.has(e)}
             age={(tick - e.tick) / index.rate}
             project={project}
@@ -264,7 +253,7 @@ export function RadarField({
               {Math.hypot(dx, dy) > radius && (
                 <>
                   <line x2={dx} y2={dy} stroke={color} strokeWidth={unit} opacity=".88" />
-                  <circle cx={dx} cy={dy} r={unit * 2} fill={color} stroke={ink} strokeWidth={unit * 0.7} />
+                  <circle cx={dx} cy={dy} r={unit * 1.5} fill={color} />
                 </>
               )}
               <g transform={'rotate(' + -p.yaw + ') scale(' + unit + ')'}>
@@ -280,8 +269,6 @@ export function RadarField({
           const number = member?.number;
           const color = p.side === TeamNumber.CT ? ct : t;
           const pulse = pulses.get(p.playerSteamId);
-          const lastKill = recent.findLast((e) => e.player === p.playerSteamId && e.player !== e.victim);
-          const killTime = lastKill ? (tick - lastKill.tick) / index.rate : Infinity;
           const active = selected || highlight;
           return (
             <g
@@ -301,23 +288,9 @@ export function RadarField({
                 (pulse !== undefined ? ' · ' + l('shooting') : '')
               }
             >
-              {killTime < 0.72 && (
-                <circle
-                  r={r + 5 + 10 * killTime}
-                  fill="none"
-                  stroke="#81ffdc"
-                  strokeWidth="1.35"
-                  opacity={1 - killTime / 0.72}
-                />
-              )}
-              {active && (
-                <>
-                  <circle r={r + 2.5} fill="none" stroke={ink} strokeWidth="2.9" />
-                  <circle r={r + 2.5} fill="none" stroke={highlight ? 'white' : '#e9e7ff'} strokeWidth="1.4" />
-                </>
-              )}
+              {active && <circle r={r * 2.3} fill="url(#view-light)" pointerEvents="none" />}
               <HealthToken
-                color={color}
+                color={active ? (p.side === TeamNumber.CT ? '#b4e8ff' : '#ffe2a1') : color}
                 r={r}
                 health={member?.state.health ?? p.health}
                 number={number}

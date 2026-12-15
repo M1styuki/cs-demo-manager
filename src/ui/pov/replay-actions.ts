@@ -14,7 +14,7 @@ export type Projection = ReturnType<typeof mapProjection>;
 
 export function radarSize(width: number) {
   const unit = 1000 / Math.max(1, width);
-  const diameter = Math.max(12, Math.min(18, width * 0.035));
+  const diameter = Math.max(12, Math.min(14, width * 0.026));
   return { unit, radius: (diameter * unit) / 2, fontSize: Math.max(10.5, Math.min(13, width * 0.026)) * unit };
 }
 

@@ -1,8 +1,7 @@
 /* The map uses the space left by the roster and event feed. */
 .replay {
   --side-width: clamp(268px, 27.9vw, 426px);
-  --event-width: clamp(258px, 31.6vw, 490px);
-  --scene-gap: var(--pov-gutter);
+  --event-width: clamp(258px, 30.8vw, 482px);
   background: var(--pov-bg);
 }
 .replay .scene {
@@ -13,8 +12,7 @@
   min-height: 0;
   isolation: isolate;
 
-  gap: var(--scene-gap);
-  padding: 0 var(--scene-gap) var(--scene-gap);
+  background: var(--pov-surface);
 }
 .replay[data-large='true'] :is([data-scope], .ruler) {
   display: none;
@@ -25,8 +23,6 @@
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  background: var(--pov-surface);
-  border-radius: var(--pov-radius);
 }
 .pov-shell [data-team='ct'] {
   --team: var(--pov-blue);
@@ -49,16 +45,15 @@
   container-type: size;
   overflow: hidden;
   isolation: isolate;
-  border-radius: var(--pov-radius);
-  background: var(--pov-canvas);
+  background: radial-gradient(ellipse at center, #849fca0e, transparent 74%), var(--pov-canvas);
 }
 .replay .radar::before {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background-image: radial-gradient(circle, #dce6ff12 0.75px, transparent 1px);
-  background-size: 22px 22px;
+  background-image: radial-gradient(circle, #dce6ff0e 0.7px, transparent 1px);
+  background-size: 24px 24px;
   background-position: center;
   mask-image: radial-gradient(ellipse, #000 46%, #0007 100%);
 }
@@ -144,21 +139,17 @@
   top: 9px;
   right: 10px;
   gap: 1px;
-  background: #11131b99;
-  backdrop-filter: blur(10px);
-  padding: 2px;
-  border-radius: 9px;
 }
 .radar .legend button {
   width: 31px;
   height: 29px;
   padding: 0;
   color: #c6c9d7;
-  border-radius: 7px;
+  border-radius: 3px;
 }
 .radar .legend button[aria-pressed='true'] {
   color: var(--pov-accent);
-  background: var(--pov-selected);
+  background: transparent;
 }
 .radar > small,
 .radar .map-status {
@@ -275,7 +266,14 @@
   --event: #77e4c8;
 }
 .pov-shell [data-kind='death'] {
-  --event: var(--pov-red);
+  --event: var(--pov-death);
+}
+.pov-shell [data-death-mark] {
+  color: var(--pov-death);
+}
+.radar [data-elimination] {
+  --pov-death: #ff555d;
+  filter: drop-shadow(0 1px 1px #170509cc);
 }
 .pov-shell [data-kind='plant'] {
   --event: #ffd478;
@@ -298,9 +296,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 5px;
-  padding: 10px 10px 10px 15px;
+  padding: 0 12px 0 var(--pov-pad);
   box-shadow: inset 0 -1px var(--pov-line);
   flex: none;
+  height: clamp(34px, 8.2cqh, 47px);
 }
 .event-panel h2 {
   display: flex;
@@ -317,26 +316,22 @@
 }
 .event-panel header div {
   display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 6px;
-  background: var(--pov-sunken);
-}
-.event-panel header div {
+  height: 100%;
   margin-left: auto;
+  gap: 4px;
 }
 .event-panel header button {
   font-size: 13px;
   color: var(--pov-dim);
   line-height: 20px;
-  padding: 3px 10px;
-  border-radius: 4px;
+  padding: 0 9px;
+  border-radius: 0;
   font-weight: 480;
 }
 .event-panel header button[aria-pressed='true'] {
-  color: #eff0ff;
-  background: #c9cfea1f;
+  color: var(--pov-ink);
+  background: transparent;
+  box-shadow: inset 0 -1.5px var(--pov-accent);
 }
 
 .event-panel [data-pick] {
@@ -344,13 +339,14 @@
   height: 32px;
   padding: 0;
   color: var(--pov-accent);
+  border-radius: 3px;
 }
 .event-list {
   position: relative;
   flex: 1;
   overflow: auto;
   min-height: 0;
-  padding: 4px 7px 7px;
+  padding: 2px 0 6px;
   scrollbar-width: thin;
   scrollbar-color: #434a5e transparent;
 }
@@ -359,13 +355,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 2px 0;
-  min-height: clamp(36px, 8.2cqh, 48px);
-  padding: 8px 10px;
+  margin: 0;
+  min-height: clamp(36px, 8.2cqh, 50px);
+  padding: 8px var(--pov-pad);
   gap: 8px;
   text-align: right;
   background: transparent;
-  border-radius: 5px;
+  border-radius: 0;
 }
 .event-list > button time {
   flex: none;
@@ -381,8 +377,8 @@
   color: white;
 }
 .event-list > button[aria-current='true'] {
-  background: color-mix(in srgb, var(--event) 9%, transparent);
-  box-shadow: inset 2px 0 var(--event);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--event) 12%, transparent), transparent 88%);
+  box-shadow: inset 1.5px 0 var(--event);
 }
 .event-list > button[aria-current='true'] time {
   color: var(--event);
@@ -536,7 +532,7 @@
 }
 @container (width < 335px) {
   .event-panel header {
-    padding: 9px 10px;
+    padding-inline: 12px 7px;
   }
   .event-panel h2 {
     font-size: 14px;
@@ -546,11 +542,8 @@
     padding-inline: 6px;
     font-size: 12px;
   }
-  .event-list {
-    padding: 5px 6px;
-  }
   .event-list > button {
-    padding-inline: 7px;
+    padding-inline: 12px;
     gap: 6px;
   }
   .event-list > button time {
@@ -579,11 +572,10 @@
 
 .replay [data-edit-deck] {
   flex: none;
-  margin-inline: var(--pov-gutter);
-  border-radius: var(--pov-radius);
-  background: var(--pov-surface);
+  background: linear-gradient(#9aa3c606, transparent 60%), var(--pov-surface);
   display: flex;
   flex-direction: column;
+  box-shadow: inset 0 1px var(--pov-edge);
 }
 .replay[data-large='true'] [data-edit-deck] {
   background: transparent;
@@ -714,28 +706,24 @@
   height: 18px;
 }
 .pov-shell [data-result='won'] {
-  --result: #62e898;
-  --round-fill: #20bc65;
-  --round-current: #56ea8a;
-  --round-ink: #041c0d;
+  --result: #97f3bb;
+  --signal: #39db77;
 }
 .pov-shell [data-result='lost'] {
-  --result: #ff9397;
-  --round-fill: #ad202c;
-  --round-current: #d92532;
-  --round-ink: #fff;
+  --result: #ff8e93;
+  --signal: #ff4356;
 }
 .pov-shell [data-result='unknown'] {
   --result: var(--pov-dim);
-  --round-fill: #454957;
-  --round-current: #5d6270;
-  --round-ink: #f0f2f6;
+  --signal: #878e9b;
 }
 .pov-shell [data-winner='ct'] {
-  --winner-icon: url('../icons/counter-terrorist-icon.svg');
+  --light: var(--pov-blue);
+  --emblem: url('../icons/counter-terrorist-icon.svg#emblem');
 }
 .pov-shell [data-winner='t'] {
-  --winner-icon: url('../icons/terrorist-icon.svg');
+  --light: var(--pov-gold);
+  --emblem: url('../icons/terrorist-icon.svg#emblem');
 }
 .round-nav [data-score] {
   display: flex;
@@ -798,8 +786,8 @@
   transform: translateX(-50%);
   line-height: 16px;
   font-size: 12px;
-  font-weight: 450;
-  color: #adb5c4;
+  font-weight: 430;
+  color: #a8b3c1;
   white-space: nowrap;
 }
 .time-labels time[data-align='start'] {
@@ -808,46 +796,65 @@
 .time-labels time[data-align='end'] {
   transform: translateX(-100%);
 }
-/* These cells follow real demo-time boundaries, not the fitted number buttons. */
+/* Each watermark spans the winning team's half of the actual round interval.
+   Only the number buttons below the rail use win/loss colours. */
 .ruler [data-grid] {
   --half-height: calc(var(--rail-y) - 23px);
+  --rail-edge: bottom;
+  --offset: 0px;
   pointer-events: none;
   position: absolute;
   top: 23px;
   height: calc(2 * var(--half-height));
   z-index: -2;
 }
-.ruler [data-grid] + [data-grid]::before {
-  content: '';
-  left: 0;
-  top: 0;
-  bottom: 0;
-  position: absolute;
-  width: 1px;
-  background: #d0d8ea1f;
+.ruler [data-grid] + [data-grid] {
+  background: linear-gradient(transparent, #dbddec26 40% 60%, transparent) left / 1px 100% no-repeat;
 }
+.ruler [data-grid][data-result='lost'] {
+  --rail-edge: top;
+  --offset: calc(var(--half-height) + 1px);
+}
+.ruler [data-grid][data-winner]::before,
 .ruler [data-grid][data-winner]::after {
   content: '';
   position: absolute;
   inset-inline: 0;
-  top: 0;
+  top: var(--offset);
   height: calc(var(--half-height) - 1px);
-  /* Keep the crest near the rail and the clickable events near the outer edge. */
-  background: color-mix(in srgb, var(--round-fill) 25%, transparent) var(--winner-icon) center bottom 1px /
-    min(92%, clamp(19px, 16%, 32px)) auto no-repeat;
-  opacity: 0.62;
+  opacity: 0.13;
+}
+.ruler [data-grid][data-winner]::before {
+  background:
+    radial-gradient(ellipse 65% 32% at 50% var(--rail-edge), var(--light), transparent 92%),
+    radial-gradient(
+      ellipse 66% 104% at 50% var(--rail-edge),
+      color-mix(in srgb, var(--light) 54%, transparent),
+      transparent 92%
+    );
+  opacity: 0.31;
+}
+.ruler [data-grid][data-winner]::after {
+  background: linear-gradient(
+    to var(--rail-edge),
+    transparent,
+    var(--light) 48%,
+    color-mix(in srgb, var(--light) 54%, transparent)
+  );
+  mask: var(--emblem) center / clamp(28px, 100%, 40px) auto no-repeat;
+  opacity: 0.145;
 }
 .ruler [data-grid][data-winner='ct']::after {
-  /* The CT crest is darker. Brighten it without brightening its team's tint. */
-  background-color: color-mix(in srgb, var(--round-fill) 17%, transparent);
-  filter: brightness(1.5);
+  mask-mode: luminance;
+  opacity: 0.37;
 }
-.ruler [data-grid][data-result='lost']::after {
-  top: calc(var(--half-height) + 1px);
-  background-position: center top 1px;
+.ruler [data-grid]:is([data-active='true'], [data-pointed='true'])::before {
+  opacity: 0.43;
 }
-.ruler [data-grid]:is([data-active='true'], [data-pointed='true'])::after {
-  opacity: 0.8;
+@media (prefers-reduced-motion: no-preference) {
+  .ruler [data-grid][data-winner]::before {
+    transition: opacity var(--pov-timing);
+  }
 }
 .ruler [data-line] {
   position: absolute;
@@ -1033,6 +1040,17 @@
   background: color-mix(in srgb, var(--event) 35%, #151823);
   z-index: 9;
 }
+.ruler button[data-caption] [data-death-mark] {
+  stroke-width: 3.6;
+}
+.pov-shell .ruler button[data-caption][data-kind='death']:not(:disabled) {
+  background: transparent;
+}
+.ruler
+  [data-marker-block][data-kind='death']:is(:hover, :has(:focus-visible), [data-current='true'])
+  [data-death-mark] {
+  filter: drop-shadow(0 0 3px #ff575cbe) brightness(1.2);
+}
 .ruler [data-kill-times] {
   display: none;
   transform: translateY(-100%);
@@ -1073,27 +1091,57 @@
 .ruler [data-kill-times] button[data-own='true'] svg {
   color: #79e9bf;
 }
+/* Mirror the winning lane so the result stays readable without colour. */
 .pov-shell .ruler button[data-round-label] {
+  --edge: bottom;
+  --edge-inset: -1px;
+  --glow: transparent;
   position: absolute;
   height: var(--round-height);
   padding: 0;
   min-width: 0;
   gap: 4px;
   line-height: 1;
-  border-radius: 4px;
+  border-radius: 0;
   font-size: 12px;
-  letter-spacing: -0.25px;
-  font-weight: 640;
-  color: var(--round-ink);
-  background-color: var(--round-fill);
+  letter-spacing: -0.15px;
+  font-weight: 610;
+  color: var(--result);
+  background:
+    radial-gradient(ellipse 51% 100% at 50% var(--edge), var(--glow), transparent) center / min(100%, 104px) 100%
+      no-repeat,
+    linear-gradient(to var(--edge), transparent 14%, color-mix(in srgb, var(--signal) 11%, transparent));
+  box-shadow: inset 0 var(--edge-inset) color-mix(in srgb, var(--signal) 62%, transparent);
 }
-.pov-shell .ruler button[data-round-label]:is(:hover, [data-pointed='true'], :focus-visible):not(:disabled) {
-  color: var(--round-ink);
-  background-color: color-mix(in srgb, var(--round-fill) 55%, var(--round-current));
+.pov-shell .ruler button[data-round-label][data-result='won'] {
+  --edge: top;
+  --edge-inset: 1px;
 }
-.pov-shell .ruler button[data-round-label][aria-current='true']:not(:disabled) {
-  background-color: var(--round-current);
-  box-shadow: inset 0 0 0 1px #ffffffdb;
+.pov-shell .ruler button[data-round-label][data-result='unknown'] {
+  box-shadow: none;
+}
+.pov-shell
+  .ruler
+  button[data-round-label]:is(:hover, [data-pointed='true'], :focus-visible, [aria-current='true']):not(:disabled) {
+  --glow: color-mix(in srgb, var(--signal) 30%, transparent);
+  background-color: transparent;
+  color: white;
+}
+.ruler button[data-round-label][aria-current='true']::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset-inline: 0;
+  margin: auto;
+  bottom: 0;
+  width: min(80%, 24px);
+  height: 2px;
+  background: var(--result);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--signal) 58%, transparent);
+}
+.ruler button[data-round-label][data-result='won']::before {
+  top: 0;
+  bottom: auto;
 }
 .pov-shell .ruler button[data-round-label][data-roomy='true'] {
   font-size: 13px;
@@ -1158,9 +1206,6 @@
 .ruler [data-round-peek] span {
   color: var(--pov-dim);
 }
-.ruler [data-round-peek] time[data-kind='death'] svg {
-  color: var(--pov-red);
-}
 .ruler [data-round-peek] time[data-kind='kill'] svg {
   color: #79ebcb;
 }
@@ -1195,36 +1240,42 @@
   box-shadow: 0 2px 8px #090b1754;
 }
 [data-round-choice] {
-  padding: 16px 20px 21px;
+  --columns: 3;
+  padding: 12px 20px 21px;
   display: grid;
-  gap: 8px;
+  grid-auto-flow: column;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  grid-template-rows: repeat(round(up, calc(var(--round-count) / var(--columns)), 1), clamp(33px, 5vh, 43px));
+  column-gap: 22px;
   overflow: auto;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+@media (max-width: 775px) {
+  [data-round-choice] {
+    --columns: 2;
+  }
 }
 .pov-shell [data-round-choice] button {
   display: grid;
-  grid-template-columns: 1fr auto;
-  grid-template-rows: 20px 16px;
+  grid-template-columns: 54px 54px 20px 1fr 16px;
   align-items: center;
   justify-items: start;
-  gap: 5px 3px;
-  position: relative;
-  isolation: isolate;
-  background: color-mix(in srgb, var(--round-fill) 48%, #11151e);
+  gap: 5px;
   color: var(--pov-ink);
   font-size: 12px;
   min-width: 0;
-  padding: 9px 12px;
-  border-radius: 6px;
+  padding: 0 9px;
+  border-radius: 0;
+  box-shadow: inset 0 -1px var(--pov-line);
 }
-[data-round-choice] button[data-winner]::before {
+[data-round-choice] button::before {
   content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--winner-icon) center / min(24%, 38px) auto no-repeat;
-  opacity: 0.65;
-  pointer-events: none;
-  z-index: -1;
+  grid-row: 1;
+  grid-column: 3;
+  width: 20px;
+  height: 20px;
+  background: var(--light, transparent);
+  mask: var(--emblem, none) center / contain no-repeat;
+  opacity: 0.76;
 }
 [data-round-summary] {
   display: flex;
@@ -1239,42 +1290,38 @@
   margin-left: 10px;
   color: var(--pov-accent);
 }
-[data-round-choice] button :is(time, span:last-child) {
-  justify-self: end;
+[data-round-choice] button time {
+  font-variant-numeric: tabular-nums;
+  color: var(--pov-dim);
 }
 [data-round-choice] button [data-kills='true'] {
   color: #82e4c4;
   font-weight: 590;
 }
 .pov-shell [data-round-choice] button strong {
-  font-size: 16px;
-  font-weight: 605;
+  font-size: 14px;
+  font-weight: 610;
   font-variant-numeric: tabular-nums;
   display: flex;
   align-items: center;
-  gap: 5px;
-  color: white;
+  gap: 7px;
+  color: var(--result);
 }
 .pov-shell [data-round-choice] button[data-multi='true'] [data-kills] {
   color: #fbd78c;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
 }
-
 .pov-shell [data-round-choice] button:is(:hover, :focus-visible):not(:disabled) {
-  background-color: color-mix(in srgb, var(--round-fill) 62%, #11151e);
+  background-color: #e3eaff0c;
 }
 .pov-shell [data-round-choice] button[aria-current='true'] {
-  box-shadow: inset 0 0 0 1px #ffffffdb;
+  background-image: linear-gradient(90deg, color-mix(in srgb, var(--signal) 15%, transparent), transparent);
+  box-shadow: inset 2px 0 var(--result);
 }
 [data-round-choice] button span {
+  justify-self: end;
   display: flex;
   align-items: center;
   gap: 2px;
-}
-[data-round-choice] [data-deaths] svg {
-  color: var(--pov-red);
 }
 @media (min-width: 1450px) and (min-height: 900px) {
   .round-nav {

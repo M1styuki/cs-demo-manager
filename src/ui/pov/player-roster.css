@@ -6,14 +6,13 @@
   font-variant-numeric: tabular-nums;
 }
 .replay [data-roster] section {
-  --pad: clamp(4px, 2cqw, 9px);
+  --pad: clamp(9px, 4.4cqw, 18px);
   --gap: clamp(3px, 1.22cqw, 6px);
   --score-width: clamp(69px, 25.6cqw, 106px);
   --dial: clamp(16px, 5.7cqw, 21px);
   display: flex;
   flex: none;
   flex-direction: column;
-  padding: 0 var(--pad);
 }
 .replay [data-roster] section + section {
   box-shadow: inset 0 1px var(--pov-line);
@@ -23,9 +22,11 @@
   align-items: center;
   justify-content: flex-start;
   gap: var(--gap);
-  height: clamp(22px, 6.4cqh, 43px);
+  height: clamp(23px, 8.2cqh, 47px);
   padding: 0 var(--pad);
   color: var(--team);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 6%, transparent), transparent 84%);
+  box-shadow: inset 0 -1px var(--pov-line);
 }
 .replay [data-roster] header h2 {
   font-size: 13px;
@@ -51,7 +52,7 @@
   align-content: center;
   gap: clamp(1px, 0.5cqh, 4px) var(--gap);
   width: 100%;
-  height: clamp(25px, 8.65cqh, 62px);
+  height: clamp(25px, 8.36cqh, 62px);
   min-width: 0;
   padding: 0 var(--pad);
   font-size: clamp(12px, 4.1cqw, 14px);
@@ -60,6 +61,7 @@
   text-align: left;
   position: relative;
   flex: none;
+  border-radius: 0;
 }
 .replay [data-roster] button + button::before {
   content: '';
@@ -71,11 +73,10 @@
   background: var(--pov-line);
 }
 .replay [data-roster] button[aria-pressed='true'] {
-  background: color-mix(in srgb, var(--team) 11%, transparent);
-  box-shadow: inset 2px 0 var(--team);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--team) 13%, transparent), transparent 85%);
 }
 .replay [data-roster] button[data-hover='true']:not(:disabled) {
-  background-color: color-mix(in srgb, var(--team) 13%, transparent);
+  background-color: color-mix(in srgb, var(--team) 8%, transparent);
 }
 .replay [data-roster] button:is([data-hover='true'], [aria-pressed='true'])::before,
 .replay [data-roster] button:is([data-hover='true'], [aria-pressed='true']) + button::before {
@@ -89,9 +90,8 @@
   border-radius: 50%;
   width: var(--dial);
   height: var(--dial);
-  background: color-mix(in srgb, var(--team) 15%, transparent);
-  color: var(--team);
-  font-weight: 680;
+  color: var(--pov-dim);
+  font-weight: 560;
   font-size: clamp(10px, 4cqw, 12px);
 }
 [data-roster] [data-player-name] {
@@ -131,12 +131,11 @@
 .replay [data-roster] [data-alive='false'] [data-player-name] {
   color: color-mix(in srgb, var(--team) 32%, #8e94a3);
 }
-.replay [data-roster] [data-alive='false'] :is([data-cash], [data-dead]) {
+[data-roster] [data-alive='false'] [data-cash] {
   color: #9ba2b6;
 }
-.replay [data-roster] [data-alive='false'] [data-callout] {
-  color: #a7aec1;
-  background: #333543;
+.replay [data-roster] [data-alive='false']:not([aria-pressed='true']) [data-callout] {
+  color: #8992a4;
 }
 .replay [data-roster] [data-kit] {
   display: flex;
@@ -264,6 +263,16 @@
 [data-roster] [data-stats] b:last-of-type {
   font-weight: 655;
 }
+@container (width < 315px) {
+  .replay [data-roster] section {
+    --score-width: 66px;
+    --gap: 4px;
+    --pad: 9px;
+  }
+  .replay [data-roster] [data-cash] {
+    font-size: 11px;
+  }
+}
 @container (height<458px) {
   .replay [data-roster] button {
     --dial: clamp(13px, 4cqh, 17px);
@@ -279,7 +288,7 @@
 }
 @container (height<363px) {
   .replay [data-roster] button {
-    height: clamp(24px, calc(10cqh - 4px), 32px);
+    height: clamp(24px, calc(10cqh - 4.6px), 32px);
     font-size: 11.5px;
     line-height: 1;
   }
@@ -288,7 +297,7 @@
     font-size: 11px;
   }
   .replay [data-roster] header {
-    height: 19px;
+    height: 23px;
   }
   .replay [data-roster] [data-kit] {
     height: clamp(9px, calc(10cqh - 19px), 13px);

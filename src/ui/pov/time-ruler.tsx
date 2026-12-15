@@ -98,7 +98,7 @@ const TimelinePins = React.memo(function TimelinePins({
   const [focusedPin, setFocusedPin] = useState<Item>();
   const tabPin = markers.find(({ members }) => members.some((m) => m === (focusedPin ?? focus))) ?? markers[0];
   const direction = (lane: 'above' | 'below') => (lane === 'above' ? -1 : 1);
-  const distance = (nearRail?: boolean) => (nearRail ? 10 : 26);
+  const distance = (nearRail?: boolean) => (nearRail ? 10 : 20);
   const own = (members: Item[]) => members.every((m) => m.player === player || m.victim === player);
   return (
     <>
@@ -687,7 +687,6 @@ export function TimeRuler({
         />
         {sections.map(({ i, round: r, labelStart, labelEnd, row }) => {
           const result = results[i];
-          const gap = labelEnd - labelStart > 30 ? 3 : 2;
           const kills = counts.get(r.number)?.kills ?? 0;
           return (
             <button
@@ -713,8 +712,8 @@ export function TimeRuler({
               data-pointed={(pointedRound ?? previewRound) === i}
               aria-current={index === i}
               style={{
-                left: labelStart + gap / 2,
-                width: Math.max(1, labelEnd - labelStart - gap),
+                left: labelStart,
+                width: labelEnd - labelStart,
                 top: height + row * labelHeight,
               }}
               aria-label={[describeRound(i), kills >= 3 && kills + ' ' + l('kills')].filter(Boolean).join(' · ')}
@@ -806,7 +805,7 @@ export function TimeRuler({
               {rounds.length} {l('round')}
             </span>
           </div>
-          <div data-round-choice="">
+          <div data-round-choice="" style={{ '--round-count': rounds.length } as React.CSSProperties}>
             {rounds.map((r, i) => {
               const { kills, deaths } = counts.get(r.number) ?? { kills: 0, deaths: 0 };
               return (
