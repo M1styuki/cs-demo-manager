@@ -58,7 +58,11 @@ const config = {
       {
         from: './static',
         to: 'static',
-        filter: ['!**/*.so', '!**/*.dylib'],
+        filter: ['!**/*.so', '!**/*.dylib', '!images/tray/tray.ico'],
+      },
+      {
+        from: 'build-assets/pov-studio.ico',
+        to: 'static/images/tray/tray.ico',
       },
     ],
   },

@@ -277,68 +277,69 @@ export function Replay({
           inspect={setHighlight}
         />
       </div>
-      <TimeRuler
-        timeline={timeline}
-        tick={tick}
-        cut={cut}
-        items={pins}
-        list={list}
-        highlighted={highlight && items.includes(highlight) ? highlight : undefined}
-        busy={busy}
-        inspect={setHighlight}
-        seek={seek}
-        setCut={setCut}
-      >
-        {' '}
-        <div className="transport">
-          <div data-playback="">
-            <button
-              onClick={() => prev && seek(prev.tick)}
-              disabled={!prev}
-              aria-label={l('prevEvent')}
-              data-tip={l('prevEvent')}
-            >
-              <StudioIcon name="previous" size={17} />
-            </button>
-            <button
-              className="play"
-              onClick={play}
-              data-tip={transportLabel}
-              data-key={l('spaceKey')}
-              aria-keyshortcuts="Space"
-              aria-label={transportLabel}
-            >
-              <StudioIcon name={playing ? 'pause' : 'play'} size={17} />
-            </button>
-            <button
-              onClick={() => next && seek(next.tick)}
-              disabled={!next}
-              aria-label={l('nextEvent')}
-              data-tip={l('nextEvent')}
-            >
-              <StudioIcon name="next" size={17} />
-            </button>
+      <div data-edit-deck="">
+        <TimeRuler
+          timeline={timeline}
+          tick={tick}
+          cut={cut}
+          items={pins}
+          list={list}
+          highlighted={highlight && items.includes(highlight) ? highlight : undefined}
+          busy={busy}
+          inspect={setHighlight}
+          seek={seek}
+          setCut={setCut}
+        >
+          <div className="transport">
+            <div data-playback="">
+              <button
+                onClick={() => prev && seek(prev.tick)}
+                disabled={!prev}
+                aria-label={l('prevEvent')}
+                data-tip={l('prevEvent')}
+              >
+                <StudioIcon name="previous" size={17} />
+              </button>
+              <button
+                className="play"
+                onClick={play}
+                data-tip={transportLabel}
+                data-key={l('spaceKey')}
+                aria-keyshortcuts="Space"
+                aria-label={transportLabel}
+              >
+                <StudioIcon name={playing ? 'pause' : 'play'} size={17} />
+              </button>
+              <button
+                onClick={() => next && seek(next.tick)}
+                disabled={!next}
+                aria-label={l('nextEvent')}
+                data-tip={l('nextEvent')}
+              >
+                <StudioIcon name="next" size={17} />
+              </button>
+            </div>
+            <div data-timecode="" title={l('clock')}>
+              <time>
+                {at(tick).slice(0, -4)}
+                <small>{at(tick).slice(-4)}</small>
+              </time>
+              <span> / {at(total).slice(0, -4)}</span>
+            </div>
+            <label data-speed="" data-tip={l('slower')}>
+              <StudioIcon name="speed" size={15} />
+              <select aria-label={l('slower')} value={speed} onChange={(e) => setSpeed(+e.target.value)}>
+                {[0.25, 0.5, 1, 2, 4, 8].map((value) => (
+                  <option value={value} key={value}>
+                    {value}×
+                  </option>
+                ))}
+              </select>
+              <StudioIcon name="down" size={13} />
+            </label>
           </div>
-          <div data-timecode="" title={l('clock')}>
-            <time>
-              {at(tick).slice(0, -4)}
-              <small>{at(tick).slice(-4)}</small>
-            </time>
-            <span> / {at(total).slice(0, -4)}</span>
-          </div>
-          <label data-speed="" data-tip={l('slower')}>
-            <StudioIcon name="speed" size={15} />
-            <select aria-label={l('slower')} value={speed} onChange={(e) => setSpeed(+e.target.value)}>
-              {[0.25, 0.5, 1, 2, 4, 8].map((value) => (
-                <option value={value} key={value}>
-                  {value}×
-                </option>
-              ))}
-            </select>
-            <StudioIcon name="down" size={13} />
-          </label>
-        </div>
-      </TimeRuler>
+        </TimeRuler>
+      </div>
       {children(
         mark,
         <button

@@ -7,6 +7,7 @@ import {
   deathsAtTick,
   isWorldEvent,
   eventKind,
+  clusterView,
   laneMarkers,
   zoomAround,
   maximumZoom,
@@ -103,39 +104,107 @@ describe('POV replay', () => {
     ];
     const selected = entries.filter((e) => forPlayer(e, '1'));
     for (const width of [850, 1440]) {
-      const { markers } = laneMarkers(selected, 0, 100, width);
+      const { markers } = laneMarkers(selected, 0, 100, width, '1');
       expect(markers.map((m) => eventKind(m.item, '1'))).toEqual(['kill', 'death', 'plant', 'explode', 'kill']);
       expect(markers.map((m) => m.item.index)).toEqual(['0', '2', '4', 'second', '100']);
       expect(markers.map((m) => m.anchor)).toEqual([0, width * 0.02, width * 0.04, width * 0.04, width]);
-      expect(laneMarkers(entries, 2, 6, width).markers.map((m) => m.item.index)).toEqual(['2', '4', 'second', '6']);
+      expect(laneMarkers(entries, 2, 6, width, '1').markers.map((m) => m.item.index)).toEqual([
+        '2',
+        '4',
+        'second',
+        '6',
+      ]);
     }
     expect(roundScores(entries, '1').get(1)).toMatchObject({ kills: 2, deaths: 1 });
   });
-  it('keeps individual targets inside the viewport without collisions at match and round scales', () => {
+  it('anchors a whole cluster to its first actual tick and separates it as pixels become available', () => {
+    const entries = [100, 420, 425, 430, 700].map(item);
+    const coarse = laneMarkers(entries, 0, 1000, 1000, '1');
+    expect(coarse.markers.map((m) => m.anchor)).toEqual([100, 420, 700]);
+    const bundle = coarse.markers[1].members;
+    expect(bundle.map((e) => e.tick)).toEqual([420, 425, 430]);
+    const close = clusterView(timeline, bundle, 1000);
+    const { lo, hi } = viewBounds(timeline, 420, close.factor, close.center, false);
+    const detail = laneMarkers(entries, lo, hi, 1000, '1');
+    expect(detail.markers.map((m) => m.item.tick)).toEqual([420, 425, 430]);
+    expect(detail.markers.every((m) => m.members.length === 1)).toBe(true);
+    expect(laneMarkers(entries, 424, 460, 1000, '1').markers.map((m) => m.item.tick)).toEqual([425, 430]);
+  });
+  it('never merges across rounds or swallows a death interleaved with kills', () => {
+    const a = item(999);
+    const b = { ...item(1000), roundNumber: 2 };
+    const c = { ...item(1000), roundNumber: 2, player: '2', victim: '1', index: 'death' };
+    const d = { ...item(1001), roundNumber: 2 };
+    const { markers } = laneMarkers([a, b, c, d], 0, 2000, 900, '1');
+    expect(markers.map((m) => [m.kind, m.members.map((e) => e.index)])).toEqual([
+      ['kill', ['999']],
+      ['kill', ['1000', '1001']],
+      ['death', ['death']],
+    ]);
+    expect(markers.map((m) => m.anchor)).toEqual([999 * 0.45, 450, 450]);
+    expect(markers.filter((m) => m.hitWidth).map((m) => m.item)).toEqual([a, b]);
+    expect(laneMarkers([a, b, c, d], 990, 1010, 900, '1').markers.some((m) => m.hitWidth)).toBe(false);
+  });
+  it('keeps nearby explosives and deaths individually clickable without moving their timestamps', () => {
+    const frag = item(100);
+    const explosion: Item = { ...item(300), player: '0', kind: 'explode' };
+    const death: Item = { ...item(307), player: '4', victim: '1' };
+    const { markers } = laneMarkers([frag, explosion, death], 0, 1000, 1000, '1');
+    expect(markers.map((m) => [m.lane, m.anchor])).toEqual([
+      ['above', 100],
+      ['above', 300],
+      ['below', 307],
+    ]);
+    const nextDeath = { ...death, tick: 319, roundNumber: 2, index: 'second-death' };
+    const consecutive = laneMarkers([death, nextDeath], 0, 1000, 1000, '1');
+    expect(consecutive.markers.map((m) => [m.item.index, m.hitWidth, m.lane])).toEqual([
+      [death.index, 12, 'below'],
+      [nextDeath.index, 12, 'below'],
+    ]);
+    const plant: Item = { ...item(308), kind: 'plant' };
+    const adjacent = laneMarkers([death, plant], 0, 1000, 1000, '1');
+    expect(adjacent.markers.map((m) => m.lane)).toEqual(['below', 'above']);
+    const detailed = laneMarkers([death, plant], 300, 320, 1000, '1');
+    expect(detailed.markers.map((m) => m.lane)).toEqual(['below', 'below']);
+  });
+  it('suppresses objectives when crowded but restores them when zooming in', () => {
+    const entries: Item[] = Array.from({ length: 60 }, (_, i) => ({
+      ...item(i * 32),
+      roundNumber: 1 + Math.floor(i / 3),
+    }));
+    const plant: Item = { ...item(23), kind: 'plant', player: '3' };
+    const blast: Item = { ...item(94), kind: 'explode', player: '0' };
+    const all = [...entries, plant, blast].toSorted((a, b) => a.tick - b.tick);
+    const dense = laneMarkers(all, 0, 2000, 1000, '1');
+    expect(dense.compact).toBe(true);
+    expect(dense.markers.every((m) => m.kind === 'kill')).toBe(true);
+    expect(dense.markers.flatMap((m) => m.members)).toEqual(entries);
+    const close = laneMarkers(all, 0, 110, 1000, '1');
+    expect(close.compact).toBe(false);
+    expect(close.markers.map((m) => m.kind)).toEqual(['kill', 'plant', 'kill', 'kill', 'explode', 'kill']);
+    expect(dense.height).toBe(close.height);
+    expect(laneMarkers(all, 0, 2000, 3780, '1').markers.map((m) => m.item)).toContain(plant);
+  });
+  it('keeps every timestamp accessible, including simultaneous kills, at arbitrary densities', () => {
     for (const width of [810, 1182, 1920]) {
       for (const count of [0, 1, 12, 75, 280, 413]) {
-        const entries = Array.from({ length: count }, (_, i) => ({ ...item(Math.floor(i / 4) * 8), index: String(i) }));
-        const { markers, gap, rows } = laneMarkers(entries, 0, 1000, width);
-        expect(markers.map((m) => m.item)).toEqual(entries);
-        for (let i = 0; i < rows; i++) {
-          let previous = -gap / 2;
-          for (const m of markers.filter((m) => m.row === i)) {
-            expect(m.center - previous).toBeGreaterThanOrEqual(gap - 0.001);
-            expect(m.center + gap / 2).toBeLessThanOrEqual(width + 0.001);
-            previous = m.center;
-          }
+        const entries = Array.from({ length: count }, (_, i) => ({
+          ...item(Math.floor(i / 4) * 8),
+          index: String(i),
+          roundNumber: 1 + Math.floor(i / 5),
+        }));
+        const { markers } = laneMarkers(entries, 0, 1000, width, '1');
+        expect(markers.flatMap((m) => m.members)).toEqual(entries);
+        for (const m of markers) {
+          expect(m.anchor).toBeCloseTo((m.item.tick * width) / 1000);
+          expect(m.members.every((e) => e.roundNumber === m.item.roundNumber)).toBe(true);
         }
       }
     }
-  });
-  it('places a sparse straight leader on the tick while only displacing overlapping icons', () => {
-    const { markers } = laneMarkers([100, 420, 421, 423, 700].map(item), 0, 1000, 1000);
-    expect(markers.map((m) => m.anchor)).toEqual([100, 420, 421, 423, 700]);
-    expect(markers[0].center).toBe(100);
-    expect(markers[1].center).toBeLessThan(420);
-    expect(markers[2].center).toBe(421);
-    expect(markers[3].center).toBeGreaterThan(423);
-    expect(markers[4].center).toBe(700);
+    const same = [item(0), { ...item(0), index: 'double' }];
+    const frame = clusterView(timeline, same, 810);
+    expect(Number.isFinite(frame.factor)).toBe(true);
+    expect(laneMarkers(same, 0, 32, 810, '1').markers[0].members).toEqual(same);
   });
   it('changes pixels per second linearly, including fractional wheel input and direction reversals', () => {
     let scale = 1;
@@ -159,6 +228,19 @@ describe('POV replay', () => {
     expect(range.lo).toBeLessThan(900);
     expect(range.hi).toBeGreaterThan(1100);
     expect(selectionView(0, 2000, -100, 3000, 64)?.factor).toBe(1);
+  });
+  it('keeps a fixed timestamp under the pointer throughout a precision scroll', () => {
+    for (const at of [0.1, 0.5, 0.73]) {
+      let view = viewBounds(timeline, 0, 1, 0);
+      const target = view.hi * at;
+      for (let i = 1; i <= 96; i++) {
+        const factor = 1 + i / 16;
+        const anchor = view.lo + (view.hi - view.lo) * at;
+        const center = zoomAround(view, factor, anchor, at);
+        view = viewBounds(timeline, 0, factor, center, false);
+        expect(view.lo + (view.hi - view.lo) * at).toBeCloseTo(target, 8);
+      }
+    }
   });
   it('keeps the pointer at the same time during zoom and allows browsing away from playback', () => {
     for (const ratio of [0.36, 0.73]) {

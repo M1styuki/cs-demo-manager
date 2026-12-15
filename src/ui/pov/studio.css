@@ -1,23 +1,30 @@
-/* Shared chrome and studio surfaces */
+/* Each work surface uses one layer above the window material. */
 :root {
-  --title-bar-height: 60px;
+  --title-bar-height: 58px;
   --pov-focus: #ffe4b1;
-  --pov-stroke: #ffffff0b;
-  --pov-shadow: 0 1px 3px #02040b29, inset 0 1px #ffffff08;
-  --pov-bg: #101116;
-  --pov-panel: #181a21;
-  --pov-raised: #262932;
-  --pov-line: #ffffff0c;
-  --pov-edge: #ffffff12;
-  --pov-ink: #f1f2f6;
-  --pov-dim: #a2a7b6;
-  --pov-accent: #baacff;
-  --pov-selected: #332f49;
-  --pov-blue: #82caff;
-  --pov-gold: #ffc579;
-  --pov-red: #ff8e85;
-  --pov-pad: clamp(14px, 1.55vw, 32px);
-  --pov-control: 35px;
+  --pov-popup: #2b2e36;
+  --pov-float: 0 5px 18px #080a1052, inset 0 0 0 1px #ffffff0e;
+  --pov-bg: #15171b;
+  --pov-panel: #1e2025;
+  --pov-surface: #1e2025;
+  --pov-canvas: #191c22;
+  --pov-raised: #2b2e36;
+  --pov-field: #292c33;
+  --pov-sunken: #14161b;
+  --pov-line: #e1ebff0c;
+  --pov-edge: #e1ebff19;
+  --pov-ink: #f0f2f6;
+  --pov-dim: #a9b0bf;
+  --pov-accent: #c1b5ff;
+  --pov-selected: #39364c;
+  --pov-blue: #8acbff;
+  --pov-gold: #ffca85;
+  --pov-red: #ff948e;
+  --pov-pad: clamp(14px, 1.34vw, 26px);
+  --pov-control: 34px;
+  --pov-gutter: clamp(6px, 0.68vw, 12px);
+  --pov-radius: 8px;
+  --pov-timing: 130ms cubic-bezier(0.25, 0.75, 0.3, 1);
 }
 .pov-shell,
 .pov-bar,
@@ -42,25 +49,21 @@
   --gray-900: var(--pov-ink);
 }
 
-/* Only the root canvas exposes the native desktop backdrop. Keep one
-   consistent tint through the title bar, catalog and replay. */
+/* Use the actual DWM surface in the title bar and gutters. Limit tint to
+   reading surfaces. Windows supplies a solid backdrop when inactive. */
 @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
   html[data-material='mica'] {
-    background-color: transparent;
-  }
-  html[data-material='mica'] body {
-    background: #07081261;
-  }
-  html[data-material='mica'] :is(.pov-shell, .pov-bar, .replay) {
+    --pov-surface: rgba(191, 204, 232, 0.056);
+    --pov-canvas: rgba(18, 20, 26, 0.61);
+    --pov-field: rgba(226, 232, 255, 0.078);
+    --pov-sunken: rgba(9, 11, 16, 0.4);
     background: transparent;
   }
-  html[data-material='mica'] .replay :is([data-roster], .event-panel) {
-    background: linear-gradient(125deg, #222431b0, #191a25b8 80%);
-    box-shadow:
-      inset 0 1px #ffffff08,
-      0 3px 12px #0b0b1212;
+  html[data-material='mica'] :is(body, #root, .pov-shell, .pov-bar, .replay) {
+    background: transparent;
   }
 }
+
 .pov-bar {
   height: var(--title-bar-height);
   align-items: center;
@@ -69,11 +72,16 @@
 }
 .pov-logo {
   margin-right: 12px;
-  filter: drop-shadow(0 2px 9px #9988ff2b);
+  display: grid;
+  place-items: center;
+}
+.pov-logo svg {
+  width: 25px;
+  height: 25px;
 }
 .pov-bar > strong {
   font-size: 15px;
-  font-weight: 665;
+  font-weight: 610;
   letter-spacing: 0.7px;
   white-space: nowrap;
 }
@@ -131,12 +139,11 @@
   justify-content: center;
   gap: 7px;
   white-space: nowrap;
-  border-radius: 7px;
-  font-weight: 540;
+  border-radius: 5px;
+  font-weight: 500;
   transition:
-    background-color 120ms,
-    border-color 120ms,
-    color 120ms;
+    background-color var(--pov-timing),
+    color var(--pov-timing);
 }
 .pov-shell button:hover:not(:disabled) {
   background-color: var(--pov-raised);
@@ -152,7 +159,7 @@
   outline-offset: -2px;
 }
 .pov-shell :is(h1, h2, strong, b) {
-  font-weight: 650;
+  font-weight: 600;
 }
 .pov-shell h2 {
   font-size: 15px;
@@ -167,18 +174,14 @@
   height: var(--pov-control);
   padding: 0 16px;
   flex: none;
-  background: linear-gradient(172deg, #ffffff25, transparent 73%), #b5a4ff;
-  color: #1a1435;
-  font-weight: 680;
-  border-radius: 8px;
-  box-shadow:
-    inset 0 1px #ffffff40,
-    0 2px 5px #0a06182e,
-    0 2px 18px #b9a3ff10;
+  background: var(--pov-accent);
+  color: #19162a;
+  font-weight: 595;
+  border-radius: 6px;
 }
 .pov-shell .pov-primary:disabled {
-  background: #353343;
-  color: #9994b0;
+  background: #b6aaff24;
+  color: #b9b4cd;
   opacity: 1;
   box-shadow: none;
 }
@@ -195,16 +198,16 @@
 .pov-refresh,
 .pov-field,
 .pov-search {
-  background: var(--pov-raised);
+  background: var(--pov-field);
   color: #e5e6ec;
   border: 0;
-  border-radius: 8px;
+  border-radius: 6px;
   height: var(--pov-control);
   padding-inline: 12px;
   min-width: 0;
 }
 .pov-shell :is(.pov-button, .pov-refresh):hover:not(:disabled) {
-  background-color: #343743;
+  background-color: #ffffff20;
 }
 .pov-shell .pov-link {
   color: var(--pov-accent);
@@ -215,12 +218,11 @@
 .pov-refresh,
 .pov-search,
 .pov-field {
-  box-shadow: var(--pov-shadow);
   font-size: 13px;
 }
 .pov-field,
 .pov-search {
-  background-color: #22242c;
+  background-color: var(--pov-field);
   color: var(--pov-ink);
 }
 .pov-shell select.pov-field {
@@ -229,7 +231,7 @@
   cursor: pointer;
 }
 .pov-shell :is(.pov-field, .pov-search):hover {
-  background-color: #2c2f38;
+  background-color: #ffffff1b;
 }
 .pov-count {
   font-size: 12px;
@@ -295,7 +297,7 @@
   flex: 1;
   min-width: 0;
   overflow: auto;
-  background: radial-gradient(ellipse at 50% 39%, #3d427040, transparent 67%);
+  background: transparent;
 }
 .pov-hero {
   margin: auto 0;
@@ -479,7 +481,6 @@
   background: #23252e;
   border-radius: 8px;
   height: 40px;
-  box-shadow: var(--pov-shadow);
 }
 [data-event-select] > svg {
   margin-left: auto;
@@ -569,7 +570,6 @@
   padding: 11px 14px;
   background: #20222b;
   border-radius: 9px;
-  box-shadow: var(--pov-shadow);
 }
 .pov-recorder li[data-editing='true'] {
   background: var(--pov-selected);
@@ -705,6 +705,7 @@
 .pov-session [data-info] {
   font-size: 11.5px;
   color: var(--pov-dim);
+  font-weight: 430;
   font-variant-numeric: tabular-nums;
 }
 .pov-session [data-cache] {
@@ -798,9 +799,8 @@
   align-items: center;
   gap: clamp(6px, 0.7vw, 15px);
   flex: none;
-  padding: 13px var(--pov-pad);
-  background: linear-gradient(#ffffff02, transparent), var(--pov-panel);
-  box-shadow: inset 0 1px var(--pov-line);
+  padding: 12px calc(var(--pov-gutter) + 5px);
+  background: transparent;
 }
 .pov-shell [data-cut] > select.pov-field {
   width: 76px;
@@ -808,9 +808,8 @@
 .pov-shell [data-boundary] {
   display: flex;
   align-items: center;
-  background: #101116;
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 1px var(--pov-line);
+  background: var(--pov-sunken);
+  border-radius: 6px;
   height: var(--pov-control);
   padding: 3px;
 }
@@ -818,10 +817,19 @@
   height: 100%;
   gap: 5px;
   border-radius: 6px;
-  color: #cfc5ff;
-  background: #aca2fa1c;
+  color: #cdc5fa;
+  background: transparent;
+  position: relative;
   font-size: 12px;
   padding-inline: 8px;
+}
+.pov-shell [data-boundary] button::after {
+  content: '';
+  height: 13px;
+  width: 1px;
+  position: absolute;
+  right: 0;
+  background: var(--pov-edge);
 }
 .pov-shell [data-boundary] button:hover:not(:disabled) {
   color: #eeeaff;
@@ -835,7 +843,7 @@
   font-size: 13px;
   height: 100%;
   text-align: center;
-  font-weight: 565;
+  font-weight: 510;
   font-feature-settings: 'tnum';
 }
 .pov-shell [data-boundary]:focus-within {
@@ -914,7 +922,7 @@
 @media (min-width: 1450px) and (min-height: 900px) {
   :root {
     --pov-control: 38px;
-    --title-bar-height: 66px;
+    --title-bar-height: 62px;
   }
   .pov-shell [data-cut] {
     padding-block: 16px;
@@ -1056,5 +1064,5 @@
   grid-column: 1/-1;
 }
 .pov-shell [data-pov-progress] progress::-webkit-progress-value {
-  background: linear-gradient(90deg, #9281f6, #c4b9ff);
+  background: var(--pov-accent);
 }

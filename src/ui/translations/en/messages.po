@@ -2062,6 +2062,14 @@ msgid "Kills"
 msgstr "Kills"
 
 #: src/ui/pov/use-pov-label.ts
+msgid "Jump to the first kill and zoom in"
+msgstr "Jump to the first kill and zoom in"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "跳到首次击杀并放大这组事件"
+msgstr "跳到首次击杀并放大这组事件"
+
+#: src/ui/pov/use-pov-label.ts
 msgid "ADR"
 msgstr "ADR"
 

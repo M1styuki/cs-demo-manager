@@ -27,10 +27,8 @@
 .pov-shell select.pov-field:open,
 .pov-shell .transport select:open,
 .pov-shell [data-event-select]:has(select:open) {
-  background-color: #2b2d3b;
-  box-shadow:
-    0 0 0 1px #b6aaff80,
-    var(--pov-shadow);
+  background-color: var(--pov-raised);
+  box-shadow: inset 0 -2px var(--pov-accent);
 }
 .pov-shell select::picker(select) {
   max-block-size: min(425px, 72vh);
@@ -38,14 +36,10 @@
   max-inline-size: min(380px, 90vw);
   margin-block: 5px;
   padding: 5px;
-  background: linear-gradient(110deg, #ffffff04, transparent 65%), #1e2029;
+  background: var(--pov-popup);
   border: 0;
-  border-radius: 12px;
-  box-shadow:
-    inset 0 0 0 1px #ffffff13,
-    inset 0 1px #ffffff08,
-    0 15px 38px #02040bb3,
-    0 3px 9px #0509144d;
+  border-radius: var(--pov-radius);
+  box-shadow: var(--pov-float);
   color: var(--pov-ink);
   font:
     500 13px / 1.42 'Inter var',
@@ -65,7 +59,7 @@
   color: #d5d9e4;
   background-color: transparent;
   border: 0;
-  border-radius: 7px;
+  border-radius: 4px;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
 }
@@ -153,8 +147,7 @@
 }
 .pov-shell :is(.pov-output, [data-drawer-sources]) {
   border-radius: 9px;
-  background: #ffffff06;
-  box-shadow: inset 0 0 0 1px var(--pov-line);
+  background: var(--pov-field);
   overflow: auto;
 }
 .pov-shell :is(.pov-output, [data-drawer-sources]) summary {

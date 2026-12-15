@@ -86,7 +86,6 @@ const PlayerRow = React.memo(function PlayerRow({
       <span data-player-name="" data-tip="" className="truncate">
         {s.playerName}
       </span>
-      <span data-protection="">{s.isAlive && <Item name={kit.armor} armor={s.armor} />}</span>
       {s.isAlive ? (
         <time aria-label={l('health') + ' ' + s.health}>{s.health}</time>
       ) : (
@@ -107,6 +106,9 @@ const PlayerRow = React.memo(function PlayerRow({
       </span>
       {s.isAlive && (
         <span data-kit="">
+          <span data-protection="">
+            <Item name={kit.armor} armor={s.armor} />
+          </span>
           <span data-slot="main">
             <Item name={kit.main} active={s.activeWeaponName === kit.main} />
           </span>

@@ -285,6 +285,7 @@ const labels = {
   reset: [msg`Whole demo`, msg`整场`],
   deaths: [msg`Deaths`, msg`死亡`],
   kills: [msg`Kills`, msg`击杀`],
+  expandKills: [msg`Jump to the first kill and zoom in`, msg`跳到首次击杀并放大这组事件`],
   adrShort: [msg`ADR`, msg`ADR`],
   adr: [msg`Average damage per round (including this round)`, msg`每回合平均伤害，含当前回合`],
   recovery: [msg`Recovery is waiting for CS2 and FFmpeg to close.`, msg`请关闭 CS2 并等待编码结束后重新打开此 Demo。`],

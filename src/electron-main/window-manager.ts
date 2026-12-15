@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { release } from 'node:os';
+import { getWindowsIconPath } from './get-windows-icon-path';
 import { BrowserWindow, app, shell, nativeTheme } from 'electron';
 import { IPCChannel } from 'csdm/common/ipc-channel';
 import { ArgumentName } from 'csdm/common/argument/argument-name';
@@ -97,7 +98,10 @@ class WindowManager {
       // Show the window only when the event 'ready-to-show' is triggered in prod mode, it can be useful in dev mode
       show: IS_DEV,
       backgroundColor: mica ? '#00000000' : '#101116',
-      backgroundMaterial: mica ? 'mica' : undefined,
+      // DWMSBT_TABBEDWINDOW is Mica Alt. Keep the title bar untinted so
+      // the user's system backdrop can show through the frameless window.
+      backgroundMaterial: mica ? 'tabbed' : undefined,
+      icon: process.platform === 'win32' ? getWindowsIconPath() : undefined,
     });
 
     mainWindow.on('unmaximize', () => {

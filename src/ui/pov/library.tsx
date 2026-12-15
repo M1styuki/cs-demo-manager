@@ -91,7 +91,12 @@ export function Library() {
   const recovered = useRef(false);
   const scanning = useRef(false);
   const rescan = useRef(false);
-  const list = entities;
+  const list = useMemo(() => {
+    // The drawer can open before the next directory refresh.
+    if (!selected) return entities;
+    const { checksum, tickCount, tickrate } = selected.session.timeline;
+    return entities.map((demo) => (demo.checksum === checksum ? { ...demo, tickCount, tickrate } : demo));
+  }, [entities, selected]);
   const [filter, setFilter] = useState<LibraryFilter>({});
   const [order, setOrder] = useState<LibraryOrder>('latestFirst');
   const [grid, setGrid] = useState(true);
@@ -440,7 +445,13 @@ export function Library() {
                   {mapTitle(d.mapName)}
                 </span>
                 <time data-date="">{Number.isNaN(date.getTime()) ? '—' : dateFormat.format(date)}</time>
-                <time data-run-time="">{duration > 0 ? formatTime(duration, 1).slice(0, -4) : l('unknownTime')}</time>
+                {duration > 0 ? (
+                  <time data-run-time="">{formatTime(duration, 1).slice(0, -4)}</time>
+                ) : !cards ? (
+                  <span data-run-time="" aria-label={l('unknownTime')}>
+                    —
+                  </span>
+                ) : null}
                 <span data-open-file="">
                   <StudioIcon name={current ? 'check' : cards ? 'play' : 'right'} size={cards ? 18 : 16} />
                 </span>

@@ -4,6 +4,7 @@ import { getDemoChecksumFromDemoPath } from 'csdm/node/demo/get-demo-checksum-fr
 import { getDemoFromFilePath } from 'csdm/node/demo/get-demo-from-file-path';
 import type { Demo } from 'csdm/common/types/demo';
 import { fetchDemosByFilePaths } from 'csdm/node/database/demos/fetch-demos-by-file-paths';
+import { fetchDemoTimings } from './fetch-demo-timings';
 import { insertDemos } from 'csdm/node/database/demos/insert-demos';
 import { getDemosFilePathsToLoad } from 'csdm/node/demo/get-demos-file-paths-to-load';
 import { fetchChecksumTags } from 'csdm/node/database/tags/fetch-checksum-tags';
@@ -122,7 +123,18 @@ export async function fetchDemosTable(filter: DemosTableFilter, { onProgress }: 
     }
 
     const filteredDemos = applyFilters(filter, demos);
-
+    if (filter.readOnlyScan) {
+      const missing = filteredDemos.filter((demo) => !(demo.tickCount > 0));
+      if (missing.length) {
+        const timings = await fetchDemoTimings([...new Set(missing.map((d) => d.checksum))]);
+        for (const demo of missing) {
+          const timing = timings.get(demo.checksum);
+          if (!timing) continue;
+          demo.tickCount = timing.tickCount;
+          if (timing.tickrate > 0) demo.tickrate = timing.tickrate;
+        }
+      }
+    }
     return filteredDemos;
   } catch (error) {
     logger.error('Error while loading demos');

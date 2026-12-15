@@ -58,14 +58,16 @@ export function isTimelineEvent(event: ReplayEvent) {
 
 // One time coordinate system, including freeze time, pauses and overtime.
 // Following playback can cross a round boundary without changing the scale.
+// Keep fractional viewport edges. Rounding a half-tick here on every wheel
+// event would slowly move the time under a stationary pointer.
 export function viewBounds(timeline: Timeline, tick: number, zoom: number, center: number, follow = true) {
   const start = 0;
   const end = Math.max(1, timeline.tickCount);
-  const span = Math.min(end, Math.max(1, Math.round(end / zoom)));
-  const clamp = (left: number) => Math.max(0, Math.min(end - span, Math.round(left)));
+  const span = Math.min(end, Math.max(1, end / zoom));
+  const clamp = (left: number) => Math.max(0, Math.min(end - span, left));
   let lo = clamp(center - span / 2);
   if (follow && (tick < lo || tick > lo + span)) lo = clamp(tick - span / 2);
-  return { lo, hi: lo + span, start, end };
+  return { lo, hi: lo === end - span ? end : lo + span, start, end };
 }
 
 export function roundView(timeline: Timeline, index: number) {
@@ -122,9 +124,9 @@ export function zoomAround(
   position?: number,
 ) {
   const { lo, hi, start, end } = view;
-  const span = Math.max(1, Math.round((end - start) / factor));
+  const span = Math.max(1, (end - start) / factor);
   const fraction = position ?? (Math.max(lo, Math.min(hi, anchor)) - lo) / (hi - lo);
-  const left = Math.max(start, Math.min(end - span, Math.round(anchor - span * fraction)));
+  const left = Math.max(start, Math.min(end - span, anchor - span * fraction));
   return left + span / 2;
 }
 
@@ -211,10 +213,7 @@ export function roundScores(items: Item[], player: string) {
   return counts;
 }
 
-type Marker = { item: Item; anchor: number; center: number; row: number };
-
-// Fit the closest neighbouring icons together while preserving chronological order.
-// Only the icons can move. Their pins and click destinations stay at the real ticks.
+// Only round labels may borrow width. Event positions always use true demo time.
 function fitRow(markers: { anchor: number; center: number }[], width: number, gap: number) {
   const half = gap / 2;
   const blocks: { begin: number; end: number; mean: number }[] = [];
@@ -234,36 +233,87 @@ function fitRow(markers: { anchor: number; center: number }[], width: number, ga
   }
 }
 
-// Alternate sides on dense timelines. Every icon, even a simultaneous event,
-// keeps its own click target and a straight leader back to its exact tick.
-export function laneMarkers(items: Item[], lo: number, hi: number, width: number) {
-  const pins = items.filter(isTimelineEvent);
-  const entries = pins.filter((e) => e.tick >= lo && e.tick <= hi);
-  const offset = entries.length ? pins.indexOf(entries[0]) : 0;
+type Marker = {
+  item: Item;
+  members: Item[];
+  anchor: number;
+  lane: 'above' | 'below';
+  hitWidth?: number;
+  kind: ReturnType<typeof eventKind>;
+};
+
+// One row per side of the ruler. A combined marker stays on the first real
+// tick in its group. Neither the icon nor the stem can slide off that tick.
+export function laneMarkers(items: Item[], lo: number, hi: number, width: number, player: string) {
+  const visible = items.filter((e) => isTimelineEvent(e) && e.tick >= lo && e.tick <= hi);
   const available = Math.max(1, width);
-  const compact = entries.length * 34 > available;
-  const desired = compact ? (width < 965 ? 14 : 17) : 26;
-  const pressure = (entries.length * desired) / available;
-  const rows = compact ? Math.min(6, Math.max(2, Math.ceil(pressure / 1.64) * 2)) : 2;
-  const gap = Math.min(desired, available / Math.max(1, Math.ceil(entries.length / rows)));
-  const lanes: Marker[][] = Array.from({ length: rows }, () => []);
-  const markers = entries.map((item, i) => {
-    const anchor = ((item.tick - lo) * available) / Math.max(1, hi - lo);
-    const row = (i + offset) % rows;
-    const marker = { item, anchor, center: anchor, row };
-    lanes[row].push(marker);
-    return marker;
-  });
-  for (const lane of lanes) fitRow(lane, available, gap);
-  const step = compact ? (rows === 2 ? 18 : 15) : 22;
-  const pad = compact ? 7 : 10;
-  // Base the reserved height on the full set, so zooming never resizes the map.
-  const peak = Math.ceil((items.length * (width < 965 ? 14 : 17)) / available / 1.64);
-  const half = peak <= 1 ? 32 : peak === 2 ? 38 : 52;
-  const railY = 24 + half;
-  const height = railY + half;
-  const size = Math.max(1, Math.min(compact ? 15 : 18, gap - 1.5));
-  return { markers, rows, gap, step, compact, pad, railY, height, size };
+  const px = available / Math.max(1, hi - lo);
+  const compact = visible.length * 34 > available;
+  const markers: Marker[] = [];
+  const size = compact ? 15 : 17;
+  const gap = 22;
+  let group: Marker | undefined;
+  let lastKill = -Infinity;
+  for (const item of visible) {
+    const kind = eventKind(item, player);
+    const anchor = (item.tick - lo) * px;
+    if (compact && (kind === 'plant' || kind === 'explode')) continue;
+    if (kind === 'kill') {
+      // Group adjacent kills, even when a plant or death intervenes. Keeping
+      // the grouping threshold in pixels reveals each kill as space opens up.
+      if (group && group.item.roundNumber === item.roundNumber && anchor - lastKill < gap) {
+        group.members.push(item);
+      } else {
+        group = { item, members: [item], anchor, kind, lane: 'above' };
+        markers.push(group);
+      }
+      lastKill = anchor;
+    } else {
+      markers.push({ item, members: [item], anchor, kind, lane: 'below' });
+    }
+  }
+  // A detonation and the resulting death may be just a few ticks apart.
+  // Only objectives may use the other side, and only if it is free.
+  for (const marker of markers) {
+    if (marker.kind !== 'plant' && marker.kind !== 'explode') continue;
+    const near = (m: Marker) => Math.abs(m.anchor - marker.anchor) < gap;
+    if (markers.some((m) => m.kind === 'death' && near(m)) && !markers.some((m) => m.lane === 'above' && near(m))) {
+      marker.lane = 'above';
+    }
+  }
+  // Narrow both hit areas where adjacent rounds meet. This applies on
+  // either side, including consecutive deaths in very short rounds.
+  const previous: Partial<Record<Marker['lane'], Marker>> = {};
+  for (const marker of markers) {
+    const last = previous[marker.lane];
+    if (last && marker.anchor - last.anchor < gap) {
+      const room = Math.max(7, Math.floor(marker.anchor - last.anchor));
+      last.hitWidth = Math.min(last.hitWidth ?? gap, room);
+      marker.hitWidth = room;
+    }
+    previous[marker.lane] = marker;
+  }
+  return { markers, size, compact, railY: 53, height: 85 };
+}
+
+// A grouped click seeks to its first kill and expands the smallest interval
+// that shows the whole group. Equal-tick events share a playhead destination.
+export function clusterView(timeline: Timeline, members: Item[], width: number) {
+  const first = members[0].tick;
+  const last = members.at(-1)!.tick;
+  const total = Math.max(1, timeline.tickCount);
+  const span = Math.max(last - first, 1);
+  const pad = Math.max(timeline.tickrate, span * 0.22);
+  let shortest = Infinity;
+  for (let i = 1; i < members.length; i++) {
+    const delta = members[i].tick - members[i - 1].tick;
+    if (delta > 0) shortest = Math.min(shortest, delta);
+  }
+  const window = Math.max(span * 1.15, Math.min(span + 2 * pad, (shortest * width) / 32));
+  return {
+    factor: Math.max(1, Math.min(maximumZoom(total, timeline.tickrate), total / window)),
+    center: (first + last) / 2,
+  };
 }
 
 // Some demos end movement sampling just before the last event. Never extrapolate

@@ -5,8 +5,8 @@ import { useTimelineView } from './use-timeline-view';
 import { StudioDialog, StudioIcon } from './studio-controls';
 import { EliminationIcon, ObjectiveIcon } from './replay-glyphs';
 import {
+  clusterView,
   describeEvent,
-  eventKind,
   isTimelineEvent,
   laneMarkers,
   roundResult,
@@ -54,6 +54,7 @@ type PinsProps = {
   focus?: Item;
   inspect: Props['inspect'];
   seek: Props['seek'];
+  expand: (members: Item[]) => void;
 };
 
 // One tab stop per group keeps long matches navigable. Up and down follow
@@ -63,9 +64,14 @@ function browseRail(event: React.KeyboardEvent<HTMLDivElement>) {
   if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
   const target = event.target;
   if (!(target instanceof HTMLButtonElement)) return;
-  const selector = target.hasAttribute('data-event-tick') ? '[data-event-tick]' : '[data-round-label]';
+  const selector = target.hasAttribute('data-member-tick')
+    ? '[data-member-tick]'
+    : target.hasAttribute('data-event-tick')
+      ? '[data-event-tick]'
+      : '[data-round-label]';
   if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
-  const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>(selector)];
+  const scope = target.closest('[data-kill-times]') ?? event.currentTarget;
+  const buttons = [...scope.querySelectorAll<HTMLButtonElement>(selector)];
   const at = buttons.indexOf(target);
   if (at < 0) return;
   event.preventDefault();
@@ -83,76 +89,125 @@ const TimelinePins = React.memo(function TimelinePins({
   focus,
   inspect,
   seek,
+  expand,
 }: PinsProps) {
   const l = usePovLabel();
-  const { markers, step, gap, railY, pad, height, size } = layout;
+  const { markers, railY, height, size } = layout;
   const [focusedPin, setFocusedPin] = useState<Item>();
-  const tabPin = markers.find(({ item }) => item === (focusedPin ?? focus)) ?? markers[0];
-  const offset = (row: number) => (row % 2 === 0 ? 1 : -1) * (pad + (Math.floor(row / 2) + 0.5) * step);
+  const tabPin = markers.find(({ members }) => members.some((m) => m === (focusedPin ?? focus))) ?? markers[0];
+  const direction = (lane: 'above' | 'below') => (lane === 'above' ? -1 : 1);
+  const distance = 19;
+  const own = (members: Item[]) => members.every((m) => m.player === player || m.victim === player);
   return (
     <>
       <svg data-stems="" width={width} height={height} aria-hidden="true">
-        {markers.map(({ item, anchor, center, row }) => {
-          const dy = offset(row);
-          const fraction = 1 - (size / 2 + 1) / Math.hypot(center - anchor, dy);
-          return (
-            <line
-              key={item.index}
-              data-kind={eventKind(item, player)}
-              data-current={item === focus}
-              data-own={item.player === player || item.victim === player}
-              x1={anchor}
-              y1={railY}
-              x2={anchor + (center - anchor) * fraction}
-              y2={railY + dy * fraction}
-            />
-          );
-        })}
+        {markers.map(({ item, anchor, members, kind, lane }) => (
+          <line
+            key={item.index}
+            data-kind={kind}
+            data-current={members.some((m) => m === focus)}
+            data-own={own(members)}
+            x1={anchor}
+            x2={anchor}
+            y1={railY}
+            y2={railY + direction(lane) * (distance - size / 2)}
+          />
+        ))}
       </svg>
-      {markers.map(({ item, center, row, anchor }) => {
-        const kind = eventKind(item, player);
-        const own = item.player === player || item.victim === player;
+      {markers.map(({ item, members, kind, anchor, hitWidth, lane }) => {
+        const tight = hitWidth !== undefined;
+        const current = members.some((m) => m === focus);
+        const grouped = members.length > 1;
+        const y = railY + direction(lane) * distance;
+        const columns = Math.min(4, members.length);
+        const menuWidth = 12 + 88 * columns;
+        const menuLeft = Math.max(0, Math.min(width - menuWidth, anchor - menuWidth / 2));
         return (
           <React.Fragment key={item.index}>
             <i
               data-dot={item.tick}
               data-kind={kind}
-              data-own={own}
+              data-own={own(members)}
               aria-hidden="true"
-              data-is-current={item === focus}
+              data-is-current={current}
               style={{ left: anchor }}
               onPointerEnter={() => inspect(item)}
               onPointerLeave={() => inspect()}
             />
-
-            <button
-              data-caption=""
-              tabIndex={tabPin?.item === item ? 0 : -1}
-              data-own={own}
+            <div
+              data-marker-block=""
+              data-grouped={grouped}
+              data-tight={tight}
+              data-own={own(members)}
               data-kind={kind}
-              data-lane={row}
-              data-current={item === focus}
-              data-event-tick={item.tick}
-              style={{ left: center, width: Math.max(1, gap - 1), height: step - 1, top: railY + offset(row) }}
-              aria-label={describeEvent(item, rate, l)}
-              onFocus={() => {
-                setFocusedPin(item);
-                inspect(item);
-              }}
-              onBlur={() => {
-                setFocusedPin(undefined);
-                inspect();
-              }}
-              onPointerEnter={() => inspect(item)}
+              data-current={current}
               onPointerLeave={() => inspect()}
-              onClick={() => seek(item.tick)}
+              onBlur={(e) => {
+                if (!e.currentTarget.contains(e.relatedTarget)) {
+                  setFocusedPin(undefined);
+                  inspect();
+                }
+              }}
             >
-              {kind === 'plant' || kind === 'explode' ? (
-                <ObjectiveIcon explode={kind === 'explode'} size={size} />
-              ) : (
-                <EliminationIcon death={kind === 'death'} size={size} />
+              <button
+                data-caption=""
+                tabIndex={tabPin?.item === item ? 0 : -1}
+                data-own={own(members)}
+                data-kind={kind}
+                data-lane={lane}
+                data-current={current}
+                data-event-tick={item.tick}
+                data-count={members.length}
+                style={{ left: anchor, top: y, maxWidth: hitWidth }}
+                aria-label={
+                  grouped
+                    ? [roundName(item.roundNumber, l), members.length + ' ' + l('kills'), l('expandKills')].join(' · ')
+                    : describeEvent(item, rate, l)
+                }
+                onFocus={() => {
+                  setFocusedPin(item);
+                  inspect(item);
+                }}
+                onPointerEnter={() => inspect(item)}
+                onClick={() => (grouped ? expand(members) : seek(item.tick))}
+              >
+                {grouped && <span>{members.length}</span>}
+                {kind === 'plant' || kind === 'explode' ? (
+                  <ObjectiveIcon explode={kind === 'explode'} size={size} />
+                ) : (
+                  <EliminationIcon death={kind === 'death'} size={tight ? 12 : grouped ? 13 : size} />
+                )}
+              </button>
+              {grouped && (
+                <div
+                  data-kill-times=""
+                  style={
+                    {
+                      width: menuWidth,
+                      left: menuLeft,
+                      '--pin-x': anchor - menuLeft + 'px',
+                      top: y - 8,
+                      gridTemplateColumns: 'repeat(' + columns + ',1fr)',
+                    } as React.CSSProperties
+                  }
+                >
+                  {members.map((member) => (
+                    <button
+                      key={member.index}
+                      data-member-tick={member.tick}
+                      data-own={member.player === player}
+                      aria-label={describeEvent(member, rate, l)}
+                      onFocus={() => inspect(member)}
+                      onPointerEnter={() => inspect(member)}
+                      onClick={() => seek(member.tick)}
+                    >
+                      <EliminationIcon size={12} />
+                      <time>{formatTime(member.tick, rate)}</time>
+                    </button>
+                  ))}
+                </div>
               )}
-            </button>
+            </div>
           </React.Fragment>
         );
       })}
@@ -212,7 +267,8 @@ export function TimeRuler({
     const box = rail.current!.getBoundingClientRect();
     const a = drag.current?.lo ?? lo;
     const b = drag.current?.hi ?? hi;
-    return Math.round(a + Math.max(0, Math.min(1, (x - box.left) / Math.max(1, box.width))) * (b - a));
+    const tickAtPointer = a + ((x - box.left) / Math.max(1, box.width)) * (b - a);
+    return Math.max(Math.ceil(a), Math.min(Math.floor(b), Math.round(tickAtPointer)));
   };
   const wheel = useEffectEvent((event: WheelEvent) => {
     if (busy || drag.current || !rail.current || document.querySelector('dialog[open]')) return;
@@ -267,7 +323,8 @@ export function TimeRuler({
     Math.max(margin, Math.min(width - margin, ((value - lo) * width) / (hi - lo)));
   const labels = useMemo(() => timeScale(lo, hi, rate, width), [lo, hi, rate, width]);
   const counts = useMemo(() => roundScores(items, cut.player), [items, cut.player]);
-  const layout = useMemo(() => laneMarkers(items, lo, hi, width), [items, lo, hi, width]);
+  const layout = useMemo(() => laneMarkers(items, lo, hi, width, cut.player), [items, lo, hi, width, cut.player]);
+  const labelHeight = useMemo(() => ([...counts.values()].some(({ kills }) => kills >= 3) ? 41 : 24), [counts]);
   const { compact, railY, height } = layout;
   const sections = useMemo(() => roundSections(timeline, lo, hi, width), [timeline, lo, hi, width]);
   const tracks = Math.max(1, ...sections.map((s) => s.row + 1));
@@ -285,11 +342,12 @@ export function TimeRuler({
   const focus = highlighted && isTimelineEvent(highlighted) ? highlighted : recent;
   const profile = timeline.players.find((p) => p.steamId === cut.player);
   const tabRound = sections.find((s) => s.i === (focusedRound ?? index)) ?? sections[0];
-  // Staggered icons can be several seconds away from their true position on a dense timeline.
+  const groupPreview =
+    highlighted && layout.markers.some((m) => m.members.length > 1 && m.members.includes(highlighted));
   const preview = highlighted && isTimelineEvent(highlighted) ? highlighted.tick : hover;
   const popupMargin = sections.length > 1 ? 92 : 51;
   const popup =
-    preview !== undefined && preview >= lo && preview <= hi
+    !groupPreview && preview !== undefined && preview >= lo && preview <= hi
       ? {
           left: popupLeft(preview, popupMargin),
           tick: preview,
@@ -339,6 +397,23 @@ export function TimeRuler({
     clearPreview();
     setChooseRound(false);
   };
+  // Keep the pin layer memoized while the playback clock advances.
+  const viewRef = useRef(view);
+  useLayoutEffect(() => {
+    viewRef.current = view;
+  }, [view]);
+  const expand = React.useCallback(
+    (members: Item[]) => {
+      const first = members[0].tick;
+      const target = clusterView(timeline, members, width);
+      seek(first);
+      if (target.factor > viewRef.current.scale) viewRef.current.frame(target, first);
+      pointRound(undefined);
+      setHover(undefined);
+      inspect();
+    },
+    [timeline, width, seek, inspect],
+  );
   const move = (e: React.PointerEvent<HTMLDivElement>) => {
     const d = drag.current;
     const value = pointer(e.clientX);
@@ -360,7 +435,13 @@ export function TimeRuler({
   const down = (e: React.PointerEvent<HTMLDivElement>) => {
     const element = e.target as HTMLElement;
     const pan = e.button === 1 && scale > 1;
-    if (busy || drag.current || (!pan && (e.button !== 0 || element.closest('button'))) || !e.isPrimary) return;
+    if (
+      busy ||
+      drag.current ||
+      (!pan && (e.button !== 0 || element.closest('button,[data-kill-times]'))) ||
+      !e.isPrimary
+    )
+      return;
     if (pan) e.preventDefault();
     const value = element.dataset.dot === undefined ? pointer(e.clientX) : Number(element.dataset.dot);
     const edge = element.dataset.edge as 'start' | 'end' | undefined;
@@ -496,9 +577,9 @@ export function TimeRuler({
         data-compact={compact}
         style={
           {
-            height: height + tracks * 25,
+            height: height + tracks * labelHeight,
             '--rail-y': railY + 'px',
-            '--labels-h': tracks * 25 + 'px',
+            '--labels-h': tracks * labelHeight + 'px',
           } as React.CSSProperties
         }
         onPointerDownCapture={view.stop}
@@ -576,12 +657,14 @@ export function TimeRuler({
           rate={rate}
           width={width}
           focus={focus}
+          expand={expand}
           inspect={inspect}
           seek={seek}
         />
         {sections.map(({ i, round: r, labelStart, labelEnd, row }) => {
           const result = results[i];
-          const gap = labelEnd - labelStart > 30 ? 4 : 2;
+          const gap = labelEnd - labelStart > 30 ? 3 : 2;
+          const kills = counts.get(r.number)?.kills ?? 0;
           return (
             <button
               data-round-label=""
@@ -608,15 +691,27 @@ export function TimeRuler({
               style={{
                 left: labelStart + gap / 2,
                 width: Math.max(1, labelEnd - labelStart - gap),
-                top: height + row * 25,
+                top: height + row * labelHeight,
               }}
-              aria-label={[roundName(r.number, l), result !== 'unknown' && l(result)].filter(Boolean).join(' · ')}
+              aria-label={[
+                roundName(r.number, l),
+                result !== 'unknown' && l(result),
+                kills >= 3 && kills + ' ' + l('kills'),
+              ]
+                .filter(Boolean)
+                .join(' · ')}
               onClick={() => goRound(i, true)}
             >
               {labelEnd - labelStart > 75 && result !== 'unknown' && (
                 <StudioIcon name={result === 'won' ? 'check' : 'close'} size={14} />
               )}
               {r.number}
+              {kills >= 3 && (
+                <span data-multikill={kills} aria-hidden="true">
+                  {kills}
+                  <EliminationIcon size={12} />
+                </span>
+              )}
             </button>
           );
         })}
@@ -636,7 +731,7 @@ export function TimeRuler({
               if (busy) return;
               if (e.key === 'Home' || e.key === 'End' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
                 e.preventDefault();
-                if (e.key === 'Home' || e.key === 'End') seek(e.key === 'Home' ? lo : hi);
+                if (e.key === 'Home' || e.key === 'End') seek(e.key === 'Home' ? Math.ceil(lo) : Math.floor(hi));
                 else seek(tick + (e.key === 'ArrowUp' ? 1 : -1));
               }
             }}
@@ -651,7 +746,7 @@ export function TimeRuler({
               width: peekWidth,
               gridTemplateColumns: 'repeat(' + peekColumns + ', 1fr)',
               left: Math.min(width - peekWidth, Math.max(0, (peek.labelStart + peek.labelEnd - peekWidth) / 2)),
-              bottom: (tracks - peek.row) * 25 + 5,
+              bottom: (tracks - peek.row) * labelHeight + 5,
             }}
           >
             {highlights?.length
@@ -713,14 +808,18 @@ export function TimeRuler({
                     {results[i] !== 'unknown' && (
                       <StudioIcon name={results[i] === 'won' ? 'check' : 'close'} size={14} />
                     )}
-                    {roundName(r.number, l)}
+                    {r.number}
                   </strong>
                   <time>{at(r.startTick).slice(0, -4)}</time>
                   <span data-kills={kills > 0}>
-                    {Array.from({ length: Math.min(kills, 5) }, (_, n) => (
-                      <EliminationIcon key={n} size={14} />
-                    ))}
-                    {kills > 5 && <>+{kills - 5}</>}
+                    {kills >= 3 ? (
+                      <>
+                        {kills}
+                        <EliminationIcon size={14} />
+                      </>
+                    ) : (
+                      Array.from({ length: kills }, (_, n) => <EliminationIcon key={n} size={14} />)
+                    )}
                   </span>
                   <span data-deaths="">{deaths > 0 && <EliminationIcon death={true} size={14} />}</span>
                 </button>
