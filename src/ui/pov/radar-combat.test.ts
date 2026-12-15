@@ -1,7 +1,32 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { ReplayActions, ReplayEvent } from 'csdm/common/pov';
 import type { PlayerTimeline } from 'csdm/common/types/player-timeline';
-import { combatAt, combatIndex } from './radar-combat';
+import { blindAt, combatAt, combatIndex } from './radar-combat';
+
+describe('flash visibility', () => {
+  const frames = [
+    { tick: 10, flashDurationRemaining: 0 },
+    { tick: 18, flashDurationRemaining: 0.5 },
+    { tick: 34, flashDurationRemaining: 0.25 },
+    { tick: 68, flashDurationRemaining: 3.4 },
+    { tick: 72, flashDurationRemaining: 0 },
+  ];
+  it('does not pre-flash or hold the effect on a frozen sample', () => {
+    expect(blindAt(frames, 9, 64)).toBe(0);
+    expect(blindAt(frames, 17.99, 64)).toBe(0);
+    expect(blindAt(frames, 18, 64)).toBeGreaterThan(0);
+    expect(blindAt(frames, 34, 64)).toBeLessThan(blindAt(frames, 18, 64));
+    expect(blindAt(frames, 50, 64)).toBe(0);
+    expect(blindAt(frames, 68, 64)).toBe(1);
+    expect(blindAt(frames, 72, 64)).toBe(0);
+    expect(blindAt(frames, 26, 64)).toBeCloseTo(blindAt(frames, 22, 32));
+  });
+  it('ignores missing and invalid samples', () => {
+    expect(blindAt([], 10, 64)).toBe(0);
+    expect(blindAt(frames, 18, 0)).toBe(0);
+    expect(blindAt([{ tick: 18, flashDurationRemaining: NaN }], 18, 64)).toBe(0);
+  });
+});
 
 const origin = { x: 1, y: 2, z: 3, yaw: 90 };
 const actions: ReplayActions = {
@@ -54,30 +79,47 @@ describe('time-indexed radar effects', () => {
     expect(lost(39).has('b')).toBe(false);
     expect(lost(49).get('a')).toBe(27);
     expect(lost(50).get('a')).toBe(100);
-    expect(lost(82).get('a')).toBe(100);
-    expect(lost(92).get('a')).toBeCloseTo(50);
-    expect(lost(102).size).toBe(0);
-    expect(lost(92).get('a')).toBeCloseTo(50);
+    expect(lost(88).get('a')).toBe(100);
+    expect(lost(97).get('a')).toBeCloseTo(50);
+    expect(lost(106).size).toBe(0);
+    expect(lost(97).get('a')).toBeCloseTo(50);
     expect(lost(30).get('a')).toBe(27);
   });
-  it('holds a burst until 320 ms after the last hit, then retracts in 200 ms', () => {
+  it('holds for 380ms and retracts short segments faster than long ones', () => {
+    const damage = [
+      { tick: 10, victim: 'a', before: 100, after: 96 },
+      { tick: 10, victim: 'b', before: 100, after: 19 },
+    ];
+    const index = combatIndex({ ...actions, damage }, [], [], 100);
+    const lost = (tick: number) => combatAt(index, tick).fadingHealth;
+    expect(lost(48).get('a')).toBe(4);
+    expect(lost(48).get('b')).toBe(81);
+    expect(lost(54).get('a')).toBeLessThan(2);
+    expect(lost(54).get('b')).toBeGreaterThan(40.5);
+    expect(lost(60).has('a')).toBe(false);
+    expect(lost(60).get('b')).toBeGreaterThan(0);
+    expect(lost(66).size).toBe(0);
+  });
+  it('restarts the hold with only the still-visible part of a previous burst', () => {
     const damage = [
       { tick: 10, victim: 'a', before: 100, after: 80 },
       { tick: 33, victim: 'a', before: 80, after: 70 },
       { tick: 52, victim: 'b', before: 100, after: 95 },
-      { tick: 75, victim: 'a', before: 70, after: 50 },
+      { tick: 78, victim: 'a', before: 70, after: 50 },
     ];
     const index = combatIndex({ ...actions, damage }, [], [], 100);
     const lost = (tick: number) => combatAt(index, tick).fadingHealth;
-    expect(lost(65).get('a')).toBe(30);
-    expect(lost(74).get('a')).toBeLessThan(20);
-    // Half of the previous bar is left, plus the 20 HP lost at this tick.
-    expect(lost(75).get('a')).toBeCloseTo(35);
-    expect(lost(107).get('a')).toBeCloseTo(35);
-    expect(lost(107).has('b')).toBe(false);
-    expect(lost(117).get('a')).toBeCloseTo(17.5);
-    expect(lost(127).size).toBe(0);
-    expect(lost(75).get('b')).toBe(5);
+    const carry = combatAt(combatIndex({ ...actions, damage: damage.slice(0, 3) }, [], [], 100), 78).fadingHealth.get(
+      'a',
+    )!;
+    expect(carry).toBeGreaterThan(0);
+    expect(carry).toBeLessThan(30);
+    expect(lost(71).get('a')).toBe(30);
+    expect(lost(78).get('a')).toBeCloseTo(20 + carry);
+    expect(lost(116).get('a')).toBeCloseTo(20 + carry);
+    expect(lost(116).has('b')).toBe(false);
+    expect(lost(134).size).toBe(0);
+    expect(lost(78).get('b')).toBe(5);
     expect(lost(65).get('a')).toBe(30);
   });
   it('collects hits on the same tick without reviving an older fading segment', () => {
@@ -85,8 +127,8 @@ describe('time-indexed radar effects', () => {
     expect(combatAt(index, 12).fadingHealth.get('2')).toBe(45);
     expect(combatAt(index, 15).fadingHealth.get('2')).toBe(55);
     expect(combatAt(index, 35).fadingHealth.get('2')).toBe(55);
-    expect(combatAt(index, 46).fadingHealth.get('2')).toBeLessThan(5);
-    expect(combatAt(index, 49).fadingHealth.size).toBe(0);
+    expect(combatAt(index, 48).fadingHealth.get('2')).toBeLessThan(5);
+    expect(combatAt(index, 50).fadingHealth.size).toBe(0);
     expect(combatAt(index, 60).fadingHealth.size).toBe(0);
   });
   it('merges simultaneous changes, fades by replay time and can seek backwards', () => {

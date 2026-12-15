@@ -15,6 +15,17 @@ export function roundName(number: number, l: Label) {
   return [l('roundPrefix'), number, l('round')].join(' ');
 }
 
+// Keep the original row numbers so pausing can expand the same events in place.
+// Use demo time for both expiry and seeking, including during slow motion.
+export function liveEventRange(events: readonly ReplayEvent[], tick: number, rate: number) {
+  const last = events.findLastIndex((event) => event.tick <= tick);
+  const maxVisible = 5;
+  const lifetime = 5 * rate;
+  let first = Math.max(0, last + 1 - maxVisible);
+  while (first <= last && tick - events[first].tick >= lifetime) first++;
+  return { first, last };
+}
+
 export function isWorldEvent(event: ReplayEvent) {
   return event.kind === 'kill' && event.player === '0' && event.name === 'World';
 }

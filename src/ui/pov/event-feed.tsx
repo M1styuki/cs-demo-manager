@@ -1,11 +1,9 @@
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { TeamNumber } from 'csdm/common/types/counter-strike';
 import { formatTime, type ReplayEvent } from 'csdm/common/pov';
 import { ObjectiveIcon, EliminationIcon, GameGlyph } from './replay-glyphs';
-import { StudioIcon } from './studio-controls';
-import { describeEvent, eventAction, eventKind, isWorldEvent, type Item } from './replay-model';
+import { describeEvent, eventAction, eventKind, isWorldEvent, liveEventRange, type Item } from './replay-model';
 import { usePovLabel } from './use-pov-label';
-
 import { gameIcon } from './game-icons';
 
 type NoticeProps = { event: ReplayEvent; player: string };
@@ -66,115 +64,72 @@ export function EventNotice({ event: e, player }: NoticeProps) {
 }
 
 type FeedProps = {
-  list: Item[];
-  eventCount: number;
+  events: Item[];
   player: string;
   rate: number;
-  recent: number;
-  all: boolean;
-  toggle: () => void;
+  tick: number;
+  playing: boolean;
   seek: (tick: number) => void;
-  pick: (event?: Item) => void;
   inspect: (event?: Item) => void;
   highlighted?: Item;
 };
 
-export function EventFeed({
-  list,
-  eventCount,
+export function EventFeed({ tick, ...props }: FeedProps) {
+  if (!props.events.length) return null;
+  const range = liveEventRange(props.events, tick, props.rate);
+  return <RoundFeed {...props} {...range} />;
+}
+
+type RoundFeedProps = Omit<FeedProps, 'tick'> & ReturnType<typeof liveEventRange>;
+
+// Playback normally changes only the map. Rebuild the notices when the
+// visible range changes, without tying CSS transitions to the frame rate.
+const RoundFeed = React.memo(function RoundFeed({
+  events,
   player,
   rate,
-  recent,
-  all,
-  toggle,
+  playing,
   seek,
-  pick,
   inspect,
   highlighted,
-}: FeedProps) {
+  first,
+  last,
+}: RoundFeedProps) {
   const l = usePovLabel();
-  const feed = useRef<HTMLDivElement>(null);
-  const detail = highlighted ?? list[recent] ?? list[0];
-  useEffect(() => {
-    const box = feed.current;
-    if (!box) return;
-    const reveal = () => {
-      const row = box.children[Math.max(0, recent)] as HTMLElement | undefined;
-      if (!row || !row.offsetHeight) return;
-      const end = row.offsetTop + row.offsetHeight;
-      if (recent < 0) box.scrollTop = 0;
-      else if (row.offsetTop < box.scrollTop || end > box.scrollTop + box.clientHeight)
-        box.scrollTop = Math.max(0, row.offsetTop - (box.clientHeight - row.offsetHeight) / 2);
-    };
-    reveal();
-    const observer = new ResizeObserver(reveal);
-    observer.observe(box);
-    return () => observer.disconnect();
-  }, [recent, list]);
-
+  // Keep each event in its round slot. Live rows move up as a group, and
+  // travel back to those same slots before the rest of the round appears.
   return (
-    <section className="event-panel" aria-label={l('actions')}>
-      <header>
-        <h2>
-          {l('actions')}
-          <small>{list.length}</small>
-        </h2>
-        <div role="group" aria-label={l('actions')}>
+    <section
+      className="event-flash"
+      aria-label={l('actions')}
+      data-playing={playing}
+      data-shifted={first > 0 && first <= last}
+      style={{ '--feed-shift': -100 * first + '%', '--feed-count': events.length } as React.CSSProperties}
+    >
+      {events.map((event, i) => {
+        const live = i >= first && i <= last;
+        const hidden = playing && !live;
+        return (
           <button
-            aria-pressed={!all}
-
-            onClick={() => {
-              if (all) toggle();
-            }}
+            key={event.index}
+            type="button"
+            data-live={live}
+            data-future={i > last}
+            data-highlight={highlighted === event}
+            aria-current={last === i}
+            aria-label={l('jumpEvent') + ' · ' + describeEvent(event, rate, l)}
+            inert={hidden}
+            onPointerEnter={() => !playing && inspect(event)}
+            onPointerLeave={() => inspect()}
+            onFocus={() => !playing && inspect(event)}
+            onBlur={() => inspect()}
+            onClick={() => seek(event.tick)}
           >
-            {l('playerOnly')}
+            <time>{formatTime(event.tick, rate)}</time>
+            <EventNotice event={event} player={player} />
           </button>
-          <button
-            aria-pressed={all}
-            onClick={() => {
-              if (!all) toggle();
-            }}
-          >
-            {l('all')}
-          </button>
-        </div>
-        <button data-pick="" aria-label={l('moreEvents')} onClick={() => pick(detail)} data-tip={l('moreEvents')}>
-          <StudioIcon name="clip" size={17} />
-        </button>
-      </header>
-      <div ref={feed} className="event-list" onPointerLeave={() => inspect()}>
-        {!list.length && (
-          <div data-empty="">
-            <StudioIcon name="event" size={29} />
-            <p>{l(eventCount ? 'emptyFilter' : 'noRoundEvents')}</p>
-            {!all && eventCount > 0 && (
-              <button className="pov-link" onClick={toggle}>
-                {l('all')} · {eventCount}
-              </button>
-            )}
-          </div>
-        )}
-        {list.map((event, i) => {
-          const title = describeEvent(event, rate, l);
-          return (
-            <button
-              key={event.index}
-              aria-label={l('jumpEvent') + ' · ' + title}
-              aria-current={recent === i}
-              data-highlight={highlighted === event}
-              data-kind={eventKind(event, player)}
-              data-future={i > recent}
-              onPointerEnter={() => inspect(event)}
-              onFocus={() => inspect(event)}
-              onBlur={() => inspect()}
-              onClick={() => seek(event.tick)}
-            >
-              <time>{formatTime(event.tick, rate).slice(0, -4)}</time>
-              <EventNotice event={event} player={player} />
-            </button>
-          );
-        })}
-      </div>
+        );
+      })}
     </section>
   );
-}
+});

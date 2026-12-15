@@ -23,6 +23,7 @@ import {
 
 type Props = {
   children: React.ReactNode;
+  actions: React.ReactNode;
   timeline: Timeline;
   defaultPlayer: string;
   tick: number;
@@ -223,6 +224,7 @@ const TimelinePins = React.memo(function TimelinePins({
 
 export function TimeRuler({
   children,
+  actions,
   timeline,
   defaultPlayer,
   tick,
@@ -312,7 +314,13 @@ export function TimeRuler({
     if (e.key === '+' || e.key === '=') stepZoom(1);
     else if (e.key === '-') stepZoom(-1);
     else if (e.key === '0') resetView();
-    else if (e.key === 'Escape' && scale > 1 && !rail.current?.closest('[data-large="true"]')) resetView();
+    else if (
+      e.key === 'Escape' &&
+      scale > 1 &&
+      !rail.current?.closest('[data-large="true"]') &&
+      !document.querySelector('[data-map-key]:popover-open')
+    )
+      resetView();
     else return;
     e.preventDefault();
   });
@@ -535,6 +543,7 @@ export function TimeRuler({
               <StudioIcon name="focus" size={18} />
             </button>
           )}
+          {actions}
         </div>
         {children}
         <div data-scope="" className="flex items-center">

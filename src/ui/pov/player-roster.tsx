@@ -3,7 +3,7 @@ import { TeamNumber, WeaponName } from 'csdm/common/types/counter-strike';
 import type { ReplayScore } from 'csdm/common/pov';
 import type { PlayerState } from 'csdm/common/types/player-state';
 import { gameIcon } from './game-icons';
-import { EliminationIcon, utilityColor } from './replay-glyphs';
+import { EliminationIcon, GameGlyph, utilityColor } from './replay-glyphs';
 import { usePovLabel } from './use-pov-label';
 import { ReplayTools, StudioIcon } from './studio-controls';
 import { playerKit } from './player-kit';
@@ -49,6 +49,7 @@ function Item({ name, active, armor }: { name?: string; active?: boolean; armor?
 type Member = {
   state: PlayerState;
   fadingHealth?: number;
+  blind: number;
   score?: ReplayScore;
   number: number;
   id: string;
@@ -64,6 +65,7 @@ type EntryProps = Member & {
 const PlayerRow = React.memo(function PlayerRow({
   state: s,
   fadingHealth = 0,
+  blind,
   score,
   number,
   id,
@@ -98,6 +100,9 @@ const PlayerRow = React.memo(function PlayerRow({
       onPointerLeave={() => hover('')}
       onClick={() => choose(id)}
     >
+      <span data-health-track="" aria-hidden="true">
+        <span data-health-fill="" />
+      </span>
       <span data-callout="">{number}</span>
       <span data-identity="">
         {s.isAlive ? (
@@ -109,8 +114,15 @@ const PlayerRow = React.memo(function PlayerRow({
             <EliminationIcon death={true} size={15} />
           </span>
         )}
-        <span data-player-name="" data-tip="" className="truncate">
-          {s.playerName}
+        <span data-nameplate="">
+          <span data-player-name="" data-tip="" className="truncate">
+            {s.playerName}
+          </span>
+          {blind > 0 && (
+            <span data-blind="" role="img" aria-label={l('blinded')} data-tip={l('blinded')} style={{ opacity: blind }}>
+              <GameGlyph name="blind" size={16} />
+            </span>
+          )}
         </span>
         {s.isAlive && primary && (
           <span data-slot="main">
@@ -180,7 +192,7 @@ export function PlayerRoster({ teams, members, player, hovered, pulses, hover, c
   const l = usePovLabel();
   const tools = React.useContext(ReplayTools);
   return (
-    <div data-roster="" aria-label={l('switchView')}>
+    <>
       <div data-player-navigation="" className="drag">
         {tools.home}
         {tools.player}
@@ -188,8 +200,14 @@ export function PlayerRoster({ teams, members, player, hovered, pulses, hover, c
       {teams.map((side, index) => {
         const team = members.filter((p) => p.state.side === side),
           ct = side === TeamNumber.CT;
+        const bank = index === 0 ? 'home' : 'away';
         return (
-          <section key={index === 0 ? 'home' : 'away'} data-team={ct ? 'ct' : 't'}>
+          <section
+            key={bank}
+            data-roster={bank}
+            data-team={ct ? 'ct' : 't'}
+            aria-label={l(ct ? 'ct' : 't') + ' · ' + l('switchView')}
+          >
             <header>
               <h2 className="flex items-center gap-8">
                 <StudioIcon name={ct ? 'defense' : 'attack'} size={21} />
@@ -199,20 +217,22 @@ export function PlayerRoster({ teams, members, player, hovered, pulses, hover, c
                 <b>{team.filter((p) => p.state.isAlive).length}</b> / {team.length}
               </span>
             </header>
-            {team.map((member) => (
-              <PlayerRow
-                key={member.number}
-                {...member}
-                selected={player === member.id}
-                shooting={pulses.has(member.id)}
-                hovered={member.id === hovered}
-                hover={hover}
-                choose={choose}
-              />
-            ))}
+            <div data-lineup="">
+              {team.map((member) => (
+                <PlayerRow
+                  key={member.number}
+                  {...member}
+                  selected={player === member.id}
+                  shooting={pulses.has(member.id)}
+                  hovered={member.id === hovered}
+                  hover={hover}
+                  choose={choose}
+                />
+              ))}
+            </div>
           </section>
         );
       })}
-    </div>
+    </>
   );
 }

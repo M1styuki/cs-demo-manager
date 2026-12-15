@@ -1,46 +1,21 @@
-/* The map uses the space left by the roster and event feed. */
+/* Equal flanks keep the map centred as the viewport changes. */
 .replay {
-  --side-width: clamp(268px, calc(20vw + 80px), 460px);
-  --event-width: clamp(258px, calc(24vw + 58px), 530px);
+  --side-width: clamp(268px, calc(22vw + 64px), 474px);
   background: var(--pov-bg);
-  --section-heading: clamp(26px, 3.8vh, 42px);
+  --section-heading: clamp(34px, 5.2vh, 58px);
 }
 .replay .scene {
   display: grid;
-  grid-template-columns: var(--side-width) minmax(0, 1fr) var(--event-width);
+  grid-template-columns: var(--side-width) minmax(0, 1fr) var(--side-width);
   grid-template-rows: minmax(0, 1fr);
   flex: 1;
   min-height: 0;
   isolation: isolate;
-
-  background: var(--pov-surface);
+  background: var(--pov-canvas);
   position: relative;
-}
-.replay .scene::before,
-.replay:not([data-large='true']) .scene::after {
-  content: '';
-  position: absolute;
-  z-index: 2;
-  inset-block: 0;
-  width: 1px;
-  pointer-events: none;
-  background: var(--column-divider);
-}
-.replay .scene::before {
-  left: var(--side-width);
-}
-.replay .scene::after {
-  right: var(--event-width);
 }
 .replay[data-large='true'] :is([data-scope], .ruler) {
   display: none;
-}
-.replay [data-roster],
-.event-panel {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: auto;
 }
 .pov-shell [data-team='ct'] {
   --team: var(--pov-blue);
@@ -49,43 +24,24 @@
   --team: var(--pov-gold);
 }
 
-.replay[data-large='true'] .scene {
-  grid-template-columns: var(--side-width) minmax(0, 1fr);
+.replay[data-large='true'] {
+  --side-width: clamp(248px, 18vw, 345px);
 }
-.replay[data-large='true'] .event-panel {
-  display: none;
-}
-
 .replay .radar {
+  grid-area: 1 / 2;
   position: relative;
   display: grid;
   place-items: center;
   container-type: size;
   overflow: hidden;
   isolation: isolate;
-  background: radial-gradient(ellipse at center, #849fca0e, transparent 74%), var(--pov-canvas);
-}
-.replay .radar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image: radial-gradient(circle, #dce6ff0e 0.7px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: center;
-  mask-image: radial-gradient(ellipse, #000 46%, #0007 100%);
-}
-/* Fill the available square first. Only spare horizontal space shifts the large
-   map towards the window centre and makes room for the transient feed. */
-.replay[data-large='true'] .radar [data-board] {
-  --shift: clamp(0px, 100cqw - 100cqh + var(--window-row), var(--side-width));
 }
 .radar [data-board] {
   width: min(100cqw, 100cqh - var(--window-row));
   aspect-ratio: 1;
   position: relative;
   pointer-events: none;
-  transform: translate(calc(-0.5 * var(--shift, 0px)), calc(var(--window-row) / 2));
+  transform: translateY(calc(var(--window-row) / 2));
 }
 .radar [data-board] > :is(img, svg, canvas) {
   position: absolute;
@@ -123,10 +79,6 @@
   height: var(--window-row);
   padding: 0 9px 0 var(--pov-pad);
   gap: 14px;
-}
-.replay[data-large='true'] .radar [data-map-tools] {
-  right: calc(var(--window-right) + 155px);
-  padding-right: 8px;
 }
 .radar [data-phase] {
   display: flex;
@@ -199,6 +151,15 @@
   color: var(--pov-accent);
   background: transparent;
 }
+@media (max-width: 1100px) {
+  .replay .scene > .legend {
+    gap: 1px;
+    padding-inline: 5px;
+  }
+  .replay .legend button {
+    width: 28px;
+  }
+}
 .radar > small,
 .radar .map-status {
   background: var(--pov-popup);
@@ -224,54 +185,141 @@
 .radar .map-status {
   font-size: 14px;
 }
+/* The map is visible through the entire feed. Only visible notices take clicks.
+   Keep row height fixed between live and paused views so the same DOM rows move. */
 .radar .event-flash {
+  --feed-edge: clamp(9px, 2.1cqw, 22px);
+  --feed-height: min(clamp(23px, 4.2cqh, 32px), (100cqh - var(--window-row) - 32px) / var(--feed-count));
   position: absolute;
-  top: calc(var(--window-row) + 10px);
-  right: 14px;
-  pointer-events: none;
+  z-index: 2;
+  top: calc(var(--window-row) + 7px);
+  right: var(--feed-edge);
   display: flex;
   flex-direction: column;
-  align-items: end;
-  gap: 4px;
-  max-width: clamp(240px, 35cqw, 440px);
+  align-items: flex-end;
+  width: min(100% - 2 * var(--feed-edge), clamp(360px, 72cqw, 590px));
+  pointer-events: none;
+}
+.replay[data-peek-map] .event-flash {
+  opacity: 0;
+  visibility: hidden;
+}
+.pov-shell .event-flash button,
+.pov-shell .event-flash button:hover:not(:disabled) {
+  background: transparent;
+  color: inherit;
+  border-radius: 0;
+}
+.radar .event-flash button {
+  padding: 0;
+  gap: 10px;
+  flex: none;
+  max-width: 100%;
+  height: var(--feed-height);
+  justify-content: flex-end;
+  pointer-events: auto;
+  text-shadow:
+    0 1px 2px #05090f,
+    0 0 4px #05090f;
+  -webkit-text-stroke: 2px #0b101877;
+  paint-order: stroke fill;
+}
+.event-flash button time {
+  flex: none;
+  display: none;
+  color: #f2f5fa;
+  font-size: clamp(10px, 1.6cqw, 12px);
+  font-variant-numeric: tabular-nums;
+}
+.event-flash button:is(:hover, :focus-visible) time {
+  display: block;
 }
 .radar .event-flash [data-notice] {
-  background: #141820d9;
-  border: 0;
-  box-shadow: 0 4px 16px #0005;
-  border-radius: 4px;
-  padding: 6px 10px;
-  max-width: 100%;
-  font-size: clamp(13px, 1.5cqw, 15px);
+  font-size: min(clamp(12px, 2cqw, 15px), var(--feed-height) * 0.65);
+  line-height: 1.15;
+  gap: clamp(4px, 0.85cqw, 8px);
+}
+.event-flash [data-notice] b {
+  text-shadow: inherit;
+  font-weight: 560;
+}
+.event-flash [data-notice] b[data-pov='true'] {
+  font-weight: 660;
+}
+.event-flash [data-notice] [data-assist] {
+  gap: 4px;
+  color: #e1e6ec;
+  font-size: inherit;
+}
+.event-flash [data-notice] [data-method] img {
+  max-width: 3.5em;
+  height: 1.15em;
+  filter: brightness(0) invert(1) drop-shadow(0 1px 2px #020407ed);
+}
+.event-flash [data-notice] svg {
+  filter: drop-shadow(0 1px 2px #03060cd9);
+}
+.event-flash button[data-future='true'] {
+  opacity: 0.77;
+}
+.event-flash button[aria-current='true'] {
+  filter: brightness(1.12);
+}
+.event-flash button:is([data-highlight='true'], :hover, :focus-visible) {
+  opacity: 1;
+  filter: brightness(1.18);
+}
+.event-flash[data-playing='true'] button {
+  transform: translateY(var(--feed-shift));
+}
+.event-flash[data-playing='true'] button[data-live='false'] {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  @keyframes notice-in {
-    from {
-      opacity: 0.76;
-      transform: translateX(8px);
-    }
-  }
-  .radar .event-flash [data-notice] {
-    animation: notice-in 130ms ease-out;
-  }
-  .event-list > button {
+  .radar .event-flash {
     transition:
-      background-color 110ms ease,
-      border-color 120ms ease;
+      opacity 100ms ease-out,
+      visibility 0s;
+  }
+  .replay[data-peek-map] .event-flash {
+    transition-delay: 0s, 100ms;
+  }
+  .radar .event-flash button {
+    transition:
+      opacity 140ms ease,
+      filter 140ms ease;
+  }
+  .event-flash[data-playing='false'][data-shifted='true'] button[data-live='true'] {
+    transition:
+      transform 230ms cubic-bezier(0.23, 0.82, 0.24, 1),
+      opacity 90ms ease;
+  }
+  .event-flash[data-playing='false'][data-shifted='true'] button[data-live='false'] {
+    transition:
+      opacity 155ms ease 230ms,
+      visibility 0s linear 230ms;
+  }
+  .event-flash[data-playing='true'] button {
+    transition:
+      opacity 95ms ease,
+      transform 200ms cubic-bezier(0.23, 0.82, 0.24, 1) 95ms,
+      visibility 0s linear 95ms;
+  }
+  .event-flash[data-playing='true'] button[data-live='true'] {
+    transition-delay: 0s, 95ms, 0s;
   }
 }
-@container (width < 800px) {
-  .radar .event-flash [data-notice] {
-    font-size: 12px;
-    gap: 4px;
-    padding: 3px 7px;
+@container (width < 500px) {
+  .radar .event-flash button {
+    gap: 5px;
   }
-  .radar .event-flash [data-method] img {
-    height: 15px;
-    max-width: 43px;
+  .event-flash [data-notice] :is([data-attackers], [data-assist], [data-method]) {
+    gap: 3px;
   }
-  .radar .event-flash [data-method] img + img {
-    max-width: 15px;
+  .event-flash [data-notice] [data-method] img {
+    max-width: 38px;
   }
 }
 @container (width < 620px) {
@@ -297,17 +345,20 @@
 .legend [data-map-key-toggle] {
   anchor-name: --map-key;
 }
-.legend [data-map-key] {
-  position: absolute;
+.legend [data-map-key]:popover-open {
+  position: fixed;
+  margin: 0;
+  border: 0;
+  inset: auto;
   position-anchor: --map-key;
-  top: 100%;
+  top: calc(anchor(bottom) + 6px);
   left: anchor(center);
   translate: -50% 0;
   width: max-content;
   display: grid;
   grid-template-columns: auto auto;
-  gap: 6px 14px;
-  padding: 12px 14px;
+  gap: 10px 19px;
+  padding: 15px 18px;
   background: var(--pov-popup);
   box-shadow: var(--menu-shadow);
   border-radius: 6px;
@@ -318,6 +369,10 @@
   gap: 6px;
   font-size: 12px;
   color: #e0e3ec;
+}
+.legend [data-map-key] span > svg {
+  width: 18px;
+  height: 18px;
 }
 .legend [data-map-key] span:first-child svg {
   color: #ffd484;
@@ -356,135 +411,7 @@
   --event: var(--pov-blue);
 }
 
-/* Team colours are reserved for player names. */
-.event-panel {
-  container-type: size;
-  padding-top: var(--window-row);
-  overflow: hidden;
-}
-.event-panel header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 5px;
-  padding: 0 calc(var(--pov-pad) - 5px) 0 var(--pov-pad);
-  flex: none;
-  height: var(--section-heading);
-}
-.event-panel h2 {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 560;
-}
-.event-panel h2 small {
-  font-size: 12px;
-  padding: 1px 0;
-  font-weight: 540;
-  color: var(--pov-dim);
-  font-variant-numeric: tabular-nums;
-}
-.event-panel header div {
-  display: flex;
-  height: min(var(--section-heading), 34px);
-  margin-left: auto;
-  gap: 4px;
-}
-.event-panel header button {
-  font-size: 13px;
-  color: var(--pov-dim);
-  line-height: 20px;
-  padding: 0 9px;
-  border-radius: 0;
-  font-weight: 480;
-}
-.event-panel header button[aria-pressed='true'] {
-  color: var(--pov-ink);
-  background: transparent;
-  position: relative;
-}
-
-.event-panel header button[aria-pressed='true']::after {
-  content: '';
-  position: absolute;
-  inset: auto 10% 0;
-  height: 2px;
-  background: var(--pov-accent);
-}
-.event-panel [data-pick] {
-  width: 32px;
-  height: min(var(--section-heading), 32px);
-  padding: 0;
-  color: var(--pov-accent);
-  border-radius: 3px;
-}
-.event-list {
-  position: relative;
-  flex: 1;
-  overflow: auto;
-  min-height: 0;
-  padding: 0 0 6px;
-  scrollbar-width: thin;
-  scrollbar-color: #434a5e transparent;
-}
-.event-list > button {
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0;
-  min-height: clamp(38px, 8.2cqh, 55px);
-  padding: 9px var(--pov-pad);
-  gap: 8px;
-  text-align: right;
-  background: transparent;
-  border-radius: 0;
-  position: relative;
-}
-.event-list > button + button::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: var(--row-divider);
-  pointer-events: none;
-}
-.event-list > button time {
-  flex: none;
-  color: #a7b2c8;
-  font-size: 13px;
-  letter-spacing: -0.15px;
-  font-weight: 500;
-}
-.event-list > button[data-future='true'] time {
-  color: #989faf;
-}
-.event-list > button:is([aria-current='true'], [data-highlight='true']) time {
-  color: white;
-}
-.event-list > button[aria-current='true'] {
-  background: linear-gradient(90deg, color-mix(in srgb, var(--event) 13%, transparent), transparent 92%);
-}
-.event-list > button[aria-current='true']::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  width: 2px;
-  height: 48%;
-  background: var(--event);
-}
-.event-list > button[aria-current='true'] time {
-  color: var(--event);
-}
-.event-list > button[data-highlight='true'],
-.event-list > button:hover:not(:disabled) {
-  background-color: #262a387a;
-}
-
-.event-list > button[aria-current='true'] time {
-  font-weight: 570;
-}
+/* Use the same symbols in the event picker and the live feed. */
 .pov-shell [data-notice] {
   display: inline-flex;
   align-items: center;
@@ -539,26 +466,6 @@
 [data-notice] [data-assist] b {
   font-weight: 550;
 }
-:is(.event-list, .event-flash) [data-attackers]:has([data-assist]) {
-  display: inline-grid;
-  grid-template-columns: minmax(0, 1fr);
-  justify-items: end;
-  gap: 0;
-}
-:is(.event-list, .event-flash) [data-attackers] b {
-  max-width: 100%;
-}
-:is(.event-list, .event-flash) [data-notice]:has([data-assist]) {
-  align-items: flex-start;
-}
-:is(.event-list, .event-flash) [data-assist] {
-  font-size: 12px;
-  line-height: 17px;
-  gap: 4px;
-}
-:is(.event-list, .event-flash) [data-notice]:has([data-assist]) [data-method] {
-  min-height: 21px;
-}
 [data-notice] [data-method] {
   display: flex;
   gap: 3px;
@@ -578,95 +485,6 @@
   height: 17px;
   max-width: 18px;
 }
-.event-list [data-empty] {
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  color: var(--pov-dim);
-}
-@container (width >= 465px) {
-  .event-panel [data-notice] {
-    font-size: 15px;
-    gap: 8px;
-  }
-}
-@container (width < 445px) {
-  .event-list > button {
-    padding-inline: 14px;
-    gap: 8px;
-  }
-  .event-panel [data-notice] {
-    gap: 6px;
-  }
-  .event-panel [data-method] img {
-    max-width: 49px;
-  }
-}
-@container (width < 411px) {
-  .event-list > button {
-    gap: 6px;
-    padding-inline: 14px;
-  }
-  .event-list > button time {
-    font-size: 12px;
-  }
-  .event-panel [data-notice] {
-    font-size: 13px;
-  }
-  .event-panel [data-method] img {
-    max-width: 43px;
-    height: 16px;
-  }
-}
-@container (width < 365px) {
-  .event-panel header {
-    padding-inline: 12px 7px;
-    gap: 3px;
-  }
-  .event-panel h2 {
-    font-size: 12px;
-    gap: 6px;
-  }
-  .event-panel:lang(en) header h2 {
-    display: none;
-  }
-  .event-panel:lang(en) header div {
-    margin-left: 0;
-  }
-  .event-panel header button {
-    padding-inline: 4px;
-    font-size: 12px;
-  }
-  .event-list > button {
-    padding-inline: 12px;
-    gap: 6px;
-  }
-  .event-list > button time {
-    font-size: 12px;
-  }
-  .event-panel [data-notice] {
-    gap: 5px;
-    font-size: 13px;
-  }
-  .event-panel [data-method] img {
-    max-width: 39px;
-    height: 15px;
-  }
-
-  .event-panel h2 small {
-    display: none;
-  }
-}
-@container (height < 375px) {
-  .event-list > button {
-    min-height: 31px;
-    padding-block: 6px;
-  }
-}
-
 .replay [data-edit-deck] {
   flex: none;
   background: var(--pov-surface);
@@ -689,6 +507,28 @@
   gap: 3px;
   justify-self: start;
   margin-left: -6px;
+}
+.round-nav [data-event-tools] {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: clamp(6px, 1.3vw, 20px);
+}
+.round-nav [data-event-tools] button[aria-pressed='true'],
+.round-nav [data-event-tools] button[data-pick] {
+  color: var(--pov-accent);
+}
+@media (max-width: 1040px) {
+  .round-nav [data-nav-rounds] {
+    gap: 0;
+  }
+  .round-nav [data-nav-rounds] button:not([data-round-select]) {
+    width: 27px;
+  }
+  .round-nav [data-event-tools] {
+    gap: 0;
+    margin-left: 4px;
+  }
 }
 .round-nav [data-scope] {
   justify-self: end;
@@ -920,18 +760,14 @@
   inset-inline: 0;
   top: var(--offset);
   height: var(--rail-y);
-  mask: var(--emblem) center / var(--crest) var(--crest) no-repeat;
-  --crest: min(38px, var(--rail-y) - 5px);
 }
-/* A shared wash for round winners and player health. The roster keeps
-   a visible floor so its fill edge stays readable all the way up. */
-.ruler [data-grid][data-winner]::before,
-[data-round-choice] button[data-winner]::after,
-.replay [data-roster] button[data-alive]::before {
-  background-image: linear-gradient(
-    to var(--rail-edge, bottom),
-    var(--glow-base, transparent),
-    color-mix(in srgb, var(--light) var(--glow-mid, 29%), transparent) 60%,
+/* Keep the emblem mask on ::after. The gradient must cover the full round,
+   even when a single round fills the timeline. */
+.ruler [data-grid][data-winner]::before {
+  background: linear-gradient(
+    to var(--rail-edge),
+    transparent,
+    color-mix(in srgb, var(--light) 29%, transparent) 60%,
     var(--light)
   );
   opacity: 0.22;
@@ -1287,7 +1123,6 @@
   grid-template-rows: repeat(round(up, calc(var(--round-count) / var(--columns)), 1), clamp(33px, 4.75vh, 44px));
   column-gap: clamp(12px, 1.3vw, 20px);
   overflow: auto;
-  row-gap: 2px;
 }
 @media (max-width: 775px) {
   [data-round-choice] {
@@ -1308,15 +1143,28 @@
   position: relative;
   isolation: isolate;
 }
-[data-round-choice] button[data-winner]::after {
+/* Each wash meets the one-pixel rule. Only its vertical intensity varies. */
+[data-round-choice] button[data-winner]::before {
   content: '';
   position: absolute;
   z-index: -1;
   inset: 0;
-  opacity: 0.17;
   pointer-events: none;
+  background: linear-gradient(
+    to top,
+    var(--light),
+    color-mix(in srgb, var(--light) 42%, transparent) 46%,
+    color-mix(in srgb, var(--light) 12%, transparent)
+  );
+  opacity: 0.19;
 }
-[data-round-choice] button::before {
+[data-round-choice] button {
+  background-image: var(--row-divider);
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: bottom;
+}
+[data-round-choice] button::after {
   content: '';
   grid-row: 1;
   grid-column: 3;
@@ -1326,7 +1174,7 @@
   mask: var(--emblem, none) center / 29px 29px no-repeat;
   opacity: 0.26;
 }
-[data-round-choice] button[data-winner='ct']::before {
+[data-round-choice] button[data-winner='ct']::after {
   mask-mode: luminance;
   opacity: 0.53;
 }
@@ -1366,8 +1214,8 @@
 .pov-shell [data-round-choice] button[aria-current='true'] {
   box-shadow: inset 2px 0 var(--result);
 }
-[data-round-choice] button:is(:hover, :focus-visible, [aria-current='true'])[data-winner]::after {
-  opacity: 0.29;
+[data-round-choice] button:is(:hover, :focus-visible, [aria-current='true'])[data-winner]::before {
+  opacity: 0.3;
 }
 [data-round-choice] button span {
   justify-self: end;
@@ -1381,7 +1229,7 @@
     padding-inline: 8px;
     gap: 3px;
   }
-  [data-round-choice] button::before {
+  [data-round-choice] button::after {
     width: 26px;
     mask-size: 26px;
   }

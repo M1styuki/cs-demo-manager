@@ -15,13 +15,13 @@
   --pov-bg: #15171b;
   --pov-panel: #1e2025;
   --pov-surface: #1e2025;
-  --pov-canvas: #191c22;
+  --pov-canvas: #191a1d;
   --pov-raised: #2b2e36;
   --pov-field: #292c33;
   --pov-sunken: #14161b;
   --pov-line: #e1ebff0c;
   --divider: #dbddec24;
-  --row-divider: linear-gradient(90deg, transparent, var(--divider) 35% 65%, transparent);
+  --row-divider: linear-gradient(90deg, transparent, #dbe4f236 16% 84%, transparent);
   --column-divider: linear-gradient(transparent, var(--divider) 40% 60%, transparent);
   --pov-edge: #e1ebff19;
   --pov-ink: #f0f2f6;
@@ -62,11 +62,11 @@
   --gray-900: var(--pov-ink);
 }
 
-/* Allow the Windows backdrop to show through, with extra contrast over the map. */
+/* Keep the Windows material continuous behind the teams and the map. */
 @media (prefers-reduced-transparency: no-preference) and (forced-colors: none) {
   html[data-material='mica'] {
     --pov-surface: rgba(191, 204, 232, 0.022);
-    --pov-canvas: rgba(12, 16, 24, 0.46);
+    --pov-canvas: rgba(11, 12, 15, 0.3);
     --pov-field: rgba(226, 232, 255, 0.078);
     --pov-sunken: rgba(9, 11, 16, 0.4);
     background: transparent;
@@ -687,7 +687,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding-block: clamp(7px, 1.2vh, 12px);
+  padding-block: clamp(6px, 1.6vh - 3px, 12px);
 }
 [data-shortcut-list] div + div {
   border-top: 1px solid var(--pov-line);

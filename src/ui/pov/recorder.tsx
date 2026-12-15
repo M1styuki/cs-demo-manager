@@ -309,6 +309,12 @@ export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
               </dd>
             </div>
             <div>
+              <dt>{l('peekMap')}</dt>
+              <dd>
+                <kbd>{'H'}</kbd>
+              </dd>
+            </div>
+            <div>
               <dt>{l('skip')}</dt>
               <dd>
                 <kbd>←</kbd>

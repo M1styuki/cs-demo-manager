@@ -21,7 +21,7 @@ import { usePovLabel } from './use-pov-label';
 type Props = {
   mapName: string;
   positions: PlayerPosition[];
-  roster: { id: string; number: number; state: { health: number } }[];
+  roster: { id: string; number: number; blind: number; state: { health: number } }[];
   project: Projection;
   level: (z: number) => number;
   width: number;
@@ -76,14 +76,26 @@ function RadarDefs() {
   );
 }
 
-function Facing({ side, selected, r, pulse }: { side: TeamNumber; selected: boolean; r: number; pulse?: number }) {
+function Facing({
+  side,
+  selected,
+  r,
+  pulse,
+  blind,
+}: {
+  side: TeamNumber;
+  selected: boolean;
+  r: number;
+  pulse?: number;
+  blind: number;
+}) {
   const blue = side === TeamNumber.CT;
   const color = blue ? ct : t;
   const length = r * (selected ? 7.5 : 4.75);
   const tip = r + (selected ? 6 : 4);
   return (
     <g data-facing="">
-      <g transform={'scale(' + length + ')'} opacity={selected ? 1 : 0.64}>
+      <g transform={'scale(' + length + ')'} opacity={(selected ? 1 : 0.64) * (1 - 0.92 * blind)}>
         <path d="M0 0 .89-.465Q1.115 0 .89.465Z" fill={blue ? 'url(#cone-ct)' : 'url(#cone-t)'} />
         {selected && <path d="M0 0 .85-.19 1 0 .85.19Z" fill="url(#cone-view)" />}
       </g>
@@ -174,6 +186,7 @@ export function RadarField({
   const players = playerLayers(positions, player, hovered);
   const badges = players.map((p) => ({
     ...project.point(p),
+    member: roster.find((row) => row.id === p.playerSteamId),
     selected: p.playerSteamId === player,
     name: showNames || p.playerSteamId === hovered ? p.playerName : '',
   }));
@@ -249,7 +262,13 @@ export function RadarField({
           return (
             <g key={p.playerSteamId} opacity={level(p.z)} transform={'translate(' + x + ' ' + y + ')'}>
               <g transform={'rotate(' + -p.yaw + ') scale(' + unit + ')'}>
-                <Facing side={p.side} r={r} selected={selected} pulse={pulses.get(p.playerSteamId)} />
+                <Facing
+                  side={p.side}
+                  r={r}
+                  selected={selected}
+                  blind={badges[i].member?.blind ?? 0}
+                  pulse={pulses.get(p.playerSteamId)}
+                />
               </g>
             </g>
           );
@@ -257,7 +276,8 @@ export function RadarField({
         {players.map((p, i) => {
           const { x, y, selected } = badges[i];
           const highlight = p.playerSteamId === hovered;
-          const member = roster.find((row) => row.id === p.playerSteamId);
+          const { member } = badges[i];
+          const blind = member?.blind ?? 0;
           const number = member?.number;
           const color = p.side === TeamNumber.CT ? ct : t;
           const pulse = pulses.get(p.playerSteamId);
@@ -277,7 +297,8 @@ export function RadarField({
                 l('health') +
                 ' ' +
                 (member?.state.health ?? p.health) +
-                (pulse !== undefined ? ' · ' + l('shooting') : '')
+                (pulse !== undefined ? ' · ' + l('shooting') : '') +
+                (blind > 0 ? ' · ' + l('blinded') : '')
               }
             >
               {active && <circle r={r * 2.3} fill="url(#view-light)" pointerEvents="none" />}
@@ -294,10 +315,16 @@ export function RadarField({
                   <GameGlyph name="bomb" size={10} />
                 </g>
               )}
-              {p.flashDurationRemaining > 0 && (
-                <g transform={'translate(' + (-r - 6) + ' ' + (-r - 6) + ')'} color="#fff9c9">
-                  <circle cx="5.5" cy="5.5" r="6.1" fill={ink} />
-                  <GameGlyph name="blind" size={11} />
+              {blind > 0 && (
+                <g
+                  data-blind=""
+                  data-tip={l('blinded')}
+                  transform={'translate(' + (-r - 8) + ' ' + (-r - 8) + ')'}
+                  color="#fffdf4"
+                  opacity={blind}
+                >
+                  <circle cx="6" cy="6" r="6.6" fill={ink} />
+                  <GameGlyph name="blind" size={12} />
                 </g>
               )}
             </g>

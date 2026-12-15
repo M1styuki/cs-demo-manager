@@ -18,11 +18,29 @@ function location(track: PlayerTimeline | undefined, tick: number, rate: number)
   return { x: prev.x + t * (next.x - prev.x), y: prev.y + t * (next.y - prev.y) };
 }
 
-const damageHold = 0.32;
-const damageFade = 0.2;
+// The samples include the first tick of each flash. Looking ahead to the
+// next sample would start the effect before the event, especially on seeks.
+export function blindAt(
+  movements: Pick<PlayerTimeline['movements'][number], 'tick' | 'flashDurationRemaining'>[],
+  tick: number,
+  rate: number,
+) {
+  const sample = movements[findLastIndexAtOrBeforeTick(movements, tick)];
+  if (!sample || !(rate > 0)) return 0;
+  const remaining = sample.flashDurationRemaining - (tick - sample.tick) / rate;
+  if (!Number.isFinite(remaining) || remaining <= 0) return 0;
+  // A short glancing flash should still be legible, but never look like a full one.
+  return Math.min(1, Math.sqrt(remaining / 1.2));
+}
+
+const damageHold = 0.38;
+const damageFade = 0.18;
 
 function remainingLoss(amount: number, age: number) {
-  const t = Math.min(1, Math.max(0, (age - damageHold) / damageFade));
+  // Small changes need less travel time. Leave the edge still before it
+  // accelerates, and brake only near the new health boundary.
+  const duration = damageFade * (0.55 + 0.45 * Math.sqrt(amount / 100));
+  const t = Math.min(1, Math.max(0, (age - damageHold) / duration));
   return amount * (1 - t) ** 2 * (1 + 2 * t);
 }
 
@@ -98,12 +116,13 @@ export function combatAt(index: Index, tick: number) {
     const age = (tick - event.tick) / rate;
     if (age >= damageHold + damageFade) break;
     const { victim, before, after } = event;
-    if (event.amount > 0 && !fadingHealth.has(victim)) {
-      fadingHealth.set(victim, remainingLoss(event.amount, age));
-    }
+    if (event.amount <= 0) continue;
     const latest = loss.get(victim);
-    if (!latest) loss.set(victim, { before, after, tick: event.tick, age });
-    else if (latest.tick === event.tick) {
+    if (!latest) {
+      const remaining = remainingLoss(event.amount, age);
+      if (remaining > 0) fadingHealth.set(victim, remaining);
+      loss.set(victim, { before, after, tick: event.tick, age });
+    } else if (latest.tick === event.tick) {
       latest.before = Math.max(before, latest.before);
       latest.after = Math.min(after, latest.after);
     } else if (age < 0.26) latest.before = Math.max(before, latest.before);

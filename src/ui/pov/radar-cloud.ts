@@ -1,50 +1,73 @@
-// Small, shaded density maps generated once and layered at demo time. There
-// is no animation clock or frame history, so reverse seeks are reproducible.
-const stamps: OffscreenCanvas[] = [];
-const size = 88;
-const tau = Math.PI * 2;
-export function noise(n: number) {
-  const value = Math.sin(n * 75.371 + 13.129) * 43758.5453;
-  return value - Math.floor(value);
-}
+import { clamp, heat, noise, size, smooth, turbulence, type EffectTexture } from './radar-texture';
 
-function makeCloud(seed: number) {
-  const stamp = new OffscreenCanvas(size, size);
-  const ctx = stamp.getContext('2d')!;
-  const pixels = ctx.createImageData(size, size);
-  const density = new Float32Array(size * size);
-  // Large overlapping billows make up the body. Smaller ones break up the rim.
-  for (let i = 0; i < 60; i++) {
-    const n = i * 17 + seed;
-    const angle = noise(n) * tau;
-    const spread = size * noise(n + 1) ** 0.48 * (i < 12 ? 0.21 : 0.32);
-    const cx = size * 0.5 + Math.cos(angle) * spread;
-    const cy = size * 0.5 + Math.sin(angle) * spread;
-    const radius = (i < 12 ? 0.21 : 0.069) * size * (0.72 + noise(n + 2) * 0.72);
-    for (let y = Math.max(0, Math.floor(cy - radius)); y < Math.min(size, cy + radius); y++) {
-      for (let x = Math.max(0, Math.floor(cx - radius)); x < Math.min(size, cx + radius); x++) {
-        const d = 1 - ((x - cx) ** 2 + (y - cy) ** 2) / (radius * radius);
-        if (d > 0) density[y * size + x] += d * d * (i < 12 ? 0.74 : 0.31);
+type Plume = {
+  seed: number;
+  age: number;
+  remaining: number;
+  kind: 'smoke' | 'dust' | 'mist';
+};
+
+// Advect the broad banks and the fine wisps at different speeds. Dissipation
+// eats into the thin edges before the dense core. Nothing rotates as a unit.
+export function shadeCloud({ density, pixels }: EffectTexture, { seed, age, remaining, kind }: Plume) {
+  const smoke = kind === 'smoke';
+  const dust = kind === 'dust';
+  const progress = age / (age + remaining);
+  const clock = smoke ? age : Math.sqrt(progress) * 3.8;
+  const drift = clock * 4.1;
+  const a = noise(seed) * 128;
+  const b = noise(seed + 31) * 128;
+  const erosion = smoke ? smooth(1 - remaining / 2.6) : progress * progress;
+  const step = 2 / size;
+  for (let y = 0; y < size; y++) {
+    const v = (y + 0.5) * step - 1;
+    for (let x = 0; x < size; x++) {
+      const u = (x + 0.5) * step - 1;
+      const r2 = u * u + v * v;
+      const i = y * size + x;
+      if (r2 >= 1) {
+        density[i] = 0;
+        continue;
       }
+      const billow = turbulence(x * 1.24 + a + drift * 0.26, y * 1.22 + b + drift);
+      const cross = turbulence(y * 1.85 + a - drift * 0.72, x * 1.76 + b + drift * 0.36 + 13 * billow);
+      const wisp = turbulence(x * 3.6 - b + 17 * cross, y * 3.2 + a + drift * 2.15 - 12 * billow);
+      const body = 0.61 - r2 + 0.41 * billow + 0.33 * cross + 0.17 * wisp;
+      density[i] = Math.max(0, (body - erosion * (0.5 + 0.9 * cross)) * smooth((1 - r2) * 6));
     }
   }
+
+  // Two lengths of shadow give folds local contrast while keeping the light
+  // source at the top left, even as the whole cloud expands and rolls.
+  const stride = size + 1;
+  const hot = dust ? 1 - smooth((progress - 0.06) / 0.38) : 0;
   for (let i = 0; i < density.length; i++) {
-    const d = density[i];
-    if (!d) continue;
-    const y = Math.floor(i / size),
-      x = i % size;
-    const falloff = Math.min(1, x / 6, y / 6, (size - x) / 6, (size - y) / 6);
-    const light = Math.tanh(((density[i + size + 1] ?? d) - (density[i - size - 1] ?? d)) * 2.9);
-    const lum = 148 + light * 34 + (1 - y / size) * 38 + 10 * (noise(i) - 0.5);
-    pixels.data[i * 4] = lum * 0.95;
-    pixels.data[i * 4 + 1] = lum * 1.025;
-    pixels.data[i * 4 + 2] = lum * 1.085;
-    pixels.data[i * 4 + 3] = 255 * (1 - Math.exp(-2.55 * d)) * falloff;
+    const d = density[i],
+      offset = i * 4;
+    if (d <= 0) {
+      pixels[offset] = pixels[offset + 1] = pixels[offset + 2] = pixels[offset + 3] = 0;
+      continue;
+    }
+    const local = (density[i + stride] ?? 0) - (density[i - stride] ?? 0);
+    const shadow = Math.max(0, (density[i - stride * 5] ?? 0) - d);
+    const diffuse = clamp(0.56 + local * 1.54 - shadow * 1.23 - (Math.floor(i / size) / size - 0.5) * 0.6);
+    const opacity = smooth(d / 0.3);
+    if (dust) {
+      const energy = hot * (d * 1.62 + local * 0.92);
+      // Blend dying embers into the ash without a hard red contour.
+      const ash = 34 + diffuse * 86;
+      const ember = smooth((energy - 0.09) * 3.3);
+      heat(pixels, offset, energy, opacity);
+      pixels[offset] = (ash + 18 + 132 * energy) * (1 - ember) + pixels[offset] * ember;
+      pixels[offset + 1] = (ash + 7) * (1 - ember) + pixels[offset + 1] * ember;
+      pixels[offset + 2] = (ash - 1) * (1 - ember) + pixels[offset + 2] * ember;
+      pixels[offset + 3] = (234 + 21 * ember) * opacity;
+    } else {
+      const value = smoke ? 86 + 134 * diffuse + 13 * d : 200 + 50 * diffuse;
+      pixels[offset] = value * 0.94;
+      pixels[offset + 1] = value;
+      pixels[offset + 2] = value + 13;
+      pixels[offset + 3] = (smoke ? 251 : 158) * opacity;
+    }
   }
-  ctx.putImageData(pixels, 0, 0);
-  return stamp;
-}
-export function cloudStamp(index: number) {
-  const id = index % 4;
-  return (stamps[id] ??= makeCloud(117 * id));
 }

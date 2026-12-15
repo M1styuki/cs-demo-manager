@@ -758,6 +758,14 @@ msgid "生命值"
 msgstr "生命值"
 
 #: src/ui/pov/use-pov-label.ts
+msgid "Blinded"
+msgstr "Blinded"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "致盲"
+msgstr "致盲"
+
+#: src/ui/pov/use-pov-label.ts
 msgid "alive"
 msgstr "alive"
 
@@ -950,6 +958,14 @@ msgid "播放或暂停"
 msgstr "播放或暂停"
 
 #: src/ui/pov/use-pov-label.ts
+msgid "Hold to hide map events"
+msgstr "Hold to hide map events"
+
+#: src/ui/pov/use-pov-label.ts
+msgid "按住临时隐藏地图上的事件"
+msgstr "按住临时隐藏地图上的事件"
+
+#: src/ui/pov/use-pov-label.ts
 msgid "Clear selection"
 msgstr "Clear selection"
 
@@ -1036,22 +1052,6 @@ msgstr "Players alive"
 #: src/ui/pov/use-pov-label.ts
 msgid "存活人数"
 msgstr "存活人数"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "No events in this round"
-msgstr "No events in this round"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "本回合暂无事件"
-msgstr "本回合暂无事件"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "No events for this player"
-msgstr "No events for this player"
-
-#: src/ui/pov/use-pov-label.ts
-msgid "当前玩家在本回合没有事件"
-msgstr "当前玩家在本回合没有事件"
 
 #: src/ui/pov/use-pov-label.ts
 msgid "All"

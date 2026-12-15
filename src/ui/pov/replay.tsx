@@ -15,6 +15,7 @@ type Props = {
   defaultPlayer: string;
   cut: Cut;
   setCut: (cut: Cut) => void;
+  entries: Item[];
   items: Item[];
   all: boolean;
   toggle: () => void;
@@ -82,6 +83,7 @@ export function Replay({
   defaultPlayer,
   cut,
   setCut,
+  entries,
   items,
   all,
   toggle,
@@ -102,6 +104,7 @@ export function Replay({
   const [limit, setLimit] = useState<number>();
   const [speed, setSpeed] = useState(1);
   const [big, setBig] = useState(false);
+  const [peekMap, setPeekMap] = useState(false);
   const [highlight, setHighlight] = useState<Item>();
   const index = roundIndex(timeline, tick);
   const round = rounds[index];
@@ -129,6 +132,7 @@ export function Replay({
   }
   const end = limit ?? total;
   const preview = () => {
+    setHighlight(undefined);
     setRestart((r) => r + 1);
     setTick(cut.start);
     setLimit(cut.end);
@@ -139,6 +143,7 @@ export function Replay({
       setPlaying(false);
       return;
     }
+    setHighlight(undefined);
     if (tick >= end) {
       setTick(0);
       setLimit(undefined);
@@ -178,11 +183,10 @@ export function Replay({
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [busy, playing, buffering, speed, rate, index, end, restart]);
-  const events = useMemo(() => timeline.events.filter((e) => e.roundNumber === round?.number), [timeline, round]);
+  const events = useMemo(() => entries.filter((e) => e.roundNumber === round?.number), [entries, round]);
   const list = useMemo(() => items.filter((e) => e.roundNumber === round?.number), [items, round]);
-  const recent = list.findLastIndex((e) => e.tick <= tick);
-  // The event feed includes assists. The ruler remains limited to personal
-  // kills, deaths and global bomb events.
+  const recent = list.findLast((e) => e.tick <= tick);
+  // Assists are selectable in the clip picker, without adding extra ruler pins.
   const pins = useMemo(() => (all ? items : items.filter((e) => forPlayer(e, cut.player))), [all, items, cut.player]);
   const prev = pins.findLast((e) => e.tick < tick);
   const next = pins.find((e) => e.tick > tick);
@@ -204,13 +208,13 @@ export function Replay({
       return;
     if (e.target instanceof HTMLElement) {
       if (e.target.matches('input[type=range]')) {
-        if (!['Space', 'KeyI', 'KeyO'].includes(e.code)) return;
+        if (!['Space', 'KeyI', 'KeyO', 'KeyH'].includes(e.code)) return;
       } else if (e.target.closest('input,select,textarea,summary,[contenteditable=true]')) return;
     }
     if (e.code === 'Space' && e.target instanceof HTMLButtonElement && e.target.matches(':focus-visible')) return;
     switch (e.code) {
       case 'Escape':
-        if (!big) return;
+        if (!big || document.querySelector('[data-map-key]:popover-open')) return;
         setBig(false);
         break;
       case 'Space':
@@ -221,6 +225,12 @@ export function Replay({
         break;
       case 'ArrowRight':
         seek(tick + (e.shiftKey ? 1 : 5 * rate));
+        break;
+      case 'KeyH':
+        if (!e.repeat) {
+          setHighlight(undefined);
+          setPeekMap(true);
+        }
         break;
       case 'KeyI':
         mark('start');
@@ -235,16 +245,27 @@ export function Replay({
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => hotkey(e);
+    // The key may be released over an input or outside the app after Alt+Tab.
+    const restoreFeed = () => setPeekMap(false);
+    const release = (e: KeyboardEvent) => {
+      if (e.code === 'KeyH') restoreFeed();
+    };
     window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    window.addEventListener('keyup', release);
+    window.addEventListener('blur', restoreFeed);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('keyup', release);
+      window.removeEventListener('blur', restoreFeed);
+    };
   }, []);
   const phase = round && tick < round.freezetimeEndTick ? 'freeze' : round && tick >= round.endTick ? 'ended' : 'live';
-  const highlighted = highlight && list.includes(highlight) ? highlight : undefined;
+  const highlighted = highlight && events.includes(highlight) ? highlight : undefined;
   const transportLabel = l(playing ? 'stop' : 'play');
   const previewing = playing && limit !== undefined;
   const valid = cut.end > cut.start && cut.start >= 0 && cut.end <= total;
   return (
-    <div className="replay" data-large={big}>
+    <div className="replay" data-large={big} data-peek-map={peekMap || undefined}>
       <div className="scene">
         <Radar
           timeline={timeline}
@@ -253,7 +274,6 @@ export function Replay({
           actions={actions}
           tick={tick}
           player={cut.player}
-          events={list}
           roundEvents={events}
           failed={failed}
           retry={retry}
@@ -265,20 +285,18 @@ export function Replay({
             setBig(!big);
           }}
           choose={(player) => setCut({ ...cut, player })}
-        />
-        <EventFeed
-          list={list}
-          eventCount={events.length}
-          player={cut.player}
-          rate={rate}
-          recent={recent}
-          all={all}
-          toggle={toggle}
-          seek={seek}
-          pick={(event) => pick(event, round?.number)}
-          highlighted={highlighted}
-          inspect={setHighlight}
-        />
+        >
+          <EventFeed
+            events={events}
+            player={cut.player}
+            rate={rate}
+            tick={tick}
+            playing={playing}
+            seek={seek}
+            highlighted={highlighted}
+            inspect={setHighlight}
+          />
+        </Radar>
       </div>
       <div data-edit-deck="">
         <TimeRuler
@@ -288,7 +306,32 @@ export function Replay({
           cut={cut}
           items={pins}
           list={list}
-          highlighted={highlight && items.includes(highlight) ? highlight : undefined}
+          highlighted={highlight}
+          actions={
+            <div data-event-tools="" role="group" aria-label={l('actions')}>
+              <button
+                data-tip={l('playerOnly')}
+                aria-label={l('playerOnly')}
+                aria-pressed={!all}
+                onClick={() => all && toggle()}
+              >
+                <StudioIcon name="person" size={16} />
+              </button>
+              <button data-tip={l('all')} aria-label={l('all')} aria-pressed={all} onClick={() => !all && toggle()}>
+                <StudioIcon name="people" size={17} />
+              </button>
+              <button
+                data-pick=""
+                aria-label={l('moreEvents')}
+                data-tip={l('moreEvents')}
+                onClick={() =>
+                  pick((highlighted && list.includes(highlighted) ? highlighted : recent) ?? list[0], round?.number)
+                }
+              >
+                <StudioIcon name="clip" size={17} />
+              </button>
+            </div>
+          }
           busy={busy}
           inspect={setHighlight}
           seek={seek}
@@ -343,22 +386,22 @@ export function Replay({
             </label>
           </div>
         </TimeRuler>
+        {children(
+          mark,
+          <button
+            data-preview=""
+            className="pov-button"
+            aria-label={l(previewing ? 'previewPlaying' : 'preview')}
+            aria-pressed={previewing}
+            data-tip={l(previewing ? 'previewPlaying' : valid ? 'preview' : 'selectRange')}
+            disabled={!valid && !previewing}
+            onClick={() => (previewing ? seek(tick) : preview())}
+          >
+            <StudioIcon name={previewing ? 'stop' : 'preview'} />
+            <span>{l(previewing ? 'previewPlaying' : 'preview')}</span>
+          </button>,
+        )}
       </div>
-      {children(
-        mark,
-        <button
-          data-preview=""
-          className="pov-button"
-          aria-label={l(previewing ? 'previewPlaying' : 'preview')}
-          aria-pressed={previewing}
-          data-tip={l(previewing ? 'previewPlaying' : valid ? 'preview' : 'selectRange')}
-          disabled={!valid && !previewing}
-          onClick={() => (previewing ? seek(tick) : preview())}
-        >
-          <StudioIcon name={previewing ? 'stop' : 'preview'} />
-          <span>{l(previewing ? 'previewPlaying' : 'preview')}</span>
-        </button>,
-      )}
     </div>
   );
 }

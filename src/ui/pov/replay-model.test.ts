@@ -12,6 +12,7 @@ import {
   clearSelection,
   clusterView,
   laneMarkers,
+  liveEventRange,
   zoomAround,
   maximumZoom,
   linearZoom,
@@ -62,6 +63,24 @@ function item(tick: number): Item {
 }
 
 describe('POV replay', () => {
+  it('keeps the full round order while live events arrive, expire and reappear on seek', () => {
+    const events = [10, 30, 40, 50, 50, 65, 1000].map(item);
+    expect(liveEventRange([], 0, 64)).toEqual({ first: 0, last: -1 });
+    expect(liveEventRange(events, 9, 64)).toEqual({ first: 0, last: -1 });
+    expect(liveEventRange(events, 50, 64)).toEqual({ first: 0, last: 4 });
+    expect(liveEventRange(events, 65, 64)).toEqual({ first: 1, last: 5 });
+    expect(liveEventRange(events, 369, 64)).toEqual({ first: 3, last: 5 });
+    expect(liveEventRange(events, 370, 64)).toEqual({ first: 5, last: 5 });
+    expect(liveEventRange(events, 385, 64)).toEqual({ first: 6, last: 5 });
+    expect(liveEventRange(events, 1000, 64)).toEqual({ first: 6, last: 6 });
+    expect(liveEventRange(events, 50, 64)).toEqual({ first: 0, last: 4 });
+  });
+
+  it('uses the demo tickrate for the live feed rather than a wall clock', () => {
+    expect(liveEventRange([item(100)], 739, 128)).toEqual({ first: 0, last: 0 });
+    expect(liveEventRange([item(100)], 740, 128)).toEqual({ first: 1, last: 0 });
+  });
+
   it('clears either or both marks without replacing the chosen POV or mutating the draft', () => {
     for (const [start, end] of [
       [525, 855],

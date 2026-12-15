@@ -46,12 +46,11 @@ export function EventTimeline({
     setJump(clipJump);
     setError('');
   }
+  // The map shows both teams. The ruler and the clip picker share the POV filter.
+  const entries = useMemo(() => events.map((e, index) => ({ ...e, index: String(index) })), [events]);
   const items = useMemo(
-    () =>
-      events
-        .map((e, index) => ({ ...e, index: String(index) }))
-        .filter((e) => all || forPlayer(e, cut.player) || e.assister === cut.player),
-    [events, all, cut.player],
+    () => entries.filter((e) => all || forPlayer(e, cut.player) || e.assister === cut.player),
+    [entries, all, cut.player],
   );
   const options = items.filter((k) => round === '' || k.roundNumber === Number(round));
   const describe = (e: Item) => {
@@ -85,8 +84,9 @@ export function EventTimeline({
   };
   function boundary(edge: 'start' | 'end', mark: () => void) {
     const value = cut[edge];
-    const commit = (field: HTMLInputElement) => {
-      if (field.value === field.defaultValue) return;
+    const commit = (field: HTMLInputElement, enter = false) => {
+      // Enter revisits a marker. Merely tabbing through unchanged fields must not seek.
+      if (!enter && field.value === field.defaultValue) return;
       const input = field.value.trim();
       field.value = field.defaultValue;
       const v = ticks ? (/^\d+$/.test(input) ? Number(input) : Number.NaN) : parseTime(input, rate);
@@ -95,9 +95,8 @@ export function EventTimeline({
         return;
       }
       setError('');
-      if (v === value) return;
-      setCut({ ...cut, [edge]: v });
-      setJump({ tick: v });
+      if (v !== value) setCut({ ...cut, [edge]: v });
+      if (enter || v !== value) setJump({ tick: v });
     };
     const name = l(edge === 'start' ? 'in' : 'out');
     return (
@@ -124,7 +123,7 @@ export function EventTimeline({
             if (e.nativeEvent.isComposing || (e.key !== 'Enter' && e.key !== 'Escape')) return;
             e.preventDefault();
             const field = e.currentTarget;
-            if (e.key === 'Enter') commit(field);
+            if (e.key === 'Enter') commit(field, true);
             else field.value = field.defaultValue;
             field.blur();
           }}
@@ -158,6 +157,7 @@ export function EventTimeline({
         cut={cut}
         timeline={timeline}
         defaultPlayer={defaultPlayer}
+        entries={entries}
         items={items}
         all={all}
         toggle={toggle}
