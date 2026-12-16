@@ -196,7 +196,7 @@ export function Recorder({ session, file, draft, onHome, onBusy }: Props) {
   const tools = {
     home: (
       <button data-home="" onClick={home} disabled={busy} aria-label={l('backHome')} data-tip={l('backHome')}>
-        <img width={21} height={21} src={takeMark} alt="" draggable={false} />
+        <img width={24} height={24} src={takeMark} alt="" draggable={false} />
       </button>
     ),
     player: (

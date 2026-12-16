@@ -19,6 +19,7 @@
   padding: 0 0 12px;
   background:
     var(--column-divider) right / 1px 100% no-repeat,
+    linear-gradient(160deg, #ffffff04, transparent 65%),
     var(--pov-surface);
 }
 .pov-shell :is([data-sources], .pov-files) {
@@ -33,13 +34,13 @@
 .pov-shell :is([data-sources] > button, [data-source] button:first-child) {
   justify-content: flex-start;
   padding: 0 var(--pov-pad);
-  height: 39px;
+  height: clamp(38px, 4.8vh, 48px);
   width: 100%;
   min-width: 0;
   color: #c5c9d6;
   font-size: 13px;
-  font-weight: 545;
-  gap: 10px;
+  font-weight: 500;
+  gap: 12px;
   margin-block: 1px;
   border-radius: 0;
 }
@@ -72,14 +73,14 @@
 }
 .pov-shell [data-sources] h2 {
   font-size: 12px;
-  font-weight: 550;
-  margin: 26px var(--pov-pad) 8px;
+  font-weight: 530;
+  margin: clamp(20px, 3.45vh, 36px) var(--pov-pad) 8px;
   color: var(--pov-dim);
 }
 [data-sources] [data-thumbnail] {
-  width: 23px;
-  height: 23px;
-  border-radius: 2px;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
 }
 /* The folder action sits over the full-width row so passing over it never cuts the highlight short. */
 .pov-folders [data-source] {
@@ -130,7 +131,9 @@
 }
 [data-catalog] [data-browser] {
   padding: 0 var(--library-gap);
-  background: radial-gradient(ellipse 105% 62% at 4% -10%, #849ab513, transparent);
+  background:
+    radial-gradient(ellipse 88% 78% at 3% -13%, #547ce224, transparent 86%),
+    radial-gradient(ellipse 76% 62% at 102% -18%, #edaa4010, transparent 92%);
   min-width: 0;
 }
 .pov-shell [data-brand] {
@@ -139,12 +142,12 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: 8px;
+  gap: 11px;
 }
 .pov-shell [data-brand] strong {
-  font-size: 14px;
-  font-weight: 780;
-  letter-spacing: 2px;
+  font-size: 15px;
+  font-weight: 770;
+  letter-spacing: 1.8px;
 }
 .pov-shell [data-library-tools] {
   display: flex;
@@ -159,9 +162,9 @@
 }
 .pov-shell [data-library-tools] h1 {
   font-size: clamp(16px, 1.36vw, 19px);
-  letter-spacing: 0.1px;
+  letter-spacing: 0.2px;
   margin-right: auto;
-  font-weight: 570;
+  font-weight: 600;
   min-width: calc(4.1em + 44px);
   line-height: 1.35;
   gap: 8px;
@@ -334,16 +337,19 @@
   align-content: start;
   grid-auto-rows: max-content;
   grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr));
-  gap: clamp(15px, 1.5vw, 28px);
+  gap: clamp(16px, 1.6vw, 28px);
   padding: 2px 2px 12px;
 }
 .pov-files[data-grid-view='true'][data-few='true'] {
   grid-template-columns: repeat(auto-fill, minmax(min(44%, 416px), 1fr));
   max-width: 1048px;
 }
+.pov-files[data-grid-view='true'] [data-demo-entry] {
+  container-type: inline-size;
+}
 /* The thumbnail, caption and hit target share the window's corner radius. */
 .pov-shell .pov-files[data-grid-view='true'] [data-open-demo] {
-  --inset: clamp(15px, 1.35vw, 21px);
+  --inset: clamp(15px, 4.4cqw, 22px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) calc(23px + var(--inset));
   grid-template-rows: 1fr auto auto;
@@ -359,27 +365,29 @@
 .pov-files[data-grid-view='true'] [data-thumbnail] {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  /* Composite the art and its scrims before the button clips their shared corners. */
+  border-radius: 0;
+  filter: contrast(1.05) saturate(1.05);
   z-index: -1;
 }
 .pov-files[data-grid-view='true'] [data-thumbnail] img {
   position: absolute;
   inset: 0;
-  filter: contrast(1.05) saturate(1.05);
 }
 .pov-files[data-grid-view='true'] [data-thumbnail]::after {
   content: '';
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(to top, #0d1016fb, #0e12199c 58px, transparent 124px), linear-gradient(#0c121db0, transparent 63px);
+    linear-gradient(to top, #090c12fa, #0c1017b5 18%, #10141c40 39%, transparent 61%),
+    linear-gradient(#0c111b9c, transparent 29%);
 }
 .pov-files[data-grid-view='true'] [data-run-time] {
   grid-area: 1 / 1;
   align-self: start;
   color: #fff;
   font-weight: 550;
-  margin: 12px var(--inset) 0;
+  margin: calc(var(--inset) - 4px) var(--inset) 0;
   text-shadow: 0 1px 4px #030610c9;
 }
 .pov-files [data-demo-meta] {
@@ -389,14 +397,14 @@
   display: flex;
   align-items: baseline;
   min-width: 0;
-  gap: 12px;
+  gap: clamp(8px, 2.7cqw, 13px);
   grid-area: 2 / 1;
-  margin: 0 4px 2px var(--inset);
+  margin: 0 4px 4px var(--inset);
   text-shadow: 0 1px 4px #030610c9;
 }
 .pov-files[data-grid-view='true'] [data-map-title] {
-  font-size: 16px;
-  font-weight: 610;
+  font-size: clamp(15px, 3.8cqw, 18px);
+  font-weight: 640;
   color: #fff;
 }
 .pov-files [data-demo-meta] [data-date] {
@@ -404,30 +412,34 @@
   font-variant-numeric: tabular-nums;
 }
 .pov-files[data-grid-view='true'] [data-date] {
-  color: #e5e8ed;
-  font-size: 12px;
-  font-weight: 450;
+  color: #dfe5ef;
+  font-size: clamp(11.5px, 2.88cqw, 13px);
+  font-weight: 460;
 }
 .pov-shell .pov-files[data-grid-view='true'] strong {
   grid-area: 3 / 1;
   margin: 0 4px var(--inset) var(--inset);
-  color: #c7cbd4;
-  font-size: 12.5px;
-  font-weight: 430;
+  color: #cbd1dd;
+  font-size: clamp(12px, 2.9cqw, 13.5px);
+  font-weight: 450;
 }
 .pov-shell .pov-files[data-grid-view='true'] [data-open-file] {
   grid-area: 2 / 2 / 4;
   justify-self: end;
   margin: 0 var(--inset) var(--inset) 0;
   width: 21px;
-  color: #b5f6ed;
+  color: #f5fbff;
   transition: color var(--pov-timing);
+}
+.pov-files[data-grid-view='true'] [data-open-file] svg {
+  width: clamp(17px, 4cqw, 22px);
+  height: auto;
 }
 .pov-shell
   .pov-files[data-grid-view='true']
   [data-open-demo]:is(:hover:not(:disabled), :focus-visible)
   [data-open-file] {
-  color: white;
+  color: var(--pov-accent);
 }
 @media (prefers-reduced-motion: no-preference) {
   .pov-files[data-grid-view='true'] [data-thumbnail] img {
@@ -522,8 +534,8 @@
   color: var(--pov-dim);
 }
 .pov-shell .pov-files[data-grid-view='true'] [data-file-more] {
-  top: 7px;
-  right: 7px;
+  top: clamp(6px, 2.5cqw, 13px);
+  right: clamp(6px, 2.5cqw, 13px);
   translate: none;
   background: transparent;
   color: white;

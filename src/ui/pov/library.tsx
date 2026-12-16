@@ -541,7 +541,7 @@ export function Library() {
         <main data-catalog="">
           <nav aria-label={l('library')}>
             <div data-brand="" className="drag">
-              <img width={21} height={21} alt="" src={takeMark} />
+              <img width={26} height={26} alt="" src={takeMark} />
               <strong>{POV_APP_NAME}</strong>
             </div>
             <div data-sources="" ref={sourcesPanel}>

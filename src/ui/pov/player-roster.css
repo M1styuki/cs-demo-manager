@@ -4,6 +4,9 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
+  /* Centre short banks alongside the board instead of stretching five rows on tall displays. */
+  align-self: center;
+  height: min(100%, var(--window-row) + var(--section-heading) + 5 * max(90px, var(--side-width) * 0.35));
   padding-top: var(--window-row);
   container-type: size;
   font-variant-numeric: tabular-nums;
@@ -12,8 +15,7 @@
   grid-column: 3;
 }
 .replay [data-roster] > * {
-  --edge: clamp(9px, 4cqw, 20px);
-  --dial: clamp(16px, 4.7cqw, 19px);
+  --dial: clamp(16px, 4.7cqw, 28px);
 }
 .replay [data-player-navigation] {
   display: flex;
@@ -25,12 +27,8 @@
   left: 0;
   z-index: 3;
   width: var(--side-width);
-  padding-inline: calc(var(--window-left) + var(--pov-pad) - 9px) 12px;
+  padding-inline: calc(var(--window-left) + var(--pov-pad) - 7px) 12px;
   gap: 12px;
-}
-.replay [data-player-navigation] [data-home] img {
-  width: 21px;
-  height: 21px;
 }
 .replay [data-player-navigation] [data-default-pov] {
   flex: 1;
@@ -48,20 +46,23 @@
   padding-right: 25px;
   font-size: 14px;
 }
-.replay [data-player-navigation] [data-player-picker] > img {
+.replay [data-player-navigation] [data-player-picker] > :is(svg, [data-emblem]) {
   display: none;
 }
 
 .replay [data-lineup] {
-  --gutter: round(nearest, clamp(6px, 2.45cqh, 22px), 1px);
-  --row: clamp(50px, calc((100cqh - var(--section-heading)) / 5 - var(--gutter)), 164px);
-  --band: clamp(19px, var(--row) * 0.345, 38px);
-  --notch: clamp(8px, 4.6cqw, 20px);
-  --name-size: clamp(12px, min(4.25cqw, var(--row) * 0.235), 15px);
-  --cash-width: max(15.5cqw, 8ch);
-  --hp: clamp(29px, 9.5cqw, 40px);
-  --gear: clamp(11px, min(4.4cqw, var(--row) * 0.166), 17px);
-  --name-gap: clamp(8px, 3.3cqw, 14px);
+  --gutter: round(nearest, clamp(6px, 2.12cqh, 32px), 1px);
+  --row: max(50px, (100cqh - var(--section-heading)) / 5 - var(--gutter));
+  /* Keep the visible cap height, icon size and inset in proportion on both sides. */
+  --unit: clamp(9px, min(3.55cqw, var(--row) / 7.7), 22px);
+  --edge: min(var(--unit), (var(--row) - 3 * var(--unit) - 8px) / 3);
+  --band: round(nearest, 2 * var(--edge) + var(--unit), 1px);
+  --notch: clamp(8px, 4.6cqw, 28px);
+  --name-size: clamp(11.5px, var(--unit) * 1.18, clamp(16px, 3.8cqw, 23px));
+  --gear: calc(var(--unit) * 1.12);
+  --metric-gap: max(4px, var(--unit) * 0.56);
+  --metric-span: 6.75ch;
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--gutter);
@@ -80,22 +81,20 @@
   height: var(--section-heading);
   padding-inline: var(--pov-pad);
   color: var(--team);
-  gap: 10px;
+  gap: clamp(9px, 2.65cqw, 18px);
 }
 .replay [data-roster] header h2 {
-  font-size: clamp(13px, 3.4cqw, 15px);
+  font-size: clamp(13px, 3.4cqw, 21px);
   line-height: 1.15;
   flex: none;
-  gap: 4cqw;
+  gap: clamp(8px, 2.85cqw, 16px);
   font-weight: 560;
 }
-.replay [data-roster] header img {
-  display: block;
-  width: var(--dial);
-  height: auto;
+.replay [data-roster] header [data-emblem] {
+  width: clamp(19px, 5.5cqw, 28px);
 }
 [data-roster] [data-survival] {
-  font-size: 12px;
+  font-size: clamp(12px, 2.88cqw, 18px);
   color: var(--pov-dim);
   flex: none;
 }
@@ -105,26 +104,21 @@
 .replay [data-roster] button[data-alive] {
   position: relative;
   display: grid;
-  grid-template-columns: var(--dial) 3cqw var(--hp) var(--name-gap) var(--cash-width) calc(
-      28cqw - var(--cash-width)
-    ) 15cqw minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: var(--band) repeat(2, minmax(0, 1fr));
-  grid-template-areas:
-    '. . identity identity identity identity identity identity'
-    'number . objective . stats stats reserve grenades'
-    '. . armor . cash adr adr adr';
-  align-items: center;
-  justify-content: stretch;
+  align-items: end;
   flex: none;
   width: 100%;
   height: var(--row);
-  gap: clamp(1px, var(--row) * 0.026, 4px) 0;
-  padding: 0 var(--edge) clamp(2px, var(--row) * 0.065, 10px);
-  background-color: #202124;
+  gap: 0;
+  padding: 0 var(--edge) var(--edge);
+  background:
+    linear-gradient(to var(--inward, right), #ffffff08, transparent 60%, #ffffff05),
+    linear-gradient(#ffffff05, transparent 80%), rgb(42 45 51 / 64%);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--notch)), calc(100% - var(--notch) * 0.55) 100%, 0 100%);
-  color: #e2e7ef;
+  color: #e8edf4;
   text-align: left;
-  font-size: clamp(11px, min(3.5cqw, var(--row) * 0.18), 13px);
+  font-size: clamp(11.5px, var(--unit) * 1.1, clamp(14px, 3.4cqw, 20px));
   line-height: 1;
   border-radius: 0;
   isolation: isolate;
@@ -134,32 +128,43 @@
   flex-direction: row-reverse;
 }
 .replay [data-roster='away'] button[data-alive] {
+  --inward: left;
   direction: rtl;
   text-align: right;
   clip-path: polygon(0 0, 100% 0, 100% 100%, calc(var(--notch) * 0.55) 100%, 0 calc(100% - var(--notch)));
 }
-[data-roster] :is([data-callout], [data-health], [data-player-name], [data-stats] b, [data-cash], [data-adr]) {
+[data-roster] :is([data-health], [data-player-name], [data-stats] b, [data-cash], [data-adr]) {
   direction: ltr;
 }
-[data-roster='away'] :is([data-slot='main'], [data-slot='sidearm']) img {
+[data-roster='away'] :is([data-slot='main'], [data-slot='sidearm']) [data-gear] {
   transform: scaleX(-1);
+}
+.replay [data-roster] button[data-alive='false'] {
+  background-color: rgb(29 32 38 / 48%);
+}
+.replay [data-roster] button[data-alive][aria-pressed='true'] {
+  background:
+    linear-gradient(to var(--inward, right), color-mix(in srgb, var(--team) 13%, transparent), transparent 72%),
+    linear-gradient(#ffffff06, transparent), rgb(48 52 60 / 71%);
 }
 /* The whole nameplate is a meter. Its two edges meet at the current HP;
    the only moving edge after a hit is the outer end of the white trail. */
 .replay [data-roster][data-team='ct'] {
-  --health-color: #234969;
-  --health-current: #235f8a;
+  --health-color: #28397f;
+  --health-ink: #f7faff;
+  --low-ink: #ffb7b6;
 }
 .replay [data-roster][data-team='t'] {
-  --health-color: #604224;
-  --health-current: #815225;
+  --health-color: #fbac18;
+  --health-ink: #1c1914;
+  --low-ink: #631609;
 }
 [data-roster] [data-health-track] {
   position: absolute;
   pointer-events: none;
   inset: 0 0 auto;
   height: var(--band);
-  background: #2b2d31;
+  background: #1b1f26;
   z-index: -1;
 }
 [data-roster] [data-health-fill],
@@ -172,38 +177,23 @@
   width: var(--health);
   background-color: var(--health-color);
 }
-[data-roster] [aria-pressed='true'] [data-health-fill] {
-  background-color: var(--health-current);
-}
 [data-roster] [data-hit='true'] [data-health-track]::before {
   content: '';
   inset-inline-start: var(--health);
   width: var(--lost);
-  background: #b6b9be;
-}
-[data-roster] [data-hit='true'] [data-identity] {
-  -webkit-text-stroke: 1.65px #111520c9;
-  paint-order: stroke fill;
-  text-shadow: 0 1px 2px #090d19a8;
-}
-.replay [data-roster] [data-hit='true'] [data-slot='main'] img {
-  opacity: 1;
-  filter: brightness(0) invert(1) drop-shadow(0 1px 1px #0d111ae6) drop-shadow(0 0 1px #0d111a96);
+  background: #e4e9ef;
 }
 [data-roster] [data-hit='true'] [data-death-mark] {
   filter: drop-shadow(0 1px 1px #0c0d16cc);
 }
-[data-roster] [data-hit='true'][data-alive='false'] [data-player-name] {
-  color: #ecf0f6;
-}
 [data-roster] [data-alive='false'] :is([data-stats], [data-cash], [data-adr]) {
-  opacity: 0.85;
+  opacity: 0.82;
 }
 @media (prefers-reduced-motion: no-preference) {
   [data-roster] [data-health-track] {
     transition: filter var(--pov-timing);
   }
-  [data-roster] :is([data-callout], [data-health-fill]) {
+  [data-roster] [data-callout] {
     transition:
       background-color var(--pov-timing),
       color var(--pov-timing);
@@ -213,56 +203,75 @@
   [data-roster] [data-hit='true'] [data-health-track]::before {
     content: none;
   }
+  [data-roster] [data-hit='true'] [data-identity] {
+    --lost: 0%;
+  }
 }
 .replay [data-roster] button[data-alive][data-hover='true']:not(:disabled) {
-  background-color: #2a2b2f;
+  background-color: rgb(55 58 64 / 73%);
 }
 .replay [data-roster] button[data-hover='true'] [data-health-track] {
-  filter: brightness(1.12);
+  filter: brightness(1.07);
 }
 .replay [data-roster] button[data-alive]:focus-visible {
   outline-offset: -2px;
 }
-[data-roster] :is([data-callout], [data-stats], [data-object], [data-reserve], [data-loadout]) {
-  margin-top: clamp(0px, (var(--row) - 55px) * 0.1, 5px);
+[data-roster] :is([data-equipment], [data-economy]) {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--unit);
+  gap: var(--unit);
 }
-.replay [data-callout] {
-  grid-area: number;
+/* A missing vest or a balance change must not move the other statistics. */
+[data-roster] [data-economy] {
+  display: grid;
+  grid-template-columns: var(--gear) var(--metric-span) auto minmax(0, 1fr);
+  gap: var(--metric-gap);
+}
+/* Auto margins follow the roster direction. Keep the number clear of the cut corner. */
+[data-roster] [data-economy] [data-callout] {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  width: var(--dial);
-  height: var(--dial);
-  color: var(--pov-dim);
+  width: min(var(--dial), var(--unit) * 1.45);
+  aspect-ratio: 1;
+  margin-inline: auto calc(var(--notch) * 0.19);
+  color: #c5cfdb;
   font-weight: 560;
-  font-size: clamp(10px, 3.2cqw, 11px);
+  font-size: clamp(10px, 3.1cqw, 17px);
 }
 .replay [data-roster] [aria-pressed='true'] [data-callout] {
   background: var(--team);
   color: #121523;
   text-shadow: none;
 }
-.replay [data-roster] button[data-shooting='true']:not([data-hit='true']) [data-slot] [data-held='true'] {
-  opacity: 1;
-  filter: brightness(0) invert(1) drop-shadow(0 0 2px color-mix(in srgb, var(--team) 70%, transparent));
+.replay [data-roster] [data-shooting='true'] [data-slot]:has([data-held='true']) {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--team) 85%, white));
 }
+/* Share the same stops with the text and the item silhouette, including during a hit.
+   The lineup's content width (100cqw) is the full width of the meter on either side. */
 [data-roster] [data-identity] {
-  grid-area: identity;
+  --ink: var(--health-ink) 0 var(--health), #192231 0 calc(var(--health) + var(--lost)), var(--rest-ink, #f7faff) 0;
   display: grid;
-  grid-template-columns: var(--hp) minmax(0, 1fr) auto;
+  margin-inline: calc(-1 * var(--edge));
+  padding-inline: var(--edge);
+  background: linear-gradient(to var(--inward, right), var(--ink));
+  background-clip: text;
+  align-self: center;
+  grid-template-columns: max-content minmax(0, 1fr) auto;
   align-items: center;
   font-size: var(--name-size);
   font-weight: 400;
-  color: var(--pov-ink);
+  color: transparent;
   min-width: 0;
-  column-gap: var(--name-gap);
+  column-gap: var(--unit);
 }
 [data-roster] :is([data-health], [data-dead]) {
-  justify-self: center;
-}
-[data-roster] [data-health] {
+  min-width: 3ch;
   font-weight: 650;
-  font-size: calc(var(--name-size) + 1px);
+  font-size: clamp(13px, var(--unit) * 1.36, clamp(19px, 4.55cqw, 28px));
+  text-box: trim-both cap alphabetic;
 }
 [data-roster] [data-nameplate] {
   min-width: 0;
@@ -274,68 +283,72 @@
   display: flex;
   flex: none;
   color: #fffdf4;
-  filter: drop-shadow(0 0 3px #fffffc66);
+  filter: drop-shadow(0 1px 1px #081326a6) drop-shadow(0 0 3px #fffffc80);
 }
 [data-roster] [data-blind] svg {
   width: 1.12em;
   height: 1.12em;
 }
 [data-roster] [data-player-name] {
-  color: #f8f9fc;
-  font-weight: 400;
+  line-height: 1.4;
+  font-weight: 440;
 }
 [data-roster] [data-dead] {
   display: flex;
 }
-[data-roster] [data-low='true'] [data-health] {
-  color: #ffadad;
+[data-roster] [data-low='true'] [data-identity] {
+  --health-ink: var(--low-ink);
+  --rest-ink: #ffbfbe;
 }
-[data-roster] [data-alive='false'] [data-player-name] {
-  color: #b2b5bd;
+[data-roster] [data-alive='false'] [data-identity] {
+  --rest-ink: #bac1cb;
 }
 [data-roster] [data-alive='false'] [data-cash] {
   color: #a0a8bb;
 }
 [data-roster] [data-stats] {
-  grid-area: stats;
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  min-height: 0;
+  grid-template-columns: calc(var(--gear) + var(--metric-gap) + var(--metric-span)) auto;
+  gap: var(--metric-gap);
+  flex: none;
 }
 [data-roster] [data-stats] b,
 [data-roster] [data-adr] {
   display: flex;
   align-items: center;
-  gap: clamp(4px, 1.15cqw, 6px);
+  gap: var(--metric-gap);
   font-weight: 500;
-  font-size: clamp(11px, min(3.6cqw, var(--row) * 0.19), 13px);
 }
 .replay [data-roster] :is([data-stats], [data-dead]) svg {
-  width: clamp(10px, var(--gear), 13px);
-  height: auto;
+  width: var(--gear);
+  height: var(--gear);
 }
 [data-roster] [data-stats] [data-kill-mark] {
   color: var(--pov-accent);
 }
 [data-roster] [data-adr] {
-  grid-area: adr;
-  color: #bfc7d6;
-  justify-self: start;
-  font-size: clamp(11px, min(3.5cqw, var(--row) * 0.19), 13px);
+  color: #d7dfeb;
+}
+[data-roster] [data-adr] b {
+  font-weight: 550;
 }
 [data-roster] [data-adr] span {
-  color: var(--pov-dim);
-  font-size: clamp(9px, 2.8cqw, 11px);
-  font-weight: 500;
+  color: #b2bdca;
+  font-size: clamp(9px, 0.84em, 16px);
 }
 [data-roster] [data-cash] {
-  grid-area: cash;
+  grid-column: 2;
   color: #a2e3c4;
-  font-weight: 510;
+  font-weight: 520;
   letter-spacing: -0.15px;
 }
 [data-roster] [data-kit] {
-  display: contents;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: var(--gear);
+  margin-inline-start: auto;
+  gap: min(2.4cqw, var(--unit) * 0.9);
 }
 [data-roster] img[data-gear] {
   display: block;
@@ -345,31 +358,31 @@
   filter: brightness(0) invert(1);
   opacity: 0.7;
 }
+[data-roster] span[data-gear] {
+  display: block;
+  mask-position: center;
+  mask-repeat: no-repeat;
+  mask-size: contain;
+}
 [data-roster] [data-slot='main'] {
   justify-self: end;
-  margin-inline-end: 3.7cqw;
-  height: calc(var(--band) * 0.69);
-  width: min(18.75cqw, 78px);
-  min-height: 0;
+  height: calc(var(--unit) * 1.34);
+  width: min(24cqw, 130px);
 }
-[data-roster] [data-slot='main'] img {
-  opacity: 0.94;
-  filter: brightness(0) invert(1) drop-shadow(0 2px 2px #04060955);
+[data-roster] [data-slot='main'] [data-gear] {
+  width: 100%;
+  height: 100%;
+  mask-position: right center;
+  background: linear-gradient(to right, var(--ink)) right calc(-1 * var(--edge)) center / 100cqw 100% no-repeat;
 }
 [data-roster] :is([data-protection], [data-object]) {
   width: var(--gear);
   height: var(--gear);
-  justify-self: center;
-}
-[data-roster] [data-protection] {
-  grid-area: armor;
+  flex: none;
 }
 [data-roster] [data-protection] img {
   filter: none;
   opacity: 0.88;
-}
-[data-roster] [data-object] {
-  grid-area: objective;
 }
 [data-roster] [data-object] img {
   filter: brightness(0) saturate(100%) invert(84%) sepia(22%) saturate(1499%) hue-rotate(177deg);
@@ -378,30 +391,19 @@
 [data-roster] [data-object='bomb'] img {
   filter: brightness(0) saturate(100%) invert(79%) sepia(49%) saturate(1309%) hue-rotate(333deg);
 }
-[data-roster] [data-reserve],
-[data-roster] [data-loadout] {
-  display: flex;
-  align-items: center;
-  height: var(--gear);
-  gap: 1.5cqw;
-}
-[data-roster] [data-reserve] {
-  grid-area: reserve;
-  justify-content: center;
-  padding-inline-end: 1.5cqw;
-}
-[data-roster] [data-reserve] [data-slot] {
-  width: 9cqw;
+[data-roster] [data-kit] [data-slot] {
+  width: min(11.7cqw, 48px);
   height: 100%;
   min-width: 0;
 }
-[data-roster] [data-reserve] [data-slot='other'] {
-  width: 6cqw;
+[data-roster] [data-kit] [data-slot='other'] {
+  width: min(6.8cqw, 26px);
 }
 [data-roster] [data-loadout] {
-  grid-area: grenades;
-  justify-content: flex-start;
-  gap: 1.55cqw;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  gap: 1.35cqw;
 }
 [data-roster] [data-loadout] [data-gear] {
   width: min(5cqw, var(--gear));
@@ -409,12 +411,21 @@
   opacity: 0.86;
   min-width: 0;
 }
-[data-roster] [data-gear][data-held='true'] {
+[data-roster] [data-kit] [data-gear][data-held='true'] {
   opacity: 1;
   filter: brightness(1.18);
 }
-[data-roster] img[data-gear][data-held='true'] {
+[data-roster] [data-kit] img[data-gear][data-held='true'] {
   filter: brightness(0) invert(1);
+}
+@media (forced-colors: active) {
+  [data-roster] [data-identity] {
+    color: ButtonText;
+  }
+  [data-roster] span[data-gear] {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
 }
 @media (max-width: 1080px) {
   .replay [data-player-navigation] {
@@ -428,11 +439,21 @@
     font-size: 13px;
   }
 }
-@container (width < 345px) {
-  .replay [data-roster] [data-stats] b {
-    gap: 3px;
+@container (width < 275px) {
+  .replay [data-roster] button[data-alive] {
+    --metric-span: 6.5ch;
+    --metric-gap: 4px;
   }
-  .replay [data-roster] [data-loadout] {
+  [data-roster] [data-identity] {
+    column-gap: 6px;
+  }
+  [data-roster] [data-loadout] {
     gap: 0.85cqw;
+  }
+  [data-roster] [data-kit] {
+    gap: 1.3cqw;
+  }
+  [data-roster] [data-kit] [data-slot='sidearm'] {
+    width: 10.25cqw;
   }
 }

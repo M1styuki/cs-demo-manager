@@ -1,6 +1,6 @@
 /* Equal flanks keep the map centred as the viewport changes. */
 .replay {
-  --side-width: clamp(268px, calc(22vw + 64px), 474px);
+  --side-width: clamp(230px, 25vw + 10px, clamp(474px, 34vh, 672px));
   background: var(--pov-bg);
   --section-heading: clamp(34px, 5.2vh, 58px);
 }
@@ -11,8 +11,17 @@
   flex: 1;
   min-height: 0;
   isolation: isolate;
-  background: var(--pov-canvas);
+  /* One continuous wash, anchored to the window edges even in expanded map mode. */
+  --ct-light: rgb(35 54 104 / 80%);
+  --t-light: rgb(91 60 28 / 80%);
+  --west-light: var(--ct-light);
+  --east-light: var(--t-light);
+  background: linear-gradient(to right, var(--west-light), transparent 50%, var(--east-light)), var(--pov-canvas);
   position: relative;
+}
+.replay .scene:has(> [data-roster='home'][data-team='t']) {
+  --west-light: var(--t-light);
+  --east-light: var(--ct-light);
 }
 .replay[data-large='true'] :is([data-scope], .ruler) {
   display: none;
@@ -25,7 +34,7 @@
 }
 
 .replay[data-large='true'] {
-  --side-width: clamp(248px, 18vw, 345px);
+  --side-width: clamp(224px, 18vw, clamp(345px, 24vh, 515px));
 }
 .replay .radar {
   grid-area: 1 / 2;
@@ -189,10 +198,12 @@
    Keep row height fixed between live and paused views so the same DOM rows move. */
 .radar .event-flash {
   --feed-edge: clamp(9px, 2.1cqw, 22px);
-  --feed-height: min(clamp(23px, 4.2cqh, 32px), (100cqh - var(--window-row) - 32px) / var(--feed-count));
+  --feed-height: min(clamp(20px, 4.45cqh, 32px), (100cqh - var(--window-row) - 20px) / var(--feed-count));
+  --pov-blue: #94d0ff;
+  --pov-gold: #ffcf8d;
   position: absolute;
   z-index: 2;
-  top: calc(var(--window-row) + 7px);
+  top: calc(var(--window-row) + 8px);
   right: var(--feed-edge);
   display: flex;
   flex-direction: column;
@@ -219,9 +230,10 @@
   justify-content: flex-end;
   pointer-events: auto;
   text-shadow:
-    0 1px 2px #05090f,
-    0 0 4px #05090f;
-  -webkit-text-stroke: 2px #0b101877;
+    0 1px 1.5px #03070f,
+    0 0 4px #03070f,
+    0 1px 6px #080b10a8;
+  -webkit-text-stroke: 2px #0b101899;
   paint-order: stroke fill;
 }
 .event-flash button time {
@@ -235,9 +247,9 @@
   display: block;
 }
 .radar .event-flash [data-notice] {
-  font-size: min(clamp(12px, 2cqw, 15px), var(--feed-height) * 0.65);
+  font-size: min(clamp(11.5px, 2cqw, 15px), var(--feed-height) * 0.64);
   line-height: 1.15;
-  gap: clamp(4px, 0.85cqw, 8px);
+  gap: clamp(4.5px, 1cqw, 9px);
 }
 .event-flash [data-notice] b {
   text-shadow: inherit;
@@ -252,15 +264,19 @@
   font-size: inherit;
 }
 .event-flash [data-notice] [data-method] img {
-  max-width: 3.5em;
-  height: 1.15em;
+  max-width: 3.2em;
+  height: 1.05em;
   filter: brightness(0) invert(1) drop-shadow(0 1px 2px #020407ed);
+}
+.event-flash [data-notice] [data-method] img + img {
+  max-width: 1.1em;
+  height: 1em;
 }
 .event-flash [data-notice] svg {
   filter: drop-shadow(0 1px 2px #03060cd9);
 }
 .event-flash button[data-future='true'] {
-  opacity: 0.77;
+  opacity: 0.87;
 }
 .event-flash button[aria-current='true'] {
   filter: brightness(1.12);
@@ -317,9 +333,6 @@
   }
   .event-flash [data-notice] :is([data-attackers], [data-assist], [data-method]) {
     gap: 3px;
-  }
-  .event-flash [data-notice] [data-method] img {
-    max-width: 38px;
   }
 }
 @container (width < 620px) {
@@ -697,6 +710,19 @@
   isolation: isolate;
   touch-action: none;
   font-variant-numeric: tabular-nums;
+}
+@media (max-height: 675px) {
+  .round-nav {
+    min-height: 38px;
+    padding-block: 2px;
+  }
+  .transport [data-playback] button.play {
+    width: 30px;
+    height: 30px;
+  }
+  .ruler {
+    margin-bottom: 5px;
+  }
 }
 .ruler [data-round-header],
 .ruler [data-track] {

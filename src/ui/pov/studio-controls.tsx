@@ -102,10 +102,12 @@ const glyphs = {
 type IconName = keyof typeof glyphs | 'defense' | 'attack';
 
 export function StudioIcon({ name, size = 18 }: { name: IconName; size?: number }) {
-  if (name === 'defense' || name === 'attack')
+  if (name === 'defense' || name === 'attack') {
+    const src = gameIcon(name === 'defense' ? 'counter-terrorist' : 'terrorist');
     return (
-      <img width={size} height={size} alt="" src={gameIcon(name === 'defense' ? 'counter-terrorist' : 'terrorist')} />
+      <span data-emblem="" aria-hidden="true" style={{ fontSize: size, maskImage: 'url("' + src + '#emblem")' }} />
     );
+  }
   const Icon = glyphs[name];
   const filled = name === 'play' || name === 'pause';
   return (

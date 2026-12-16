@@ -47,7 +47,7 @@ const config = {
       target: 'nsis',
       arch: ['x64'],
     },
-    executableName: 'cs-demo-manager-pov',
+    executableName: 'TAKE',
     extraFiles: [
       {
         from: 'build-assets/bin/csdm.cmd',

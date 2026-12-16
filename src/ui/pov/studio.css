@@ -666,7 +666,17 @@
   display: flex;
   align-items: center;
 }
-[data-player-picker] > :is(svg, img) {
+.pov-shell [data-emblem] {
+  flex: none;
+  display: block;
+  width: 1em;
+  aspect-ratio: 1;
+  background: var(--team, currentColor);
+  mask-size: contain;
+  mask-position: center;
+  mask-repeat: no-repeat;
+}
+[data-player-picker] > :is(svg, [data-emblem]) {
   position: absolute;
   z-index: 1;
   left: 9px;

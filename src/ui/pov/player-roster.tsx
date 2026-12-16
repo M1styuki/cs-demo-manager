@@ -23,7 +23,7 @@ const gear = new Map<string, GearLabel>([
   [WeaponName.Molotov, { label: 'molotov', tint: utilityColor.fire }],
   [WeaponName.Incendiary, { label: 'incendiary', tint: utilityColor.fire }],
 ]);
-function Item({ name, active, armor }: { name?: string; active?: boolean; armor?: number }) {
+function Item({ name, active, armor, main }: { name?: string; active?: boolean; armor?: number; main?: boolean }) {
   const l = usePovLabel();
   if (!name) return null;
   const src = gameIcon(name);
@@ -31,7 +31,7 @@ function Item({ name, active, armor }: { name?: string; active?: boolean; armor?
   const item = gear.get(name);
   const label = item ? l(item.label) : name;
   const tip = armor === undefined ? label : label + ' · ' + armor;
-  if (item?.tint) {
+  if (main || item?.tint) {
     return (
       <span
         role="img"
@@ -39,7 +39,7 @@ function Item({ name, active, armor }: { name?: string; active?: boolean; armor?
         data-held={active}
         data-tip={tip}
         aria-label={tip}
-        style={{ background: item.tint, mask: 'url("' + src + '") center / contain no-repeat' }}
+        style={{ backgroundColor: item?.tint, maskImage: 'url("' + src + '")' }}
       />
     );
   }
@@ -103,7 +103,6 @@ const PlayerRow = React.memo(function PlayerRow({
       <span data-health-track="" aria-hidden="true">
         <span data-health-fill="" />
       </span>
-      <span data-callout="">{number}</span>
       <span data-identity="">
         {s.isAlive ? (
           <span data-health="" aria-label={l('health') + ' ' + s.health}>
@@ -126,26 +125,23 @@ const PlayerRow = React.memo(function PlayerRow({
         </span>
         {s.isAlive && primary && (
           <span data-slot="main">
-            <Item name={primary} active={s.activeWeaponName === primary} />
+            <Item name={primary} active={s.activeWeaponName === primary} main={true} />
           </span>
         )}
       </span>
-      <span data-stats="">
-        <b data-tip={l('kills')} aria-label={l('kills') + ' ' + kills}>
-          <EliminationIcon size={14} />
-          {kills}
-        </b>
-        <b data-tip={l('deaths')} aria-label={l('deaths') + ' ' + deaths}>
-          <EliminationIcon death={true} size={13} />
-          {deaths}
-        </b>
-      </span>
-      {s.isAlive && (
-        <span data-kit="">
-          <span data-object={kit.special === WeaponName.Bomb ? 'bomb' : 'kit'}>
-            <Item name={kit.special} />
-          </span>
-          <span data-reserve="">
+      <span data-equipment="">
+        <span data-stats="">
+          <b data-tip={l('kills')} aria-label={l('kills') + ' ' + kills}>
+            <EliminationIcon size={14} />
+            {kills}
+          </b>
+          <b data-tip={l('deaths')} aria-label={l('deaths') + ' ' + deaths}>
+            <EliminationIcon death={true} size={13} />
+            {deaths}
+          </b>
+        </span>
+        {s.isAlive && (
+          <span data-kit="">
             {secondary && (
               <span data-slot="sidearm">
                 <Item name={secondary} active={s.activeWeaponName === secondary} />
@@ -156,25 +152,37 @@ const PlayerRow = React.memo(function PlayerRow({
                 <Item name={kit.other} active={s.activeWeaponName === kit.other} />
               </span>
             )}
+            {kit.grenades.length > 0 && (
+              <span data-loadout="">
+                {kit.grenades.map((name, i) => (
+                  <Item key={i} name={name} active={name === s.activeWeaponName && kit.grenades.indexOf(name) === i} />
+                ))}
+              </span>
+            )}
+            {kit.special && (
+              <span data-object={kit.special === WeaponName.Bomb ? 'bomb' : 'kit'}>
+                <Item name={kit.special} />
+              </span>
+            )}
           </span>
-          <span data-loadout="">
-            {kit.grenades.map((name, i) => (
-              <Item key={i} name={name} active={name === s.activeWeaponName && kit.grenades.indexOf(name) === i} />
-            ))}
-          </span>
+        )}
+      </span>
+      <span data-economy="">
+        {s.isAlive && kit.armor && (
           <span data-protection="">
             <Item name={kit.armor} armor={s.armor} />
           </span>
+        )}
+        <span data-cash="">{moneyText}</span>
+        <span
+          data-adr=""
+          data-tip={score && l('adr') + ' · ' + score.adr.toFixed(2)}
+          aria-label={l('adr') + ' ' + (score?.adr ?? '—')}
+        >
+          <span>{l('adrShort')}</span>
+          <b>{score ? Math.round(score.adr) : '—'}</b>
         </span>
-      )}
-      <span data-cash="">{moneyText}</span>
-      <span
-        data-adr=""
-        data-tip={score && l('adr') + ' · ' + score.adr.toFixed(2)}
-        aria-label={l('adr') + ' ' + (score?.adr ?? '—')}
-      >
-        <span>{l('adrShort')}</span>
-        <b>{score ? Math.round(score.adr) : '—'}</b>
+        <span data-callout="">{number}</span>
       </span>
     </button>
   );
