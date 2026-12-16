@@ -9,8 +9,9 @@
   --library-gap: clamp(22px, 3vw, 54px);
   --library-nav: clamp(194px, 18vw, 292px);
   --pov-focus: #ffe4b1;
-  --pov-popup: #303136;
-  --menu-shadow: 0 6px 18px #08091050, 0 1px 3px #08091024;
+  --pov-popup: #141518;
+  --menu-hover: #27292e;
+  --menu-shadow: 0 8px 24px #05060859, 0 2px 5px #05060838;
   --pov-float: 0 5px 18px #080a1052, inset 0 0 0 1px #ffffff0e;
   --pov-bg: #15171b;
   --pov-panel: #1e2025;

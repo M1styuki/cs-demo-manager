@@ -25,9 +25,10 @@
   display: none;
 }
 .pov-shell select.pov-field:open,
-.pov-shell .transport select:open,
+.pov-shell [data-browse-tools] select.pov-field:open,
+.pov-shell .transport [data-speed] select:open,
 .pov-shell [data-event-select]:has(select:open) {
-  background-color: var(--pov-field);
+  background-color: var(--pov-popup);
   outline: none;
   box-shadow: none;
 }
@@ -48,7 +49,7 @@
     'Microsoft YaHei UI',
     sans-serif;
   scrollbar-width: thin;
-  scrollbar-color: #474b5d transparent;
+  scrollbar-color: #464950 transparent;
   overscroll-behavior: contain;
   scroll-padding-block: 5px;
 }
@@ -67,16 +68,16 @@
 }
 .pov-shell select option:hover,
 .pov-shell select option:focus-visible {
-  background: #ffffff0d;
+  background: var(--menu-hover);
   color: white;
+  outline: none;
 }
 .pov-shell select option:checked {
   color: var(--pov-highlight);
-  background: var(--pov-tint);
+  background: #1c3332;
 }
-.pov-shell select option:focus-visible {
-  background-color: #ffffff17;
-  outline: none;
+.pov-shell select option:checked:is(:hover, :focus-visible) {
+  background: var(--pov-selected);
 }
 @media (forced-colors: active) {
   .pov-shell select option:focus-visible {

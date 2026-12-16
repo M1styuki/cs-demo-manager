@@ -14,9 +14,6 @@
 .replay [data-roster='away'] {
   grid-column: 3;
 }
-.replay [data-roster] > * {
-  --dial: clamp(16px, 4.7cqw, 28px);
-}
 .replay [data-player-navigation] {
   display: flex;
   align-items: center;
@@ -112,9 +109,7 @@
   height: var(--row);
   gap: 0;
   padding: 0 var(--edge) var(--edge);
-  background:
-    linear-gradient(to var(--inward, right), #ffffff08, transparent 60%, #ffffff05),
-    linear-gradient(#ffffff05, transparent 80%), rgb(42 45 51 / 64%);
+  background: linear-gradient(to var(--inward, right), #ffffff06, transparent 65%), rgb(24 25 28 / 78%);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--notch)), calc(100% - var(--notch) * 0.55) 100%, 0 100%);
   color: #e8edf4;
   text-align: left;
@@ -140,12 +135,12 @@
   transform: scaleX(-1);
 }
 .replay [data-roster] button[data-alive='false'] {
-  background-color: rgb(29 32 38 / 48%);
+  background-color: rgb(18 19 22 / 68%);
 }
 .replay [data-roster] button[data-alive][aria-pressed='true'] {
   background:
-    linear-gradient(to var(--inward, right), color-mix(in srgb, var(--team) 13%, transparent), transparent 72%),
-    linear-gradient(#ffffff06, transparent), rgb(48 52 60 / 71%);
+    linear-gradient(to var(--inward, right), color-mix(in srgb, var(--team) 9%, transparent), transparent 78%),
+    rgb(27 28 31 / 82%);
 }
 /* The whole nameplate is a meter. Its two edges meet at the current HP;
    the only moving edge after a hit is the outer end of the white trail. */
@@ -208,7 +203,7 @@
   }
 }
 .replay [data-roster] button[data-alive][data-hover='true']:not(:disabled) {
-  background-color: rgb(55 58 64 / 73%);
+  background-color: rgb(42 43 47 / 83%);
 }
 .replay [data-roster] button[data-hover='true'] [data-health-track] {
   filter: brightness(1.07);
@@ -226,20 +221,30 @@
 /* A missing vest or a balance change must not move the other statistics. */
 [data-roster] [data-economy] {
   display: grid;
-  grid-template-columns: var(--gear) var(--metric-span) auto minmax(0, 1fr);
+  grid-template-columns: var(--gear) var(--metric-span) max-content;
   gap: var(--metric-gap);
 }
-/* Auto margins follow the roster direction. Keep the number clear of the cut corner. */
-[data-roster] [data-economy] [data-callout] {
+/* Anchor the roster number to the clipped corner, independent of the stat columns. */
+[data-roster] [data-callout] {
+  --tab: min(var(--unit) * 1.84, (var(--row) - var(--band)) * 0.45);
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 0;
+  height: var(--tab);
+  width: calc(1.85 * var(--tab));
   display: grid;
   place-items: center;
-  border-radius: 50%;
-  width: min(var(--dial), var(--unit) * 1.45);
-  aspect-ratio: 1;
-  margin-inline: auto calc(var(--notch) * 0.19);
-  color: #c5cfdb;
-  font-weight: 560;
-  font-size: clamp(10px, 3.1cqw, 17px);
+  clip-path: polygon(24% 0, 100% 0, 100% 100%, 0 100%);
+  background: color-mix(in srgb, var(--team) 14%, #202125);
+  color: color-mix(in srgb, var(--team) 54%, white);
+  font-weight: 600;
+  font-size: clamp(10px, min(3.65cqw, var(--tab) * 0.62), 20px);
+}
+[data-roster='away'] [data-callout] {
+  clip-path: polygon(0 0, 76% 0, 100% 100%, 0 100%);
+}
+[data-roster] [data-hover='true'] [data-callout] {
+  background-color: color-mix(in srgb, var(--team) 28%, #202125);
 }
 .replay [data-roster] [aria-pressed='true'] [data-callout] {
   background: var(--team);
@@ -249,23 +254,29 @@
 .replay [data-roster] [data-shooting='true'] [data-slot]:has([data-held='true']) {
   filter: drop-shadow(0 0 3px color-mix(in srgb, var(--team) 85%, white));
 }
-/* Share the same stops with the text and the item silhouette, including during a hit.
+/* Only HP and the item silhouette follow the meter's contrast stops.
    The lineup's content width (100cqw) is the full width of the meter on either side. */
 [data-roster] [data-identity] {
   --ink: var(--health-ink) 0 var(--health), #192231 0 calc(var(--health) + var(--lost)), var(--rest-ink, #f7faff) 0;
   display: grid;
   margin-inline: calc(-1 * var(--edge));
   padding-inline: var(--edge);
-  background: linear-gradient(to var(--inward, right), var(--ink));
-  background-clip: text;
   align-self: center;
   grid-template-columns: max-content minmax(0, 1fr) auto;
   align-items: center;
   font-size: var(--name-size);
   font-weight: 400;
-  color: transparent;
   min-width: 0;
   column-gap: var(--unit);
+}
+[data-roster] [data-health] {
+  background: linear-gradient(to var(--inward, right), var(--ink)) left calc(-1 * var(--edge)) center / 100cqw 100%
+    no-repeat;
+  background-clip: text;
+  color: transparent;
+}
+[data-roster='away'] [data-health] {
+  background-position: right calc(-1 * var(--edge)) center;
 }
 [data-roster] :is([data-health], [data-dead]) {
   min-width: 3ch;
@@ -290,8 +301,26 @@
   height: 1.12em;
 }
 [data-roster] [data-player-name] {
+  /* Give the text shadow room inside the ellipsis clip. */
+  padding-inline: 2px;
+  margin-inline: -2px;
   line-height: 1.4;
   font-weight: 440;
+  color: #fff;
+  text-shadow: 0 1px 2px #070a1259;
+}
+[data-roster][data-team='t'] [data-alive='true'] [data-player-name] {
+  text-shadow:
+    0 1px 2px #271205cc,
+    0 0 1px #26110266;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .replay [data-roster] [data-hit='true'] [data-player-name] {
+    text-shadow:
+      0 1px 2px #0f131b,
+      0 0 2px #0f131bdb,
+      0 0 4px #0f131b8a;
+  }
 }
 [data-roster] [data-dead] {
   display: flex;
@@ -299,9 +328,6 @@
 [data-roster] [data-low='true'] [data-identity] {
   --health-ink: var(--low-ink);
   --rest-ink: #ffbfbe;
-}
-[data-roster] [data-alive='false'] [data-identity] {
-  --rest-ink: #bac1cb;
 }
 [data-roster] [data-alive='false'] [data-cash] {
   color: #a0a8bb;
@@ -419,8 +445,9 @@
   filter: brightness(0) invert(1);
 }
 @media (forced-colors: active) {
-  [data-roster] [data-identity] {
+  [data-roster] :is([data-health], [data-player-name]) {
     color: ButtonText;
+    text-shadow: none;
   }
   [data-roster] span[data-gear] {
     background: ButtonText;

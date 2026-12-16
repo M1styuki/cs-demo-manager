@@ -579,11 +579,11 @@
 .pov-shell [data-file-menu] button:last-child {
   color: #ff9c94;
 }
-.pov-shell [data-file-menu] button:hover:not(:disabled) {
-  background: #ffffff0f;
+.pov-shell [data-file-menu] button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--menu-hover);
 }
-.pov-shell [data-file-menu] button:last-child:hover:not(:disabled) {
-  background: #ff8e8512;
+.pov-shell [data-file-menu] button:last-child:is(:hover, :focus-visible):not(:disabled) {
+  background: #381f21;
 }
 .pov-shell dialog:has([data-maintenance]) {
   max-width: min(460px, 90vw);

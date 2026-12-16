@@ -1,17 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="blue" x1=".15" y1="0" x2=".7" y2="1">
-      <stop offset="0" stop-color="#559df5" />
+    <linearGradient id="blue" x1="0" y1="0" x2=".84" y2="1">
+      <stop stop-color="#629efc" />
+      <stop offset=".54" stop-color="#3556bf" />
       <stop offset="1" stop-color="#28397f" />
     </linearGradient>
-    <linearGradient id="amber" x1="0" y1="0" x2=".35" y2="1">
-      <stop offset="0" stop-color="#ffcc57" />
-      <stop offset=".42" stop-color="#fbac18" />
-      <stop offset="1" stop-color="#ed7511" />
+    <linearGradient id="amber" x1=".78" y1="0" x2=".39" y2="1">
+      <stop stop-color="#ffc13a" />
+      <stop offset=".48" stop-color="#fbac18" />
+      <stop offset="1" stop-color="#ef7811" />
     </linearGradient>
   </defs>
-  <path fill="url(#blue)" d="M2 5H62L59 38L32 60L5 38Z" />
-  <path fill="url(#amber)" d="M32 5H62L59 38L32 60Z" />
-  <path fill="#0b153f" fill-opacity=".32" d="M11 22H26V35L11 26ZM38 22H53V26L38 35Z" />
-  <path fill="#f7fbff" d="M10 12H54L53 22H38V46L32 51L26 46V22H11Z" />
+  <path fill="url(#blue)" d="M7 5H42.1L20.62 30.27L23 21H3Z" />
+  <path fill="url(#amber)" d="M46.3 5H63L59 21H42L33 55L13 60L18.81 37.34Z" />
 </svg>

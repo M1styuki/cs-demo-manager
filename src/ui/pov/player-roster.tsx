@@ -182,8 +182,8 @@ const PlayerRow = React.memo(function PlayerRow({
           <span>{l('adrShort')}</span>
           <b>{score ? Math.round(score.adr) : '—'}</b>
         </span>
-        <span data-callout="">{number}</span>
       </span>
+      <span data-callout="">{number}</span>
     </button>
   );
 });
