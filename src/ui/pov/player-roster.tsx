@@ -95,7 +95,6 @@ const PlayerRow = React.memo(function PlayerRow({
       style={{ '--health': health + '%', '--lost': lost + '%' } as React.CSSProperties}
       data-shooting={s.isAlive && shooting}
       data-hover={hovered}
-      data-low={s.isAlive && s.health <= 25}
       onPointerEnter={() => hover(id)}
       onPointerLeave={() => hover('')}
       onClick={() => choose(id)}

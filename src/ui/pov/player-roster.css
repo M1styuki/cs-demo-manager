@@ -1,4 +1,5 @@
 .replay [data-roster] {
+  --label-shadow: 0 1px 1.5px rgb(10 14 24 / 42%);
   grid-row: 1;
   grid-column: 1;
   display: flex;
@@ -147,13 +148,9 @@
    the only moving edge after a hit is the outer end of the white trail. */
 .replay [data-roster][data-team='ct'] {
   --health-color: #28397f;
-  --health-ink: #f7faff;
-  --low-ink: #ffb7b6;
 }
 .replay [data-roster][data-team='t'] {
-  --health-color: #fbac18;
-  --health-ink: #1c1914;
-  --low-ink: #631609;
+  --health-color: #aa5904;
 }
 [data-roster] [data-health-track] {
   position: absolute;
@@ -193,9 +190,6 @@
 @media (prefers-reduced-motion: reduce) {
   [data-roster] [data-hit='true'] [data-health-track]::before {
     content: none;
-  }
-  [data-roster] [data-hit='true'] [data-identity] {
-    --lost: 0%;
   }
 }
 .replay [data-roster] button[data-alive][data-hover='true']:not(:disabled) {
@@ -240,7 +234,7 @@
   clip-path: polygon(0 0, calc(100% - var(--notch-width)) 0, 100% 100%, 0 100%);
 }
 .replay [data-roster] [data-shooting='true'] [data-slot]:has([data-held='true']) {
-  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--team) 85%, white));
+  filter: drop-shadow(var(--label-shadow)) drop-shadow(0 0 3px color-mix(in srgb, var(--team) 85%, white));
 }
 [data-roster] [data-identity] {
   display: grid;
@@ -254,9 +248,9 @@
   min-width: 0;
   column-gap: var(--unit);
 }
-[data-roster] :is([data-health], [data-player-name], [data-callout]) {
+[data-roster] :is([data-health], [data-player-name], [data-callout], [data-slot='main']) {
   color: #fff;
-  text-shadow: 0 1px 1.5px rgb(10 14 24 / 42%);
+  text-shadow: var(--label-shadow);
 }
 [data-roster] :is([data-health], [data-dead]) {
   min-width: 3ch;
@@ -289,10 +283,6 @@
 }
 [data-roster] [data-dead] {
   display: flex;
-}
-[data-roster] [data-low='true'] [data-identity] {
-  --health-ink: var(--low-ink);
-  --rest-ink: #ffbfbe;
 }
 [data-roster] [data-alive='false'] [data-cash] {
   color: #a0a8bb;
@@ -359,15 +349,13 @@
   justify-self: end;
   height: calc(var(--unit) * 1.34);
   width: min(24cqw, 130px);
+  filter: drop-shadow(var(--label-shadow));
 }
-/* Only the silhouette changes contrast as HP and the white trail pass under it.
-   The lineup's content width (100cqw) is the full width of the meter on either side. */
 [data-roster] [data-slot='main'] [data-gear] {
-  --ink: var(--health-ink) 0 var(--health), #192231 0 calc(var(--health) + var(--lost)), var(--rest-ink, #f7faff) 0;
   width: 100%;
   height: 100%;
   mask-position: right center;
-  background: linear-gradient(to right, var(--ink)) right calc(-1 * var(--edge)) center / 100cqw 100% no-repeat;
+  background-color: currentColor;
 }
 [data-roster] :is([data-protection], [data-object]) {
   width: var(--gear);
@@ -413,7 +401,7 @@
   filter: brightness(0) invert(1);
 }
 @media (forced-colors: active) {
-  [data-roster] :is([data-health], [data-player-name], [data-callout]) {
+  [data-roster] :is([data-health], [data-player-name], [data-callout], [data-slot='main']) {
     color: ButtonText;
     text-shadow: none;
   }
