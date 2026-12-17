@@ -55,8 +55,7 @@
   --unit: clamp(9px, min(3.55cqw, var(--row) / 7.7), 22px);
   --edge: min(var(--unit), (var(--row) - 3 * var(--unit) - 8px) / 3);
   --band: round(nearest, 2 * var(--edge) + var(--unit), 1px);
-  --notch: min(clamp(12px, 4.6cqw, 28px), (var(--row) - var(--band)) * 0.45);
-  --notch-width: calc(var(--notch) * 0.55);
+  --callout-size: round(nearest, min(clamp(16px, 5.2cqw, 30px), (var(--row) - var(--band)) / 2), 1px);
   --name-size: clamp(11.5px, var(--unit) * 1.18, clamp(16px, 3.8cqw, 23px));
   --gear: calc(var(--unit) * 1.12);
   --metric-gap: max(4px, var(--unit) * 0.56);
@@ -111,8 +110,8 @@
   height: var(--row);
   gap: 0;
   padding: 0 var(--edge) var(--edge);
-  background: linear-gradient(to var(--inward, right), #ffffff06, transparent 65%), rgb(24 25 28 / 78%);
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--notch)), calc(100% - var(--notch-width)) 100%, 0 100%);
+  overflow: clip;
+  background: linear-gradient(to var(--inward, right), #ffffff05, transparent 65%), rgb(11 12 15 / 68%);
   color: #e8edf4;
   text-align: left;
   font-size: clamp(11.5px, var(--unit) * 1.1, clamp(14px, 3.4cqw, 20px));
@@ -128,7 +127,6 @@
   --inward: left;
   direction: rtl;
   text-align: right;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, var(--notch-width) 100%, 0 calc(100% - var(--notch)));
 }
 [data-roster] :is([data-health], [data-player-name], [data-stats] b, [data-cash], [data-adr]) {
   direction: ltr;
@@ -137,12 +135,12 @@
   transform: scaleX(-1);
 }
 .replay [data-roster] button[data-alive='false'] {
-  background-color: rgb(18 19 22 / 68%);
+  background-color: rgb(7 8 11 / 60%);
 }
 .replay [data-roster] button[data-alive][aria-pressed='true'] {
   background:
     linear-gradient(to var(--inward, right), color-mix(in srgb, var(--team) 9%, transparent), transparent 78%),
-    rgb(27 28 31 / 82%);
+    rgb(15 16 19 / 72%);
 }
 /* The whole nameplate is a meter. Its two edges meet at the current HP;
    the only moving edge after a hit is the outer end of the white trail. */
@@ -193,7 +191,7 @@
   }
 }
 .replay [data-roster] button[data-alive][data-hover='true']:not(:disabled) {
-  background-color: rgb(42 43 47 / 83%);
+  background-color: rgb(30 31 35 / 74%);
 }
 .replay [data-roster] button[data-hover='true'] :is([data-health-track], [data-callout]) {
   filter: brightness(1.07);
@@ -214,24 +212,17 @@
   grid-template-columns: var(--gear) var(--metric-span) max-content;
   gap: var(--metric-gap);
 }
-/* The row clips the outer edge of the parallelogram. Use the same rise and
-   run for the inner edge so the two slopes meet the same horizontal lines. */
 [data-roster] [data-callout] {
   position: absolute;
   inset-block-end: 0;
   inset-inline-end: 0;
-  height: var(--notch);
-  width: calc(var(--notch) * 2.6);
-  overflow: clip;
-  line-height: var(--notch);
-  text-align: center;
-  clip-path: polygon(var(--notch-width) 0, 100% 0, 100% 100%, 0 100%);
+  display: grid;
+  place-items: center;
+  width: var(--callout-size);
+  height: var(--callout-size);
   background-color: var(--health-color);
   font-weight: 600;
-  font-size: clamp(9px, var(--notch) * 0.7, 18px);
-}
-[data-roster='away'] [data-callout] {
-  clip-path: polygon(0 0, calc(100% - var(--notch-width)) 0, 100% 100%, 0 100%);
+  font-size: clamp(9px, var(--callout-size) * 0.62, 18px);
 }
 .replay [data-roster] [data-shooting='true'] [data-slot]:has([data-held='true']) {
   filter: drop-shadow(var(--label-shadow)) drop-shadow(0 0 3px color-mix(in srgb, var(--team) 85%, white));
