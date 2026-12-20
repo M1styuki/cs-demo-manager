@@ -1,7 +1,8 @@
 //! User-initiated, one-clip-at-a-time recording. The game-side program is
 //! an HLAE script, not a second application server or a web UI.
 use crate::{
-    library::{self, Demo, regular},
+    archive::Playable,
+    library::{self, regular},
     material,
     model::Timeline,
     projects::{self, Clip, Project, Settings, Status, Store},
@@ -640,7 +641,7 @@ fn queue(
 }
 pub fn record(
     store: &Store,
-    demo: &Demo,
+    playable: &Playable,
     tl: &Timeline,
     mut project: Project,
     paused: &AtomicBool,
@@ -648,6 +649,7 @@ pub fn record(
     send: impl Fn(Update),
 ) -> Result<usize> {
     ensure!(project.next().is_some(), "没有可开始的片段，请先处理中断项");
+    let demo = playable.disk();
     let expected = project.key.clone();
     let folders = store.load_settings()?.folders;
     queue(
@@ -657,7 +659,7 @@ pub fn record(
         paused,
         &send,
         || {
-            library::require_demo(&demo.path, &folders)?;
+            playable.verify(&folders)?;
             ensure!(
                 library::identity(&demo.path)? == demo.identity
                     && library::hash_file(&demo.path, || stop.load(Ordering::Acquire))? == expected,

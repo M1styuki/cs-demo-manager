@@ -3,11 +3,6 @@ on:
   push:
     branches: [main, 'take/**']
   workflow_dispatch:
-    inputs:
-      ui_check:
-        type: boolean
-        description: Include offline UI and synthetic media diagnostics
-        default: false
 permissions:
   contents: read
 concurrency:
@@ -50,12 +45,7 @@ jobs:
       - name: Test the isolated HLAE script
         run: node --test tests/hlae.test.mjs
       - name: Build native executable
-        env:
-          UI_CHECK: ${{ inputs.ui_check || false }}
-        run: |
-          $options = @('build', '--release', '--locked')
-          if ($env:UI_CHECK -eq 'true') { $options += @('--features', 'ui-check') }
-          cargo @options
+        run: cargo build --release --locked
       - name: Test
         run: cargo test --lib --release --locked
       - name: Package
@@ -77,7 +67,6 @@ jobs:
             "- Assets  $assets"
             "- TAKE.exe  $($exe.Length) bytes"
             "- SHA-256  $sum"
-            "- Diagnostics  ${{ inputs.ui_check || false }}"
           )
           $details | Write-Output
           $details | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8

@@ -1,6 +1,4 @@
 use super::*;
-#[cfg(feature = "ui-check")]
-pub(super) mod checks;
 mod controls;
 mod deck;
 mod effects;
@@ -10,7 +8,6 @@ mod radar;
 mod recording;
 mod roster;
 mod ruler;
-pub(super) mod startup;
 const SPEEDS: [f64; 6] = [0.25, 0.5, 1., 2., 4., 8.];
 #[derive(Clone)]
 pub(super) struct Draft {
@@ -36,7 +33,7 @@ struct Zoom {
 }
 pub(super) struct Session {
     capture: Option<recording::Capture>,
-    pub demo: Demo,
+    pub demo: Arc<Playable>,
     pub data: Opened,
     pub project: Project,
     cut: Draft,
@@ -68,7 +65,7 @@ pub(super) struct Session {
     padding: [String; 2],
 }
 impl Session {
-    pub fn new(demo: Demo, data: Opened, p: Project, draft: Option<Draft>) -> Self {
+    pub fn new(demo: Arc<Playable>, data: Opened, p: Project, draft: Option<Draft>) -> Self {
         let tick = data.timeline.first_tick();
         let view = Span::full(&data.timeline);
         let cut = draft

@@ -2,14 +2,25 @@ use super::*;
 const SORT: [&str; 4] = ["最新优先", "最早优先", "时长优先", "文件名"];
 impl Take {
     pub(super) fn refresh(&mut self) {
+        self.scan_folders(true)
+    }
+    pub(super) fn scan_folders(&mut self, reuse: bool) {
         if self.catalog.scanning {
             return;
         }
         self.catalog.scanning = true;
         let tx = self.tx.clone();
         let folders = self.settings.folders.clone();
+        let root = self.store.root.clone();
+        let previous = self
+            .catalog
+            .demos
+            .iter()
+            .filter(|d| reuse && d.member.is_some())
+            .cloned()
+            .collect();
         std::thread::spawn(move || {
-            let (v, err) = library::scan(&folders);
+            let (v, err) = library::scan(&folders, &root, previous);
             let _ = tx.send(Msg::Scan(v, err));
         });
     }
@@ -26,13 +37,24 @@ impl Take {
         let stop = self.stop.clone();
         std::thread::spawn(move || {
             let make = || -> Result<_> {
-                library::require_demo(&d.path, &store.load_settings()?.folders)?;
-                let a = analyzer::open(&store.root, &d, &stop, |l| {
+                let folders = store.load_settings()?.folders;
+                let progress = |l: &str| {
                     let _ = tx.send(Msg::Loading(l.to_string()));
-                })?;
+                };
+                let d = Arc::new(Playable::prepare(
+                    d,
+                    &store.root,
+                    &folders,
+                    &stop,
+                    progress,
+                )?);
+                let a = analyzer::open(&store.root, d.disk(), &stop, progress)?;
+                d.verify(&folders)?;
                 let first = a.timeline.players.first().context("缺少玩家信息")?;
                 let project = store.load(&a.key, &first.id)?;
                 anyhow::ensure!(!a.timeline.rounds.is_empty(), "缺少回合信息");
+                // A missing thumbnail hint must not block playback.
+                let _ = take::archive::remember(&d.entry, &a);
                 Ok((d, a, project))
             };
             let _ = tx.send(Msg::Loaded(make()));
@@ -82,7 +104,7 @@ impl Take {
                 let tx = self.tx.clone();
                 std::thread::spawn(move || {
                     let choice = rfd::FileDialog::new()
-                        .set_title("选择存放 .dem 文件的目录")
+                        .set_title("选择存放 Demo 或压缩包的文件夹")
                         .pick_folder();
                     let _ = tx.send(Msg::Folder(choice));
                 });
@@ -160,7 +182,7 @@ impl Take {
         } else {
             b.txt(
                 rect(x - 255., mid + 56., 510., 26.),
-                "选择存放 .dem 文件的目录，自动扫描其中的 CS2 录像。",
+                "自动扫描文件夹中的 DEM 录像和 ZIP、7Z、RAR 压缩包。",
                 14.,
                 400.,
                 DIM,
@@ -222,6 +244,9 @@ impl Take {
         );
         let mut maps = BTreeMap::new();
         for d in &c.demos {
+            if d.member.is_some() && !d.map.is_empty() {
+                *maps.entry(String::new()).or_insert(0usize) += 1;
+            }
             *maps.entry(d.map.clone()).or_insert(0usize) += 1
         }
         let mut maps: Vec<_> = maps.into_iter().collect();
@@ -332,7 +357,7 @@ impl Take {
                         c.map.as_ref() == Some(m),
                         library::title(m),
                         "map",
-                        Some(m),
+                        if m.is_empty() { None } else { Some(m) },
                         Some(*n),
                         m.clone(),
                     );
@@ -546,6 +571,20 @@ impl Take {
             DIM,
             -1,
         );
+        if !c.warnings.is_empty() && sr.x - x - tw > 75. {
+            let warning = rect(x + tw + 38., 0., 22., head);
+            b.icon(warning, "circle-alert", 15., 0xeab26e);
+            b.zone(
+                warning,
+                Act::Swallow,
+                c.warnings
+                    .iter()
+                    .take(4)
+                    .cloned()
+                    .collect::<Vec<_>>()
+                    .join(" · "),
+            );
+        }
         let area = rect(x, head + 10., width, h - head - 10.);
         let few = visible.len() <= 2;
         let list = self.settings.list_view;
@@ -613,7 +652,7 @@ impl Take {
             let text = if !c.query.is_empty() {
                 "未找到匹配的录像"
             } else if !c.warnings.is_empty() {
-                "无法访问扫描目录"
+                "有目录或压缩包无法读取"
             } else if folder.is_some() {
                 "此目录没有录像"
             } else {
@@ -644,10 +683,19 @@ impl Take {
         };
         let z = 0.013 * (1. - (1. - t).powi(3));
         b.thumbnail(r, path, 1. + z * 2.);
-        let time = if d.seconds > 0. {
-            stamp(d.seconds)
-        } else {
-            "时长未知".into()
+        let time = match &d.member {
+            Some(m) => {
+                let kind = take::archive::kind(&d.path).unwrap_or_default();
+                if m.encrypted {
+                    format!("{kind} · 已加密")
+                } else if d.seconds > 0. {
+                    format!("{kind} · {}", stamp(d.seconds))
+                } else {
+                    format!("{kind} · {:.0} MB", m.size as f64 / 1048576.)
+                }
+            }
+            None if d.seconds > 0. => stamp(d.seconds),
+            _ => "时长未知".into(),
         };
         b.shadow(
             r.local(inset, inset - 4., 124., 20.),
@@ -673,7 +721,7 @@ impl Take {
         );
         b.txt(
             r.local(inset, r.h - inset - 20., r.w - 2. * inset - 26., 20.),
-            d.file.clone(),
+            d.label(),
             (r.w * 0.029).clamp(12., 13.5),
             450.,
             0xcbd1dd,
@@ -685,7 +733,7 @@ impl Take {
             (r.w * 0.04).clamp(17., 22.),
             if hover { MINT } else { 0xf5fbff },
         );
-        b.zone(r, Act::Open(i), d.path.display().to_string());
+        b.zone(r, Act::Open(i), d.location());
         b.btn(
             r.local(r.w - inset - 25., inset - 10., 32., 30.),
             if scanning { Act::None } else { Act::Manage(i) },
@@ -719,7 +767,7 @@ impl Take {
             );
             b.txt(
                 r.local(12. + thumb + gap, 0., file, r.h),
-                d.file.clone(),
+                d.label(),
                 14.,
                 610.,
                 INK,
@@ -747,7 +795,7 @@ impl Take {
                 },
                 INK,
             );
-            b.zone(r, Act::Open(idx), d.path.display().to_string());
+            b.zone(r, Act::Open(idx), d.location());
             b.btn(
                 r.local(r.w - 39., (r.h - 30.) / 2., 30., 30.),
                 if scanning {
@@ -791,11 +839,16 @@ impl Take {
                 }
             }
             Menu::Demo(i) => {
+                let Some(d) = self.catalog.demos.get(i) else {
+                    return;
+                };
+                let archived = d.member.is_some();
+                let height = if archived { 47. } else { 84. };
                 let r = rect(
                     (p.at.right() - 191.).clamp(9., b.w - 200.),
-                    p.at.bottom().min(b.h - 95.),
+                    p.at.bottom().min(b.h - height - 11.),
                     191.,
-                    84.,
+                    height,
                 );
                 b.pop(r);
                 b.zone(r, Act::Swallow, "");
@@ -807,6 +860,9 @@ impl Take {
                     false,
                     INK,
                 );
+                if archived {
+                    return;
+                }
                 b.option(
                     r.local(4., 42., 183., 37.),
                     Act::Wipe(DeleteMode::Erase, i),
@@ -872,10 +928,14 @@ impl Take {
         }
         b.body(
             r.local(24., 144., 470., 23.),
-            format!(
-                "将删除的同名附属文件    {}    (.dem.info / .dem.vdm)",
-                t.sidecars()
-            ),
+            if t.archive_member() {
+                "此操作只清理该录像的本地记录。".to_string()
+            } else {
+                format!(
+                    "将删除的同名附属文件    {}    (.dem.info / .dem.vdm)",
+                    t.sidecars()
+                )
+            },
             INK,
         );
         b.body(
@@ -883,7 +943,7 @@ impl Take {
             if erase {
                 "将一并删除 Demo 原文件，不进回收站，无法撤销。"
             } else {
-                "保留 .dem 原文件，下次打开时重新解析。"
+                "保留录像原件和压缩包，下次打开时重新解析。"
             },
             if erase { RED } else { MINT },
         );

@@ -222,14 +222,21 @@ impl Layout {
         );
         let len = b.measure(&details, 12., 460.) + 3.;
         let cache = if r.data.cached { 20. } else { 0. };
-        let file_w = b.measure(&r.demo.file, 12., 520.) + 3.;
+        let file_w = b.measure(&r.demo.entry.file, 12., 520.) + 3.;
         let show = self.middle.w >= 620. && available >= len + cache + 40.;
         let fw = if show {
             (available - len - 7. - cache).min(file_w)
         } else {
             (available - cache).min(file_w)
         };
-        b.txt(rect(x, 0., fw, h), r.demo.file.clone(), 12., 520., DIM, -1);
+        b.txt(
+            rect(x, 0., fw, h),
+            r.demo.entry.file.clone(),
+            12.,
+            520.,
+            DIM,
+            -1,
+        );
         if show {
             b.txt(
                 rect(x + fw + 7., 0., len, h),
@@ -243,7 +250,7 @@ impl Layout {
         b.zone(
             rect(x, 0., available, h),
             Act::Move,
-            format!("{} · {details}", r.demo.path.display()),
+            format!("{} · {details}", r.demo.entry.location()),
         );
         if r.data.cached && available > 35. {
             let cached = rect(x + fw + 5. + if show { len + 7. } else { 0. }, 0., 15., h);

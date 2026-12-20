@@ -192,7 +192,7 @@ pub fn read<T: DeserializeOwned>(p: &Path) -> Result<T> {
         raw.strip_prefix(&[239, 187, 191]).unwrap_or(&raw),
     )?)
 }
-fn write<T: Serialize>(path: &Path, value: &T) -> Result<()> {
+pub(crate) fn write<T: Serialize>(path: &Path, value: &T) -> Result<()> {
     let parent = path.parent().context("缺少保存路径")?;
     library::regular(parent, true)?;
     if path.try_exists()? {
@@ -268,7 +268,18 @@ fn migration(legacy: &Path, target: &Path) -> Result<()> {
     };
     write(&base.join("settings.json"), &settings)?;
     let mut originals = BTreeMap::new();
-    let from = legacy.join("pov");
+    let format = legacy.join("format.json");
+    let from = if format.try_exists()? {
+        ensure!(
+            read::<u32>(&format)? == 1 && config.try_exists()?,
+            "旧数据版本不受支持或设置缺失"
+        );
+        let projects = legacy.join("projects");
+        library::regular(&projects, true)?;
+        projects
+    } else {
+        legacy.join("pov")
+    };
     for path in project_files(&from)? {
         let original = load_project(&path).context("旧选段记录损坏，原数据已保留")?;
         let copy = dest.join(format!("{}.json", original.key));
@@ -303,6 +314,57 @@ pub struct Store {
     _lock: File,
 }
 impl Store {
+    /// The executable owns its data location, regardless of the working directory
+    /// supplied by a shortcut. Previous installations are read only on first use.
+    pub fn portable() -> Result<Self> {
+        let exe = std::env::current_exe()?;
+        let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+        let profile = std::env::var_os("USERPROFILE").map(PathBuf::from);
+        Self::beside(&exe, local.as_deref(), profile.as_deref())
+    }
+    fn beside(exe: &Path, local: Option<&Path>, profile: Option<&Path>) -> Result<Self> {
+        let home = exe.parent().context("无法定位 TAKE.exe")?.join("data");
+        let root = home.join("library");
+        let open = || -> Result<Self> {
+            if home.try_exists()? {
+                library::regular(&home, true)?;
+                if root.try_exists()? {
+                    library::regular(&root, true)?;
+                    ensure!(root.join("format.json").try_exists()?, "此目录已有其他数据");
+                    return Self::existing(&home);
+                }
+                for item in fs::read_dir(&home)? {
+                    let name = item?.file_name();
+                    ensure!(
+                        name == "app.lock" || name.to_string_lossy().starts_with("import-"),
+                        "此目录已有其他数据"
+                    );
+                }
+            }
+            if let Some(local) = local.filter(|p| p.is_absolute()) {
+                let older = local.join("TAKE/library");
+                if older.try_exists()? {
+                    library::regular(&local.join("TAKE"), true)?;
+                    library::regular(&older, true)?;
+                    ensure!(
+                        older.join("format.json").try_exists()?,
+                        "旧版数据格式不完整"
+                    );
+                    return Self::open(&home, &older);
+                }
+            }
+            let legacy = profile
+                .filter(|p| p.is_absolute())
+                .map(|p| p.join(".csdm-pov"));
+            Self::open(&home, legacy.as_deref().unwrap_or(&root))
+        };
+        open().with_context(|| {
+            format!(
+                "无法打开数据目录 {}，请确认程序所在目录可写",
+                home.display()
+            )
+        })
+    }
     pub fn open(home: &Path, legacy: &Path) -> Result<Self> {
         Self::acquire(home, Some(legacy))
     }
@@ -340,6 +402,7 @@ impl Store {
             create_dir(&root.join(name))?;
         }
         analyzer::cleanup_jobs(&root.join("jobs"))?;
+        crate::archive::cleanup_jobs(&root.join("jobs"))?;
         Ok(Self {
             root,
             _lock: handle,
@@ -498,8 +561,14 @@ impl Pinned {
 struct Target {
     demo: FileSeal,
     companions: Vec<FileSeal>,
+    // (display path, hash of the uncompressed Demo). The FileSeal still
+    // authenticates the whole archive when a clear operation is confirmed.
+    member: Option<(String, String)>,
 }
 impl Target {
+    fn key(&self) -> &str {
+        self.member.as_ref().map_or(&self.demo.hash, |(_, key)| key)
+    }
     fn companions(path: &Path) -> Result<Vec<FileSeal>> {
         let mut companions = vec![];
         for suffix in ["info", "vdm"] {
@@ -517,6 +586,7 @@ impl Target {
         Ok(Self {
             demo: FileSeal::read(path)?,
             companions: Self::companions(path)?,
+            member: None,
         })
     }
 }
@@ -524,32 +594,42 @@ pub struct Review {
     pub mode: DeleteMode,
     started: Instant,
     targets: Vec<Target>,
+    count: usize,
     derived: Vec<FileSeal>,
     folders: Vec<Folder>,
 }
 impl Review {
     pub fn count(&self) -> usize {
-        self.targets.len()
+        self.count
+    }
+    pub fn archive_member(&self) -> bool {
+        self.targets.first().is_some_and(|t| t.member.is_some())
     }
     pub fn sidecars(&self) -> usize {
         self.targets.iter().map(|d| d.companions.len()).sum()
     }
     pub fn label(&self) -> String {
         self.targets.first().map_or(String::new(), |t| {
-            t.demo.path.to_string_lossy().into_owned()
+            t.member.as_ref().map_or_else(
+                || t.demo.path.to_string_lossy().into_owned(),
+                |(name, _)| name.clone(),
+            )
         })
     }
     pub fn affects(&self, key: &str) -> bool {
-        self.mode == DeleteMode::All || self.targets.iter().any(|t| t.demo.hash == key)
+        self.mode == DeleteMode::All || self.targets.iter().any(|t| t.key() == key)
     }
     fn files(root: &Path, targets: &[Target], all: bool) -> Result<Vec<FileSeal>> {
         let mut files = vec![];
         for (dir, extension) in [("projects", "json"), ("cache", "sqlite")] {
+            // Archive previews share the exact same content key as their replay.
             let folder = root.join(dir);
             library::regular(&folder, true)?;
             for entry in fs::read_dir(&folder)? {
                 let p = entry?.path();
-                if p.extension().is_none_or(|e| e != extension) {
+                if p.extension()
+                    .is_none_or(|e| e != extension && !(dir == "cache" && e == "preview"))
+                {
                     continue;
                 }
                 let Some(id) = p
@@ -559,7 +639,7 @@ impl Review {
                 else {
                     continue;
                 };
-                if !all && !targets.iter().any(|t| t.demo.hash == id) {
+                if !all && !targets.iter().any(|t| t.key() == id) {
                     continue;
                 }
                 let seal = FileSeal::read(&p)?;
@@ -586,6 +666,22 @@ impl Review {
         let mut targets = vec![];
         let mut seen = BTreeSet::new();
         for demo in demos {
+            if demo.member.is_some() {
+                ensure!(mode != DeleteMode::Erase, "不会删除压缩包或修改包内文件");
+                if mode == DeleteMode::All {
+                    continue;
+                }
+                demo.require_source(&folders)?;
+                let file = FileSeal::read(&demo.path)?;
+                ensure!(demo.identity == file.identity, "压缩包已变更");
+                let key = crate::archive::content_key(demo)?;
+                targets.push(Target {
+                    demo: file,
+                    companions: Vec::new(),
+                    member: Some((demo.location(), key)),
+                });
+                continue;
+            }
             if !seen.insert(library::normal(&demo.path)) {
                 continue;
             }
@@ -599,6 +695,7 @@ impl Review {
         let derived = Self::files(&store.root, &targets, mode == DeleteMode::All)?;
         Ok(Self {
             mode,
+            count: demos.len(),
             targets,
             derived,
             folders,
@@ -618,7 +715,15 @@ impl Review {
         let mut sources = vec![];
         let mut companions = vec![];
         for t in &self.targets {
-            library::require_demo(&t.demo.path, &folders)?;
+            if t.member.is_some() {
+                ensure!(
+                    !erase && crate::archive::kind(&t.demo.path).is_some(),
+                    "压缩包只可读取"
+                );
+                library::require_in_folders(&t.demo.path, &folders)?;
+            } else {
+                library::require_demo(&t.demo.path, &folders)?;
+            }
             sources.push(t.demo.pin(erase)?);
             for file in &t.companions {
                 companions.push(file.pin(true)?)
@@ -634,7 +739,7 @@ impl Review {
         );
         for t in &self.targets {
             ensure!(
-                Target::companions(&t.demo.path)? == t.companions,
+                t.member.is_some() || Target::companions(&t.demo.path)? == t.companions,
                 "附属文件已变化，请重新确认"
             );
         }
@@ -653,6 +758,30 @@ impl Review {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn portable_location_survives_move_and_never_overwrites_other_data() -> Result<()> {
+        let (tmp, old, new, _, original) = fixture();
+        let local = tmp.path().join("local");
+        let legacy = local.join("TAKE");
+        let previous = Store::open(&legacy, &old)?;
+        let settings = previous.load_settings()?;
+        drop(previous);
+        let exe = new.join("TAKE.exe");
+        let portable = Store::beside(&exe, Some(&local), None)?;
+        assert_eq!(portable.root, new.join("data/library"));
+        assert_eq!(portable.load_settings()?, settings);
+        assert_eq!(portable.load(&original.key, &original.player)?, original);
+        drop(portable);
+        let moved = tmp.path().join("移动 位置");
+        fs::rename(&new, &moved)?;
+        let again = Store::beside(&moved.join("TAKE.exe"), None, None)?;
+        assert_eq!(again.load(&original.key, &original.player)?, original);
+        fs::create_dir_all(new.join("data"))?;
+        fs::write(new.join("data/user.txt"), b"keep")?;
+        assert!(Store::beside(&exe, None, None).is_err());
+        assert!(!new.join("data/app.lock").exists());
+        Ok(())
+    }
     fn fixture() -> (tempfile::TempDir, PathBuf, PathBuf, Demo, Project) {
         let tmp = tempfile::tempdir().unwrap();
         let old = tmp.path().join("legacy");

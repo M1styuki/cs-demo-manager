@@ -7,7 +7,7 @@ use sha2::{Digest, Sha256};
 use std::os::windows::{fs::MetadataExt, io::AsRawHandle};
 use std::{
     cmp::Ordering,
-    collections::HashSet,
+    collections::{HashMap, HashSet},
     fs::{self, File},
     io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
@@ -52,6 +52,10 @@ pub fn require_demo(path: &Path, folders: &[Folder]) -> Result<()> {
                 .is_some_and(|e| e.eq_ignore_ascii_case("dem")),
         "只支持 .dem 文件"
     );
+    require_in_folders(path, folders)
+}
+pub(crate) fn require_in_folders(path: &Path, folders: &[Folder]) -> Result<()> {
+    ensure!(path.is_absolute(), "录像路径无效");
     let meta = regular(path, false)?;
     ensure!(meta.len() > 0, "文件为空");
     let real = path.canonicalize()?;
@@ -151,8 +155,48 @@ pub struct Demo {
     pub date: i64,
     pub source: Option<&'static str>,
     pub identity: String,
+    pub member: Option<crate::archive::Member>,
 }
+impl Demo {
+    pub fn require_source(&self, folders: &[Folder]) -> Result<()> {
+        if self.member.is_some() {
+            ensure!(crate::archive::kind(&self.path).is_some(), "压缩包格式无效");
+            require_in_folders(&self.path, folders)?;
+        } else {
+            require_demo(&self.path, folders)?;
+        }
+        ensure!(
+            identity(&self.path)? == self.identity,
+            "录像已变更，请刷新列表"
+        );
+        Ok(())
+    }
+    pub fn matches(&self, other: &Self) -> bool {
+        self.path == other.path && self.identity == other.identity && self.member == other.member
+    }
+    pub fn location(&self) -> String {
+        match &self.member {
+            Some(item) => format!("{}  ›  {}", self.path.display(), item.name),
+            None => self.path.display().to_string(),
+        }
+    }
+    pub fn label(&self) -> String {
+        if self.member.is_some() {
+            format!(
+                "{}  ·  {}",
+                self.file,
+                self.path.file_name().unwrap_or_default().to_string_lossy()
+            )
+        } else {
+            self.file.clone()
+        }
+    }
+}
+
 pub fn title(map: &str) -> String {
+    if map.is_empty() {
+        return "压缩录像".into();
+    }
     let Some(name) = ["de_", "cs_", "ar_"]
         .iter()
         .find_map(|pre| map.strip_prefix(pre))
@@ -265,6 +309,9 @@ fn source(server: &str, file: &str) -> Option<&'static str> {
     None
 }
 pub fn inspect(path: PathBuf) -> Result<Demo> {
+    inspect_as(path, "")
+}
+pub(crate) fn inspect_as(path: PathBuf, source_name: &str) -> Result<Demo> {
     let meta = regular(&path, false)?;
     let mut file = File::open(&path)?;
     let mut h = [0u8; 4096];
@@ -316,8 +363,16 @@ pub fn inspect(path: PathBuf) -> Result<Demo> {
         .to_string_lossy()
         .into_owned();
     Ok(Demo {
+        member: None,
         identity: identity(&path)?,
-        source: source(&server, &name),
+        source: source(
+            &server,
+            if source_name.is_empty() {
+                &name
+            } else {
+                source_name
+            },
+        ),
         path,
         file: name,
         map,
@@ -326,13 +381,26 @@ pub fn inspect(path: PathBuf) -> Result<Demo> {
         date: date.timestamp(),
     })
 }
-pub fn scan(folders: &[Folder]) -> (Vec<Demo>, Vec<String>) {
+pub fn scan(folders: &[Folder], root: &Path, previous: Vec<Demo>) -> (Vec<Demo>, Vec<String>) {
+    let mut known: HashMap<PathBuf, Vec<Demo>> = HashMap::new();
+    for demo in previous {
+        if demo.member.is_some() {
+            known.entry(demo.path.clone()).or_default().push(demo);
+        }
+    }
     let mut out = Vec::new();
+    let mut new_members = false;
+    let managed = normal(root);
+    let beneath = format!("{managed}\\");
     let mut seen = HashSet::new();
     let mut errs = Vec::new();
     for folder in folders {
         let mut stack = vec![folder.path.clone()];
         while let Some(dir) = stack.pop() {
+            let here = normal(&dir);
+            if here == managed || here.starts_with(&beneath) {
+                continue;
+            }
             if regular(&dir, true).is_err() {
                 errs.push(dir.display().to_string());
                 continue;
@@ -346,16 +414,39 @@ pub fn scan(folders: &[Folder]) -> (Vec<Demo>, Vec<String>) {
                 let Ok(ty) = entry.file_type() else { continue };
                 if ty.is_dir() && folder.include_sub_folders {
                     stack.push(p)
-                } else if ty.is_file()
-                    && p.extension().is_some_and(|v| v.eq_ignore_ascii_case("dem"))
-                    && seen.insert(normal(&p))
-                {
-                    if let Ok(d) = inspect(p) {
-                        out.push(d)
+                } else if ty.is_file() {
+                    if p.extension().is_some_and(|v| v.eq_ignore_ascii_case("dem")) {
+                        if seen.insert(normal(&p))
+                            && let Ok(d) = inspect(p)
+                        {
+                            out.push(d)
+                        }
+                    } else if crate::archive::kind(&p).is_some() && seen.insert(normal(&p)) {
+                        if let Some(mut rows) = known.remove(&p)
+                            && rows
+                                .first()
+                                .is_some_and(|d| identity(&p).is_ok_and(|id| id == d.identity))
+                        {
+                            out.append(&mut rows);
+                            continue;
+                        }
+                        match crate::archive::list(&p) {
+                            Ok(mut rows) => {
+                                new_members |= !rows.is_empty();
+                                out.append(&mut rows)
+                            }
+                            Err(e) => errs.push(format!(
+                                "{} · {e}",
+                                p.file_name().unwrap_or_default().to_string_lossy()
+                            )),
+                        }
                     }
                 }
             }
         }
+    }
+    if new_members {
+        crate::archive::restore_previews(root, &mut out)
     }
     (out, errs)
 }
@@ -385,14 +476,19 @@ pub fn filtered(
         .iter()
         .enumerate()
         .filter(|(_, d)| {
-            if map.is_some_and(|m| m != d.map)
-                || prefix
-                    .as_ref()
-                    .is_some_and(|p| !normal(&d.path).starts_with(p))
+            if map.is_some_and(|m| {
+                if m.is_empty() {
+                    d.member.is_none()
+                } else {
+                    m != d.map
+                }
+            }) || prefix
+                .as_ref()
+                .is_some_and(|p| !normal(&d.path).starts_with(p))
             {
                 return false;
             }
-            let text = format!("{} {} {}", d.file, d.map, title(&d.map)).to_lowercase();
+            let text = format!("{} {} {}", d.label(), d.map, title(&d.map)).to_lowercase();
             words
                 .iter()
                 .all(|word| text.contains(word) || d.stamp.contains(&word.replace(['.', '/'], "-")))
@@ -449,9 +545,18 @@ mod tests {
             path: base.clone(),
             include_sub_folders: false,
         }];
-        assert_eq!(scan(&settings).1.len(), 1);
+        assert_eq!(
+            scan(&settings, &tmp.path().join("managed"), Vec::new())
+                .1
+                .len(),
+            1
+        );
         fs::create_dir_all(&nested)?;
-        assert!(scan(&settings).0.is_empty());
+        assert!(
+            scan(&settings, &tmp.path().join("managed"), Vec::new())
+                .0
+                .is_empty()
+        );
         // Synthetic CS2 file header with just the map field.
         let bytes = b"PBDEMS2\0\0\0\0\0\0\0\0\0\x01\x00\x0a\x2a\x08de_dust2";
         let a = base.join("选手 1.dem");
@@ -460,7 +565,7 @@ mod tests {
         fs::write(&b, bytes)?;
         fs::write(base.join("缺头.dem"), b"PBDEMS2")?;
         fs::write(base.join("ignore.dem.tmp"), bytes)?;
-        let (flat, warnings) = scan(&settings);
+        let (flat, warnings) = scan(&settings, &tmp.path().join("managed"), Vec::new());
         assert!(warnings.is_empty());
         assert_eq!(flat.len(), 1);
         assert_eq!(flat[0].map, "de_dust2");
@@ -472,7 +577,7 @@ mod tests {
             path: nested.clone(),
             include_sub_folders: false,
         });
-        let (both, warnings) = scan(&settings);
+        let (both, warnings) = scan(&settings, &tmp.path().join("managed"), Vec::new());
         assert!(warnings.is_empty());
         assert_eq!(both.len(), 2);
         assert_eq!(

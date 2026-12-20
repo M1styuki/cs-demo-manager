@@ -10,7 +10,7 @@ impl Take {
         self.replay.as_ref().is_some_and(|r| r.capture.is_some())
     }
     pub(in crate::view) fn recheck(&mut self) {
-        if self.offline || self.stage.is_some() || self.active() {
+        if self.stage.is_some() || self.active() {
             return;
         }
         self.stage = Some("正在检查上次录制…".into());
@@ -64,7 +64,7 @@ impl Take {
         }
     }
     pub(super) fn begin_record(&mut self) {
-        if self.offline || self.active() || self.stage.is_some() {
+        if self.active() || self.stage.is_some() {
             return;
         }
         let Some(r) = &mut self.replay else { return };

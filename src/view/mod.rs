@@ -5,9 +5,6 @@ mod frost;
 mod home;
 mod replay;
 mod texture;
-pub use replay::startup::check as check_open;
-#[cfg(feature = "ui-check")]
-pub mod snapshot;
 
 use anyhow::{Context as _, Result};
 use draw::*;
@@ -26,6 +23,7 @@ use std::{
 };
 use take::{
     analyzer::{self, Opened},
+    archive::Playable,
     library::{self, Demo, Folder},
     model::*,
     projects::{DeleteMode, Project, Review, Settings, Status, Store},
@@ -144,7 +142,7 @@ enum Msg {
     Scan(Vec<Demo>, Vec<String>),
     Folder(Option<PathBuf>),
     Loading(String),
-    Loaded(Result<(Demo, Opened, Project)>),
+    Loaded(Result<(Arc<Playable>, Opened, Project)>),
     Safety(Result<Review>),
     Cleaned(Result<DeleteMode>, bool),
     Round(String, u32, Result<RoundData>),
@@ -193,7 +191,6 @@ pub struct Take {
     pressed: Option<Act>,
     hits: Vec<Hit>,
     tab: Option<usize>,
-    offline: bool,
     closing: bool,
     mica: bool,
     launch: Instant,
@@ -211,7 +208,6 @@ impl Take {
         window: &mut Window,
         cx: &mut Context<Self>,
         mica: bool,
-        offline: bool,
     ) -> Self {
         let root = cx.focus_handle();
         window.focus(&root, cx);
@@ -288,7 +284,7 @@ impl Take {
             pressed: None,
             hits: vec![],
             tab: None,
-            offline,
+
             closing: false,
             mica,
             launch: Instant::now(),
@@ -311,11 +307,9 @@ impl Take {
         window.on_window_should_close(cx, move |_, cx| {
             weak.update(cx, |v, cx| v.may_close(cx)).unwrap_or(true)
         });
-        if !offline {
-            s.recheck();
-            s.refresh();
-            Self::drive(window, cx);
-        }
+        s.recheck();
+        s.refresh();
+        Self::drive(window, cx);
         s
     }
     fn drive(window: &mut Window, cx: &mut Context<Self>) {
@@ -477,8 +471,9 @@ impl Take {
                                     .catalog
                                     .demos
                                     .iter_mut()
-                                    .find(|row| row.identity == demo.identity)
+                                    .find(|row| row.matches(&demo.entry))
                                 {
+                                    d.map = opened.timeline.map.clone();
                                     d.seconds = opened.timeline.ticks as f64 / opened.timeline.rate
                                 }
                                 self.replay =
@@ -516,7 +511,7 @@ impl Take {
                         Ok(_) => self.tip("缓存已清空，下次打开将重新解析。"),
                         Err(e) => self.warn(format!("清理未完成 · {e:#}")),
                     }
-                    self.refresh()
+                    self.scan_folders(false)
                 }
             }
         }
