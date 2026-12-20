@@ -41,6 +41,14 @@ impl AssetSource for Art {
 pub fn has(path: &str) -> bool {
     ASSETS.iter().any(|(s, _)| *s == path)
 }
+/// Dimensions in the IHDR of a bundled PNG, without decoding its pixels.
+pub fn thumbnail_size(path: &str) -> Option<(f32, f32)> {
+    let bytes = Art.load(path).ok()??;
+    let w = u32::from_be_bytes(bytes.get(16..20)?.try_into().ok()?);
+    let h = u32::from_be_bytes(bytes.get(20..24)?.try_into().ok()?);
+    (w > 0 && h > 0).then_some((w as f32, h as f32))
+}
+
 pub fn thumbnail(map: &str) -> String {
     let name = format!("thumbnails/{map}.png");
     if has(&name) {

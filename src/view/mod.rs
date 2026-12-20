@@ -3,6 +3,7 @@ mod draw;
 mod emoji;
 mod frost;
 mod home;
+mod motion;
 mod replay;
 mod texture;
 
@@ -155,6 +156,7 @@ struct Notice {
 #[derive(Default)]
 struct Catalog {
     demos: Vec<Demo>,
+    covers: Vec<(Demo, motion::Zoom)>,
     map: Option<String>,
     folder: Option<usize>,
     query: String,
@@ -898,6 +900,9 @@ impl Take {
             b.hot = None
         }
         let modal = self.modal();
+        if self.replay.is_some() || self.opening.is_some() || self.settings.list_view {
+            self.catalog.covers.clear();
+        }
         if !self.blur_scene(&mut b, window) {
             if self.replay.is_some() {
                 self.workspace(&mut b, window, cx)
@@ -1003,7 +1008,7 @@ impl Render for Take {
         self.hits = b.hits;
         if self.catalog.scanning
             || self.opening.is_some()
-            || matches!(b.hot, Some(Act::Open(_))) && b.mouse_age < 0.34
+            || (!self.modal() && self.catalog.covers.iter().any(|(_, zoom)| zoom.moving()))
         {
             window.request_animation_frame()
         }
@@ -1028,6 +1033,13 @@ impl Render for Take {
             .on_mouse_down(MouseButton::Middle, cx.listener(Self::mouse_down))
             .on_mouse_down(MouseButton::Right, cx.listener(Self::mouse_down))
             .on_mouse_move(cx.listener(Self::pointer_move))
+            .on_mouse_exit(cx.listener(|s, _, _, cx| {
+                if s.gesture.is_none() {
+                    s.mouse = (-1., -1.);
+                    s.hover = None;
+                    cx.notify();
+                }
+            }))
             .on_mouse_up(MouseButton::Left, cx.listener(Self::mouse_up))
             .on_mouse_up(MouseButton::Middle, cx.listener(Self::mouse_up))
             .on_scroll(cx.listener(Self::scroll))

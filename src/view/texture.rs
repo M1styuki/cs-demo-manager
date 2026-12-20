@@ -1,6 +1,6 @@
-//! Derived textures are prepared once per asset off the UI thread. A single
-//! rounded GPU quad clips the thumbnail, shading and hover zoom together.
-use super::{art::Art, draw::*};
+//! Decode once off the UI thread. Hover samples reuse the same texture and
+//! rounded destination bounds, with independent offsets in source texels.
+use super::{art, art::Art, draw::*, motion};
 use ::image::{Frame, GrayImage, Luma, RgbaImage, imageops};
 use gpui_kit::*;
 use std::sync::Arc;
@@ -139,22 +139,21 @@ fn radar(src: RgbaImage) -> RgbaImage {
     })
 }
 impl Board {
-    fn surface(&mut self, r: Box2, key: Style, zoom: f32, radius: f32, cover: bool, opacity: f32) {
+    fn surface(&mut self, r: Box2, key: Style, radius: f32, crop: motion::Crop) {
+        let opacity = crop.opacity;
         let tile = canvas(
             move |_, w, cx| w.use_asset::<Surface>(&key, cx).flatten(),
             move |bounds, image, win, _| {
                 let Some(image) = image else { return };
                 let mut region = bounds;
-                if cover {
+                if crop.x > 0. || crop.y > 0. {
                     let dim = image.size(0);
-                    let width = f32::from(bounds.size.width);
-                    let height = f32::from(bounds.size.height);
-                    let aspect = dim.width.0 as f32 / dim.height.0 as f32;
-                    let width2 = width.max(height * aspect) * zoom;
-                    let height2 = width2 / aspect;
-                    region.origin.x += px((width - width2) * 0.5);
-                    region.origin.y += px((height - height2) * 0.5);
-                    region.size = size(px(width2), px(height2));
+                    let (sw, sh) = (dim.width.0 as f32, dim.height.0 as f32);
+                    let dx = f32::from(bounds.size.width) / (sw - 2. * crop.x).max(1.);
+                    let dy = f32::from(bounds.size.height) / (sh - 2. * crop.y).max(1.);
+                    region.origin.x += px(-crop.x * dx);
+                    region.origin.y += px(-crop.y * dy);
+                    region.size = size(px(sw * dx), px(sh * dy));
                 }
                 let _ = win.paint_image(bounds, region, px(radius).into(), image, 0, false);
             },
@@ -170,19 +169,38 @@ impl Board {
             self.push(div().absolute().size_full().opacity(opacity).child(tile))
         }
     }
+    fn uncropped(&mut self, r: Box2, key: Style, opacity: f32) {
+        self.surface(
+            r,
+            key,
+            0.,
+            motion::Crop {
+                opacity,
+                ..Default::default()
+            },
+        )
+    }
     pub fn light(&mut self, r: Box2, color: u32, profile: u8, a: f32) {
         if a > 0.005 && r.w > 0.4 && r.h > 0.4 {
-            self.surface(r, Style::Light(color, profile), 1., 0., false, a.min(1.))
+            self.uncropped(r, Style::Light(color, profile), a.min(1.))
         }
     }
     pub fn thumbnail(&mut self, r: Box2, path: String, zoom: f32) {
-        self.surface(r, Style::Tile(path), zoom, 8., true, 1.)
+        let Some(src) = art::thumbnail_size(&path) else {
+            return;
+        };
+        let key = Style::Tile(path);
+        for crop in motion::crops(src, (r.w, r.h), zoom) {
+            if crop.opacity > 0. {
+                self.surface(r, key.clone(), 8., crop);
+            }
+        }
     }
     pub fn radar(&mut self, r: Box2, path: String) {
-        self.surface(r, Style::Radar(path), 1., 0., false, 1.)
+        self.uncropped(r, Style::Radar(path), 1.)
     }
     pub fn backdrop(&mut self, r: Box2) {
-        self.surface(r, Style::Indigo, 1., 0., false, 1.);
-        self.surface(r, Style::Amber, 1., 0., false, 1.)
+        self.uncropped(r, Style::Indigo, 1.);
+        self.uncropped(r, Style::Amber, 1.)
     }
 }

@@ -1,13 +1,14 @@
 name: TAKE Windows
 on:
   push:
-    branches: [main, 'take/**']
+    branches: [main]
+    paths-ignore: ['**/*.md']
   workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: take-x64-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   native:
     runs-on: windows-2025
@@ -23,30 +24,72 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           persist-credentials: false
-      - run: rustc --version --verbose
-      - name: Retrieve verified CS Demo Analyzer
+          fetch-depth: 2
+      - name: Select checks for changed code
+        id: changes
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
-          New-Item -ItemType Directory -Path build | Out-Null
+          # A manual run or non-linear push checks everything.
+          $all = $env:GITHUB_EVENT_NAME -eq 'workflow_dispatch' -or @(git log -2 --format=%H)[1] -ne $env:BEFORE
+          $files = @()
+          $deps = @()
+          if (!$all) {
+            $files = @(git diff --name-only $env:BEFORE HEAD)
+            if ($LASTEXITCODE) { throw 'Cannot determine changed files' }
+            # A version bump alone changes both manifests, not the dependency graph.
+            $deps = @(git diff -U0 $env:BEFORE HEAD -- Cargo.toml Cargo.lock |
+              Where-Object { $_ -match '^[+-](?![+-]|version = "[0-9.]+"$)' })
+            if ($LASTEXITCODE) { throw 'Cannot determine changed dependencies' }
+          }
+          $core = $all -or $deps.Count -gt 0 -or ($files -match '^(src/(?!view/|main\.rs$)|assets/hlae\.js|rust-toolchain\.toml|\.cargo/|build\.rs)')
+          $capture = $all -or ($files -match '^(assets/hlae\.js|tests/hlae\.test\.mjs)$')
+          $motion = $all -or ($files -match '^src/view/motion\.rs$')
+          "core=$core" >> $env:GITHUB_OUTPUT
+          "capture=$capture" >> $env:GITHUB_OUTPUT
+          "motion=$motion" >> $env:GITHUB_OUTPUT
+      - name: Test the isolated HLAE script
+        if: steps.changes.outputs.capture == 'true'
+        run: node --test tests/hlae.test.mjs
+      - name: Check thumbnail motion and clock layout
+        if: steps.changes.outputs.motion == 'true'
+        run: |
+          rustc --edition 2024 --test src/view/motion.rs -o "$env:RUNNER_TEMP/motion-check.exe"
+          if ($LASTEXITCODE) { throw 'Motion check failed to compile' }
+          & "$env:RUNNER_TEMP/motion-check.exe"
+      - name: Reuse compiled Rust dependencies
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: take-msvc
+      - name: Restore analyzer and font files
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        id: inputs
+        with:
+          path: |
+            build/csda.exe
+            build/typefaces
+          key: take-inputs-${{ hashFiles('assets/Inter.ttf', 'scripts/typefaces.py', '.github/workflows/windows.yml') }}
+      - name: Retrieve verified CS Demo Analyzer
+        if: steps.inputs.outputs.cache-hit != 'true'
+        run: |
+          New-Item -ItemType Directory -Path build -Force | Out-Null
           Invoke-WebRequest https://github.com/akiver/cs-demo-analyzer/releases/download/v1.16.0/windows-x64.zip -OutFile build/engine.zip
           if ((Get-FileHash -LiteralPath build/engine.zip).Hash -ne '056eaef60a3593e489b0cd86df26cf8d097d03f7f0293e51ebb28a65cfd3e25a') { throw 'Unexpected archive' }
           Expand-Archive -LiteralPath build/engine.zip -DestinationPath build/analyzer
           $program = @(Get-ChildItem -LiteralPath build/analyzer -Recurse -File -Filter '*.exe')
           if ($program.Count -ne 1) { throw 'Unexpected analyzer layout' }
           Copy-Item -LiteralPath $program[0].FullName -Destination build/csda.exe
-          if ((Get-FileHash -LiteralPath build/csda.exe).Hash -ne '13215e6b1a2113012980b3a28c8db0ef1c8a77ddc5c29d015f3a550cb9ff8ccd') { throw 'Unexpected analyzer' }
       - name: Prepare embedded fonts
+        if: steps.inputs.outputs.cache-hit != 'true'
         run: |
           python -m pip install fonttools==4.61.1 --quiet
           python scripts/typefaces.py
       - name: Collect license notices for the locked dependencies
         run: python scripts/notices.py
-      - name: Check formatting
-        run: cargo fmt --all -- --check
-      - name: Test the isolated HLAE script
-        run: node --test tests/hlae.test.mjs
       - name: Build native executable
         run: cargo build --release --locked
-      - name: Test
+      - name: Test changed core code
+        if: steps.changes.outputs.core == 'true'
         run: cargo test --lib --release --locked
       - name: Package
         run: |

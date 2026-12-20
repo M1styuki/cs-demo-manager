@@ -1,5 +1,25 @@
 use super::*;
 use deck::Layout;
+
+// Keep each glyph on the same center even if the active Windows font has
+// proportional digits. Right alignment reserves the extra minute digit in
+// matches longer than 99:59 without changing the surrounding controls.
+fn time_part(b: &mut Board, area: Box2, text: &str, size: f32, weight: f32, color: u32) {
+    let mut end = area.right();
+    for ch in text.chars().rev() {
+        let advance = motion::advance(size, ch.is_ascii_digit());
+        end -= advance;
+        b.txt(
+            rect(end - 2., area.y, advance + 4., area.h),
+            ch.to_string(),
+            size,
+            weight,
+            color,
+            0,
+        );
+    }
+}
+
 impl Layout {
     pub fn transport(&self, b: &mut Board, r: &Session) {
         let nav = self.nav;
@@ -44,17 +64,6 @@ impl Layout {
             } else {
                 (w * 0.013).clamp(6., 20.)
             };
-        if !r.view.contains(r.tick) {
-            b.btn(
-                rect(x, y, icon, 32.),
-                Act::Center,
-                "locate-fixed",
-                18.,
-                MINT,
-                "定位播放头",
-            );
-            x += spacing;
-        }
         for (act, name, label, on) in [
             (Act::Filter(false), "user-round", "当前玩家", !r.all),
             (Act::Filter(true), "users-round", "全部玩家", r.all),
@@ -70,6 +79,17 @@ impl Layout {
             );
             x += spacing;
         }
+        if !r.view.contains(r.tick) {
+            b.btn(
+                rect(x, y, icon, 32.),
+                Act::Center,
+                "locate-fixed",
+                18.,
+                MINT,
+                "定位播放头",
+            );
+        }
+        x += spacing;
         let rate = SPEEDS[r.speed];
         let large = b.w >= 1450. && b.h >= 900.;
         let gap = if small {
@@ -81,8 +101,9 @@ impl Layout {
         let (minutes, ms) = t.split_at(t.len() - 4);
         let sz = if small { 16. } else { 18. };
         let decimal = if small { 13. } else { 14. };
-        let tw = b.measure(minutes, sz, 580.) + 1.;
-        let dw = b.measure(ms, decimal, 570.) + 2.;
+        let total = r.tl().tick_time(r.tl().ticks);
+        let tw = motion::clock_width(sz, total.len() - 5);
+        let dw = motion::clock_width(decimal, 3);
         let length = format!("/ {}", stamp(r.tl().ticks as f64 / r.tl().rate));
         let time_w = tw
             + dw
@@ -155,21 +176,14 @@ impl Layout {
             "下一个事件",
         );
         let pos = start + play_w + gap;
-        b.txt(
-            rect(pos, y, tw, 32.),
-            minutes.to_owned(),
-            sz,
-            580.,
-            0xf8f9fc,
-            -1,
-        );
-        b.txt(
+        time_part(b, rect(pos, y, tw, 32.), minutes, sz, 580., 0xf8f9fc);
+        time_part(
+            b,
             rect(pos + tw, y + 1.7, dw, 32.),
-            ms.to_owned(),
+            ms,
             decimal,
             570.,
             0xbfc3d2,
-            -1,
         );
         if w > 940. {
             b.txt(

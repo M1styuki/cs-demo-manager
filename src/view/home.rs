@@ -216,6 +216,7 @@ impl Take {
     }
     pub(super) fn home(&mut self, b: &mut Board, head: f32) {
         if self.settings.folders.is_empty() || self.opening.is_some() {
+            self.catalog.covers.clear();
             self.welcome(b);
             return;
         }
@@ -620,6 +621,7 @@ impl Take {
         if list && !visible.is_empty() {
             Self::line(b, rect(x, area.y, width, header), None, 0, false, small)
         }
+        let now = Instant::now();
         b.layer(content, |b| {
             let start = (c.offset / stride).floor().max(0.) as usize * cols;
             for (place, &i) in visible.iter().enumerate().skip(start) {
@@ -637,10 +639,26 @@ impl Take {
                 if list {
                     Self::line(b, r, Some(d), i, c.scanning, small)
                 } else {
-                    Self::tile(b, r, d, i, c.scanning)
+                    // The whole card, including its menu button, owns one
+                    // transition. Sorting or rescanning cannot transfer it.
+                    let over = b.over(r);
+                    let zoom = if let Some((_, z)) =
+                        c.covers.iter_mut().find(|(item, _)| item.matches(d))
+                    {
+                        z.update(now, over);
+                        z.value
+                    } else {
+                        if over {
+                            c.covers.push((d.clone(), motion::Zoom::enter(now)));
+                        }
+                        0.
+                    };
+                    Self::tile(b, r, d, i, c.scanning, zoom)
                 }
             }
         });
+        c.covers
+            .retain(|(_, z)| z.sampled == now && (z.value > 0. || z.moving()));
         if visible.is_empty() && !c.scanning {
             let y = area.y + (h * 0.12).min(96.);
             b.icon(
@@ -670,19 +688,11 @@ impl Take {
             self.progress(b, rect(x, head, width, 2.))
         }
     }
-    fn tile(b: &mut Board, r: Box2, d: &Demo, i: usize, scanning: bool) {
+    fn tile(b: &mut Board, r: Box2, d: &Demo, i: usize, scanning: bool, zoom: f32) {
         let path = art::thumbnail(&d.map);
         let inset = (r.w * 0.044).clamp(15., 22.);
         let hover = b.over(r);
-        let t = if b.hot == Some(Act::Open(i)) {
-            (b.mouse_age / 0.32).min(1.)
-        } else if hover {
-            1.
-        } else {
-            0.
-        };
-        let z = 0.013 * (1. - (1. - t).powi(3));
-        b.thumbnail(r, path, 1. + z * 2.);
+        b.thumbnail(r, path, zoom);
         let time = match &d.member {
             Some(m) => {
                 let kind = take::archive::kind(&d.path).unwrap_or_default();
