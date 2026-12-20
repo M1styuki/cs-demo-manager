@@ -1,0 +1,5 @@
+/target
+/build
+*.pdb
+/.idea/
+.vscode/

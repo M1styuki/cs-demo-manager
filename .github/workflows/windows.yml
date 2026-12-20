@@ -1,0 +1,90 @@
+name: TAKE Windows
+on:
+  push:
+    branches: [main, 'take/**']
+  workflow_dispatch:
+    inputs:
+      ui_check:
+        type: boolean
+        description: Include offline UI and synthetic media diagnostics
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: take-x64-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  native:
+    runs-on: windows-2025
+    timeout-minutes: 80
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CARGO_TERM_COLOR: never
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_OPT_LEVEL: '0'
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - run: rustc --version --verbose
+      - name: Retrieve verified CS Demo Analyzer
+        run: |
+          New-Item -ItemType Directory -Path build | Out-Null
+          Invoke-WebRequest https://github.com/akiver/cs-demo-analyzer/releases/download/v1.16.0/windows-x64.zip -OutFile build/engine.zip
+          if ((Get-FileHash -LiteralPath build/engine.zip).Hash -ne '056eaef60a3593e489b0cd86df26cf8d097d03f7f0293e51ebb28a65cfd3e25a') { throw 'Unexpected archive' }
+          Expand-Archive -LiteralPath build/engine.zip -DestinationPath build/analyzer
+          $program = @(Get-ChildItem -LiteralPath build/analyzer -Recurse -File -Filter '*.exe')
+          if ($program.Count -ne 1) { throw 'Unexpected analyzer layout' }
+          Copy-Item -LiteralPath $program[0].FullName -Destination build/csda.exe
+          if ((Get-FileHash -LiteralPath build/csda.exe).Hash -ne '13215e6b1a2113012980b3a28c8db0ef1c8a77ddc5c29d015f3a550cb9ff8ccd') { throw 'Unexpected analyzer' }
+      - name: Prepare embedded fonts
+        run: |
+          python -m pip install fonttools==4.61.1 --quiet
+          python scripts/typefaces.py
+      - name: Collect license notices for the locked dependencies
+        run: python scripts/notices.py
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Test the isolated HLAE script
+        run: node --test tests/hlae.test.mjs
+      - name: Build native executable
+        env:
+          UI_CHECK: ${{ inputs.ui_check || false }}
+        run: |
+          $options = @('build', '--release', '--locked')
+          if ($env:UI_CHECK -eq 'true') { $options += @('--features', 'ui-check') }
+          cargo @options
+      - name: Test
+        run: cargo test --lib --release --locked
+      - name: Package
+        run: |
+          $exe = Get-Item -LiteralPath target/x86_64-pc-windows-msvc/release/TAKE.exe
+          if ($exe.VersionInfo.ProductName -ne "TAKE" -or $exe.VersionInfo.OriginalFilename -ne "TAKE.exe") { throw "Invalid Windows version resource" }
+          python scripts/verify_exe.py $exe.FullName
+          if ($LASTEXITCODE -ne 0) { throw 'Native executable check failed' }
+          $sum = (Get-FileHash -Algorithm SHA256 -LiteralPath $exe.FullName).Hash
+          $tree = git rev-parse 'HEAD^{tree}'
+          $assets = git rev-parse HEAD:assets
+          if ((git rev-parse HEAD) -ne $env:GITHUB_SHA -or !$assets -or !$tree) { throw 'Source revision mismatch' }
+          git diff --exit-code HEAD --
+          if ($LASTEXITCODE -ne 0) { throw 'Tracked files changed during the build' }
+          $details = @(
+            "## TAKE $($exe.VersionInfo.ProductVersion) · Windows x64"
+            "- Commit  $env:GITHUB_SHA"
+            "- Source tree  $tree"
+            "- Assets  $assets"
+            "- TAKE.exe  $($exe.Length) bytes"
+            "- SHA-256  $sum"
+            "- Diagnostics  ${{ inputs.ui_check || false }}"
+          )
+          $details | Write-Output
+          $details | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding utf8
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: TAKE-x64
+          path: target/x86_64-pc-windows-msvc/release/TAKE.exe
+          compression-level: 1
+          if-no-files-found: error
+          retention-days: 30

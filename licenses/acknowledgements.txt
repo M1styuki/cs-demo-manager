@@ -1,0 +1,27 @@
+TAKE — acknowledgements
+
+Portions of the replay model, visual design, HLAE integration and artwork
+are adapted from CS Demo Manager by AkiVer and contributors, under MIT.
+https://github.com/akiver/cs-demo-manager
+
+CS Demo Analyzer 1.16.0 by AkiVer and contributors is embedded unmodified.
+https://github.com/akiver/cs-demo-analyzer/releases/tag/v1.16.0
+Go and dependency notices are included with the analyzer license.
+
+The Inter typeface is distributed under the SIL Open Font License 1.1.
+TAKE uses renamed static instances generated from the variable font.
+https://github.com/rsms/inter
+
+Interface icons include Lucide and Feather artwork.
+https://lucide.dev
+
+GPUI is developed by Zed Industries and contributors.
+GPUI Kit is developed by Longbridge and contributors.
+https://github.com/zed-industries/zed
+https://github.com/longbridge/gpui-kit
+
+Counter-Strike, its weapon symbols, map artwork and related assets belong
+to Valve and their respective creators. TAKE is an independent project.
+Valve, AkiVer, HLAE and the other named projects do not endorse TAKE.
+The MIT license of the application does not grant rights over third-party
+trademarks or game assets. Steam, CS2, HLAE and FFmpeg are not bundled.
